@@ -113,11 +113,11 @@ const LoginPage = () => {
         {/* Header Icon */}
         <div className="flex justify-center mb-6">
           <Link to="/" className="w-14 h-14 rounded-2xl bg-gradient-to-br from-stone-900 to-stone-950 border border-white/20/80 flex items-center justify-center text-amber-500 shadow-xl hover:scale-105 transition-transform">
-            <img src="/images/futuro_crest.jpg" alt="Futuro" className="w-full h-full object-cover rounded-xl" />
+            <img src="/images/future_crest.jpg" alt="Future" className="w-full h-full object-cover rounded-xl" />
           </Link>
         </div>
 
-        <h2 className="text-2xl font-black text-white text-center mb-1 uppercase tracking-tight">FUTURO</h2>
+        <h2 className="text-2xl font-black text-white text-center mb-1 uppercase tracking-tight">FUTURE</h2>
         <p className="text-stone-400 text-xs text-center uppercase tracking-widest font-bold mb-6">Tizimga kirish</p>
         
         {error && (

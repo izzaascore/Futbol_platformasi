@@ -206,11 +206,11 @@ export default function ProfilePage() {
             <div className="bg-stone-900/70 border border-white/10 rounded-2xl p-6 sm:p-10 backdrop-blur-xl shadow-2xl flex flex-col items-center text-center">
               {/* Crest Badge */}
               <div className="w-16 h-16 rounded-2xl border border-white/20 overflow-hidden bg-black/60 p-1 mb-6 shadow-glow">
-                <img src="/images/futuro_crest.jpg" alt="Futuro Crest" className="w-full h-full object-cover rounded-xl" />
+                <img src="/images/future_crest.jpg" alt="Future Crest" className="w-full h-full object-cover rounded-xl" />
               </div>
 
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest mb-3">
-                <ShieldCheck className="w-3.5 h-3.5" /> Futuro Shaxsiy Profil
+                <ShieldCheck className="w-3.5 h-3.5" /> Future Shaxsiy Profil
               </div>
 
               <h1 className="text-2xl sm:text-3xl font-heading font-black uppercase text-white tracking-wide mb-3">
@@ -566,11 +566,11 @@ export default function ProfilePage() {
                     </div>
                     
                     <div className="w-24 h-24 bg-stone-900 rounded-sm border border-white/10 flex items-center justify-center p-2 overflow-hidden">
-                      <img src="/images/camera.jpg" alt="Futuro Cam" className="w-full h-full object-cover rounded-sm filter grayscale hover:grayscale-0 transition-all" />
+                      <img src="/images/camera.jpg" alt="Future Cam" className="w-full h-full object-cover rounded-sm filter grayscale hover:grayscale-0 transition-all" />
                     </div>
                     
                     <div className="pt-2">
-                      <h3 className="text-xl font-bold text-white mb-1 uppercase tracking-tight">Futuro Cam Pro</h3>
+                      <h3 className="text-xl font-bold text-white mb-1 uppercase tracking-tight">Future Cam Pro</h3>
                       <p className="text-xs text-stone-500 font-bold uppercase tracking-widest mb-4">ID: FRC-99X204</p>
                       
                       <div className="grid grid-cols-2 gap-4 text-sm font-medium">
@@ -605,7 +605,7 @@ export default function ProfilePage() {
                       <Plus className="w-8 h-8 text-white" />
                     </div>
                     <h4 className="font-bold text-white uppercase mb-2">Qurilma qo'shish</h4>
-                    <p className="text-xs font-light text-stone-500">Yangi Futuro Cam yoki boshqa mos keluvchi datchiklarni ulang.</p>
+                    <p className="text-xs font-light text-stone-500">Yangi Future Cam yoki boshqa mos keluvchi datchiklarni ulang.</p>
                   </div>
                 </div>
               </div>

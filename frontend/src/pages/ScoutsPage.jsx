@@ -72,7 +72,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
   // Shortlist from localStorage
   const [shortlist, setShortlist] = useState(() => {
     try {
-      const saved = localStorage.getItem('futuro_scout_shortlist');
+      const saved = localStorage.getItem('future_scout_shortlist');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -177,7 +177,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
       const exists = prev.some(p => p.id === player.id);
       const updated = exists ? prev.filter(p => p.id !== player.id) : [...prev, player];
       try {
-        localStorage.setItem('futuro_scout_shortlist', JSON.stringify(updated));
+        localStorage.setItem('future_scout_shortlist', JSON.stringify(updated));
       } catch (e) {
         console.error(e);
       }
@@ -214,7 +214,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
 
           <span className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-500 mb-2">Professional Skauting Tizimi</span>
           <h1 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight max-w-xl mb-4">
-            Futuro <span className="text-amber-500">ScoutPRO</span> Kabineti
+            Future <span className="text-amber-500">ScoutPRO</span> Kabineti
           </h1>
           <p className="text-sm text-stone-400 max-w-lg mb-6 leading-relaxed">
             O'zbekiston bo'ylab yosh iqtidorlar bazasi, rasmiy ko'rik sinovlari, professional AI tahlillari va klublar uchun markazlashgan skauting tizimi.
@@ -301,7 +301,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 Profilingiz Tekshiruvda
               </h2>
               <p className="text-xs text-stone-400 mt-2 max-w-md">
-                Hurmatli <strong className="text-white">{user.first_name} {user.last_name}</strong>, skautlik arizangiz Futuro ma'muriyati (admin) tomonidan ko'rib chiqilmoqda.
+                Hurmatli <strong className="text-white">{user.first_name} {user.last_name}</strong>, skautlik arizangiz Future ma'muriyati (admin) tomonidan ko'rib chiqilmoqda.
               </p>
             </div>
 
@@ -339,7 +339,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
               <ShieldAlert className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
               <div className="text-[11px] text-stone-300 leading-relaxed">
                 <strong className="text-amber-400 block mb-1">Xavfsizlik va ma'lumotlar himoyasi:</strong>
-                Futuro platformasida yosh iqtidorlar shug'ullanadi. Begona yoki tasdiqlanmagan shaxslar bolalarning shaxsiy kontaktlari va joylashuvini ko'ra olmasligi uchun barcha yangi skautlar qat'iy tekshiruvdan o'tkaziladi. Admin tasdiqlashi bilan to'liq Scout PRO paneli ochiladi.
+                Future platformasida yosh iqtidorlar shug'ullanadi. Begona yoki tasdiqlanmagan shaxslar bolalarning shaxsiy kontaktlari va joylashuvini ko'ra olmasligi uchun barcha yangi skautlar qat'iy tekshiruvdan o'tkaziladi. Admin tasdiqlashi bilan to'liq Scout PRO paneli ochiladi.
               </div>
             </div>
 
@@ -355,7 +355,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
               </button>
 
               <a 
-                href="https://t.me/FuturoAdminBot"
+                href="https://t.me/FutureAdminBot"
                 target="_blank"
                 rel="noreferrer"
                 className="py-3 px-5 bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-colors border border-white/10 text-center"
@@ -489,7 +489,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                        <div className="relative w-40 h-40 mb-4">
                           <div className="absolute inset-0 bg-amber-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
                           <img 
-                            src={topPlayer.photo_url || "/images/futuro_crest.jpg"} 
+                            src={topPlayer.photo_url || "/images/future_crest.jpg"} 
                             className="w-full h-full rounded-full object-cover border-4 border-white/10 relative z-10" 
                             alt={topPlayer.full_name} 
                           />
@@ -572,7 +572,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                     {shortlist.map((player) => (
                       <div key={player.id} className="flex bg-stone-900/50 border border-white/10 rounded-2xl p-4 gap-4 items-center hover:border-amber-500/50 transition-colors group">
                         <img 
-                          src={player.photo_url || "/images/futuro_crest.jpg"} 
+                          src={player.photo_url || "/images/future_crest.jpg"} 
                           className="w-20 h-20 rounded-xl object-cover grayscale group-hover:grayscale-0 transition-all border border-white/10" 
                           alt={player.full_name} 
                         />

@@ -15,12 +15,13 @@ const fmt = (iso) => {
   catch { return ''; }
 };
 
-export default function FeedbackInbox() {
+export default function FeedbackInbox({ onLogout }) {
   const [items, setItems] = useState([]);
   const [notify, setNotify] = useState({ count: 0, items: [] });
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isUnauthorized, setIsUnauthorized] = useState(false);
 
   // Telegram reply modal state
   const [replyTarget, setReplyTarget] = useState(null);
@@ -32,6 +33,7 @@ export default function FeedbackInbox() {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setIsUnauthorized(false);
 
     // 1. Fetch Feedback
     try {
@@ -41,11 +43,14 @@ export default function FeedbackInbox() {
       if (fbRes.ok) {
         const data = await fbRes.json();
         setItems(Array.isArray(data) ? data : []);
+      } else if (fbRes.status === 401 || fbRes.status === 403) {
+        setIsUnauthorized(true);
+        setError("Kirish muddati tugagan yoki ruxsat yo'q (401). Iltimos, qaytadan tizimga kiring.");
       } else {
-        setError("Foydalanuvchi fikrlarini yuklab bo'lmadi.");
+        setError(`Fikrlarni yuklab bo'lmadi (Server xatosi: ${fbRes.status}).`);
       }
     } catch (e) {
-      setError("Foydalanuvchi fikrlarini yuklab bo'lmadi.");
+      setError("Server bilan aloqa o'rnatilmadi. Internetni tekshiring.");
     }
 
     // 2. Fetch Shop Notify (mustaqil, xato bersa ham sahifa qulamaydi)
@@ -120,23 +125,42 @@ export default function FeedbackInbox() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="text-lg font-black uppercase tracking-wider flex items-center gap-2">
-          <MessageSquare className="w-5 h-5" /> Foydalanuvchi fikrlari & Xabarnomalar
-        </h2>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-amber-400" /> Fikrlar va Xabarnomalar
+          </h2>
+          <p className="text-xs sm:text-sm text-stone-400 mt-1">
+            Sayt va Telegram botdan kelgan murojaatlarni o'qing, bajarilganini belgilang yoki to'g'ridan-to'g'ri Telegramga javob yozing.
+          </p>
+        </div>
         <div className="flex items-center gap-3">
-          <label className="text-xs text-stone-400 flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
+          <label className="text-xs text-stone-300 flex items-center gap-2 cursor-pointer bg-white/5 px-3 py-2 rounded-xl border border-white/10">
+            <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="accent-amber-500" />
             Faqat ko'rilmaganlar
           </label>
-          <button type="button" onClick={load} className="p-2 rounded-lg bg-white/5 hover:bg-white/10" aria-label="Yangilash">
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <button type="button" onClick={load} className="p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-stone-300 hover:text-white transition" aria-label="Yangilash">
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
         </div>
       </div>
 
-      {error && <div className="text-sm text-red-400 bg-red-950/30 border border-red-900/50 p-3 rounded-lg">{error}</div>}
+      {error && (
+        <div className="text-xs sm:text-sm text-red-300 bg-red-950/40 border border-red-500/30 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <span>{error}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={load} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
+              Qayta yuklash
+            </button>
+            {isUnauthorized && onLogout && (
+              <button type="button" onClick={onLogout} className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
+                Qayta kirish
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="space-y-3">
         {!loading && items.length === 0 && !error && (

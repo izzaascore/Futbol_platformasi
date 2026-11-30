@@ -132,7 +132,7 @@ export default function MatchCenterPage() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                 </span>
                 <span className="text-[10px] font-heading font-black tracking-[0.2em] text-stone-200 uppercase">
-                  Futuro Jonli Markazi
+                  Future Jonli Markazi
                 </span>
               </div>
 
@@ -148,7 +148,7 @@ export default function MatchCenterPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full relative z-20">
           
-          {/* Tabs Menu - Pure Futuro Dark Luxury */}
+          {/* Tabs Menu - Pure Future Dark Luxury */}
           <div className="flex flex-wrap gap-2 bg-white/[0.03] p-1.5 rounded-2xl backdrop-blur-xl border border-white/10 shadow-2xl mb-8">
             {[
               { id: 'sos', label: 'SOS: Odam Yetmayapti', badge: 'Qaynoq', icon: <Zap className="w-3.5 h-3.5" /> },

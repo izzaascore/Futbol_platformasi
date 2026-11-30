@@ -126,7 +126,7 @@ def classify_intent(text: str) -> str:
         return INTENT_AGENTS_INFO
 
     # 12. Loyiha egasi, asoschisi va rahbar haqida savollar
-    if any(k in clean for k in ["loyihani egasi", "loyiha egasi", "ega kim", "egasi kim", "boshliq kim", "rahbar kim", "asoschi kim", "loyiha kimniki", "kim yaratgan", "futuro nima", "loyiha haqida", "platforma haqida", "kim boshqaradi", "platforma kimniki"]):
+    if any(k in clean for k in ["loyihani egasi", "loyiha egasi", "ega kim", "egasi kim", "boshliq kim", "rahbar kim", "asoschi kim", "loyiha kimniki", "kim yaratgan", "future nima", "loyiha haqida", "platforma haqida", "kim boshqaradi", "platforma kimniki"]):
         return INTENT_OWNER_INFO
 
     # 13. Javob kelish vaqti va tezlik
@@ -505,7 +505,7 @@ async def get_prematch_ai_response(api_base_url: str, text: str) -> str:
     Match bashorati / stavka so'ralganda to'g'ri futbol etikasi bilan javob beradi.
     """
     return (
-        "⚽️ <b>Futuro — Haqiqiy Futbol Maydoni!</b>\n\n"
+        "⚽️ <b>Future — Haqiqiy Futbol Maydoni!</b>\n\n"
         "Platformamizda o'yinlar hisobini bashorat qilish yoki stavka tizimlari mavjud emas. "
         "Bizning asosiy maqsadimiz — yosh iqtidorlarni kashf etish, jamoaga o'yinchi topish va haqiqiy futbol o'ynash!\n\n"
         "👉 <i>Jonli o'yinlar va turnirlarni Mini App'dagi <b>Match Center</b> bo'limida kuzatishingiz mumkin.</i>"
@@ -518,7 +518,7 @@ async def get_prematch_ai_response(api_base_url: str, text: str) -> str:
 
 def get_become_pro_response(user_name: str = "Do'stim") -> str:
     return (
-        f"⚽️ <b>Ha, albatta! {user_name}, Futuro aynan shuning uchun yaratilgan!</b>\n\n"
+        f"⚽️ <b>Ha, albatta! {user_name}, Future aynan shuning uchun yaratilgan!</b>\n\n"
         "Bizning asosiy maqsadimiz — O'zbekistondagi har bir iqtidorli yosh futbolchini mahalla va havaskorlikdan <b>katta professional futbolga</b> olib chiqishdir! 🚀\n\n"
         "<b>Qanday qilib professional futbolchi bo'lasiz?</b>\n"
         "1. 📹 <b>Gollaringiz videosini yuklang:</b> O'yin yoki mashg'ulotdagi eng chiroyli gollaringizni '⚽️ Gol videosini yuborish' tugmasi orqali yuborasiz.\n"
@@ -532,18 +532,18 @@ def get_become_pro_response(user_name: str = "Do'stim") -> str:
 def get_surprise_skepticism_response(user_name: str = "Do'stim") -> str:
     return (
         f"😄 <b>Yo'g'-e emas, haqiqat, {user_name}!</b>\n\n"
-        "Bu hazil yoki shunchaki gap emas — <b>Futuro</b> O'zbekiston yosh futbolchilari uchun maxsus yaratilgan professional raqamli skauting ekotizimidir! ⚡️\n\n"
+        "Bu hazil yoki shunchaki gap emas — <b>Future</b> O'zbekiston yosh futbolchilari uchun maxsus yaratilgan professional raqamli skauting ekotizimidir! ⚡️\n\n"
         "Bu yerda:\n"
         "• Hech qanday tanish-bilishchilik yo'q — faqat o'yin mahoratingiz va tasdiqlangan videolaringiz gapiradi.\n"
         "• Barcha reytinglar shaffof va ochiq hisoblanadi.\n"
         "• O'zbekistonning istalgan nuqtasidan turib katta futbolga qadam qo'yish imkoniyatingiz bor.\n\n"
-        "<i>Ishonmasangiz, <b>🏆 Reyting</b> tugmasini bosing yoki <b>⚡️ Futuro Mini App</b> ilovasini ochib, boshqa o'yinchilarning profillarini ko'ring!</i>"
+        "<i>Ishonmasangiz, <b>🏆 Reyting</b> tugmasini bosing yoki <b>⚡️ Future Mini App</b> ilovasini ochib, boshqa o'yinchilarning profillarini ko'ring!</i>"
     )
 
 
 def get_scouts_info_response() -> str:
     return (
-        "🎯 <b>Futuro Skautlar Tizimi Qanday Ishlaydi?</b>\n\n"
+        "🎯 <b>Future Skautlar Tizimi Qanday Ishlaydi?</b>\n\n"
         "Platformamiz O'zbekistonning yetakchi futbol akademiyalari (Paxtakor, Bunyodkor, Nasaf, Navbahor va boshqalar) hamda mustaqil professional skautlar bilan hamkorlik qiladi.\n\n"
         "• Skautlar reyting peshqadamlarini viloyat, yosh toifasi (U-14, U-16, U-18) va amplua bo'yicha saralashadi.\n"
         "• Har bir o'yinchining video dalillarini tahlil qilib, iqtidorlilarga Agent Ikrom orqali virtual aloqa taklifini yuborishadi.\n\n"
@@ -553,7 +553,7 @@ def get_scouts_info_response() -> str:
 
 def get_pricing_free_response() -> str:
     return (
-        "🟢 <b>Futuro Mutlaqo BEPUL Platforma!</b>\n\n"
+        "🟢 <b>Future Mutlaqo BEPUL Platforma!</b>\n\n"
         "• Profil ochish — <b>0 so'm (Tekin)</b>\n"
         "• Gol videolarini yuborish va reyting olish — <b>0 so'm (Tekin)</b>\n"
         "• Reyting va boshqa o'yinchilarni kuzatish — <b>0 so'm (Tekin)</b>\n"
@@ -580,7 +580,7 @@ def get_video_guide_response() -> str:
 def get_age_limit_response() -> str:
     return (
         "👶👦 <b>Yosh Chegaralari va Toifalar:</b>\n\n"
-        "Futuro platformasida yosh chegarasi qat'iy cheklanmagan, lekin skautlar asosan quyidagi toifalarni kuzatadilar:\n\n"
+        "Future platformasida yosh chegarasi qat'iy cheklanmagan, lekin skautlar asosan quyidagi toifalarni kuzatadilar:\n\n"
         "• <b>U-14 (10–14 yosh):</b> Boshlang'ich iqtidorlar va akademiyalar uchun nomzodlar\n"
         "• <b>U-16 (15–16 yosh):</b> Professional o'smirlar ligasi o'yinchilari\n"
         "• <b>U-18 (17–18 yosh):</b> O'rinbosarlar va dubl tarkiblarga tavsiya etiluvchi yoshlar\n"
@@ -615,7 +615,7 @@ def get_casual_chat_response(text: str, user_name: str = "Do'stim") -> str:
     if any(w in clean for w in ["tinchlikmi", "nima gap", "ishlar qalay", "charchamang"]):
         return (
             f"🤝 <b>Rahmat, {user_name}! Hamma ishlar a'lo darajada!</b>\n\n"
-            "Futuro agentlar jamoasi 24/7 rejimida maydonlar va futbolchilarni kuzatmoqda. "
+            "Future agentlar jamoasi 24/7 rejimida maydonlar va futbolchilarni kuzatmoqda. "
             "Sizda nima yangiliklar? Bugun futbol bormi yoki mashg'ulot o'tkazdingizmi? ⚽️"
         )
     if any(w in clean for w in ["tushunarli", "tushundim"]):
@@ -625,14 +625,14 @@ def get_casual_chat_response(text: str, user_name: str = "Do'stim") -> str:
         )
     return (
         f"😊 <b>Siz bilan suhbatlashishdan mamnunmiz, {user_name}!</b>\n\n"
-        "Futuro jamoasi doimo sizning xizmatingizda. Futbolga oid nima savolingiz yoki maqsadingiz bo'lsa, bemalol aytavering! ⚽️"
+        "Future jamoasi doimo sizning xizmatingizda. Futbolga oid nima savolingiz yoki maqsadingiz bo'lsa, bemalol aytavering! ⚽️"
     )
 
 
 def get_farewell_response(user_name: str = "Do'stim") -> str:
     return (
         f"👋 <b>Ko'rishguncha, {user_name}!</b>\n\n"
-        "Vaqtingizni ajratib Futuro platformasiga tashrif buyurganingiz uchun katta rahmat! ⚽️\n\n"
+        "Vaqtingizni ajratib Future platformasiga tashrif buyurganingiz uchun katta rahmat! ⚽️\n\n"
         "Sizni maydonda va platformamizda yangi gollar, yuqori reytinglar bilan yana intizorlik bilan kutib qolamiz. "
         "Sog'-salomat bo'ling, omad va g'alabalar doim yor bo'lsin! 🏆"
     )
@@ -641,7 +641,7 @@ def get_farewell_response(user_name: str = "Do'stim") -> str:
 def get_gratitude_response(user_name: str = "Do'stim") -> str:
     return (
         f"🤝 <b>Arzimaydi, {user_name}!</b>\n\n"
-        "Futuro agentlar jamoasi doimo sizga yordam berishdan mamnun! "
+        "Future agentlar jamoasi doimo sizga yordam berishdan mamnun! "
         "Har qanday savol yoki qiziqqan mavzuingiz bo'lsa, istalgan vaqtda yozavering. "
         "Futboldagi orzularingizga yetishingizda sizga kuch-quvvat tilaymiz! ⚡️⚽️"
     )
@@ -650,21 +650,21 @@ def get_gratitude_response(user_name: str = "Do'stim") -> str:
 def get_greeting_response(user_name: str = "Do'stim") -> str:
     return (
         f"👋 <b>Assalomu alaykum, {user_name}!</b>\n\n"
-        "<b>Futuro</b> — O'zbekiston yosh futbol iqtidorlari ekotizimiga xush kelibsiz! ⚽️\n\n"
+        "<b>Future</b> — O'zbekiston yosh futbol iqtidorlari ekotizimiga xush kelibsiz! ⚽️\n\n"
         "Men <b>Agent Rustam</b> — platformaning bosh koordinatori va concierge mas'uliman. "
         "Bizning avtonom agentlar jamoamiz sizga quyidagi yo'nalishlarda yordam beradi:\n\n"
         "• 👤 <b>Profil:</b> O'yinchi kartangizni ko'rish yoki yangi profil yaratish\n"
         "• ⚽️ <b>Gol yuborish:</b> Chiroyli gollaringizni yuklab, reytingingizga +2 OVR ball qo'shish\n"
         "• 🏆 <b>Reyting:</b> O'zbekiston bo'yicha eng sara iqtidorlar ro'yxatini kuzatish\n"
         "• ⚡️ <b>Matchmaker SOS:</b> Futbolga odam yetishmaganda o'yinchi topish yoki jamoaga qo'shilish\n"
-        "• 📱 <b>Futuro Mini App:</b> Telegram ichida to'liq interaktiv ilovani ochish\n\n"
+        "• 📱 <b>Future Mini App:</b> Telegram ichida to'liq interaktiv ilovani ochish\n\n"
         "<i>Qanday savolingiz yoki taklifingiz bor? Bemalol yozing, bir zumda javob beramiz!</i>"
     )
 
 
 def get_owner_info_response() -> str:
     return (
-        "🏢 <b>Futuro Platformasi va Rahbariyat Haqida:</b>\n\n"
+        "🏢 <b>Future Platformasi va Rahbariyat Haqida:</b>\n\n"
         "• <b>Asoschi va Rahbar:</b> <b>Aziz Xolqo'ziyev</b> (@azizbek011x)\n"
         "• <b>Loyiha maqsadi:</b> O'zbekiston bo'ylab mahallalar va akademiyalardagi yosh iqtidorli futbolchilarni kashf etish, "
         "ularning professional statistikasini yuritish hamda skautlar va professional klublar e'tiboriga olib chiqish.\n"
@@ -686,11 +686,11 @@ def get_response_time_response() -> str:
 
 def get_community_players_response() -> str:
     return (
-        "🌟 <b>Futuro Jamiyati va O'yinchilar:</b>\n\n"
+        "🌟 <b>Future Jamiyati va O'yinchilar:</b>\n\n"
         "Albatta! Platformamizda O'zbekistonning turli viloyatlaridan yuzlab iqtidorli yosh futbolchilar ro'yxatdan o'tgan.\n\n"
         "Boshqa futbolchilarning profili, statistikasi va kiritgan gollarini ko'rish uchun:\n"
         "1. <b>🏆 Reyting</b> tugmasini bosing — eng sara to'purarlar va yetakchilar ro'yxatini ko'rasiz.\n"
-        "2. <b>📱 Futuro Ilovasi (Mini App)</b>ni ochib, pastki menyudagi <b>'O'yinchilar'</b> bo'limiga kiring. "
+        "2. <b>📱 Future Ilovasi (Mini App)</b>ni ochib, pastki menyudagi <b>'O'yinchilar'</b> bo'limiga kiring. "
         "U yerda barcha iqtidorlarning OVR kartasi, ampluasi, yoshi, shahri va videolari jamlangan!\n\n"
         "<i>Siz ham o'z videolaringizni yuklab, milliy reyting peshqadamlar safiga qo'shiling!</i>"
     )
@@ -698,7 +698,7 @@ def get_community_players_response() -> str:
 
 def get_rating_info_response() -> str:
     return (
-        "📊 <b>Futuro Reyting Tizimi (OVR) Qanday Ishlaydi?</b>\n\n"
+        "📊 <b>Future Reyting Tizimi (OVR) Qanday Ishlaydi?</b>\n\n"
         "• <b>Boshlang'ich ball:</b> Har bir ro'yxatdan o'tgan o'yinchiga dastlab <b>82–85 OVR</b> oralig'ida boshlang'ich reyting beriladi. "
         "Shuning uchun hali video yuklamagan bo'lsangiz ham profilingizda boshlang'ich ball ko'rinadi — bu tabiiy holat!\n"
         "• <b>Reytingni oshirish:</b> Reytingingizni ko'tarish uchun <b>⚽️ Gol videosini yuborish</b> tugmasidan foydalaning. "
@@ -709,7 +709,7 @@ def get_rating_info_response() -> str:
 
 def get_agents_info_response() -> str:
     return (
-        "🤖 <b>Futuro Agentlar Jamoasi va Mas'uliyat Taqsimoti:</b>\n\n"
+        "🤖 <b>Future Agentlar Jamoasi va Mas'uliyat Taqsimoti:</b>\n\n"
         "Platformada foydalanuvchilarga xizmat ko'rsatish uchun quyidagi ixtisoslashgan AI agentlar jamoasi mas'ul qilingan:\n\n"
         "1. 🛡 <b>Agent Rustam (Botga Bosh Mas'ul):</b>\n"
         "   • Botning asosiy boshqaruvchisi, qabulxona koordinatori (Receptionist) va tartib nazoratchisi.\n"
@@ -728,13 +728,13 @@ def get_agents_info_response() -> str:
 
 def get_help_response() -> str:
     return (
-        "ℹ️ <b>Futuro Botidan Foydalanish Bo'yicha Yo'riqnoma:</b>\n\n"
+        "ℹ️ <b>Future Botidan Foydalanish Bo'yicha Yo'riqnoma:</b>\n\n"
         "Pastki menyu tugmalari orqali platformaning asosiy funksiyalaridan foydalanishingiz mumkin:\n\n"
         "• <b>👤 Profilim:</b> O'yinchi kartangizni ko'rish yoki botning o'zida 1 daqiqada yangi profil yaratish.\n"
         "• <b>⚽️ Gol videosini yuborish:</b> Urgan gollaringizni yuborib, reytingingizni har bir gol uchun +2 ballga ko'tarish.\n"
         "• <b>🏆 Reyting:</b> O'zbekistonning eng sara yosh futbolchilari yetakchilar jadvali.\n"
         "• <b>💬 Fikr / Muammo bildirish:</b> Loyiha rahbariga to'g'ridan-to'g'ri fikr yoki taklif yo'llash.\n"
-        "• <b>📱 Futuro Ilovasi (Mini App):</b> Katta ekranli to'liq futbol ilovasi (stadionlar, matchmaker, jonli o'yinlar).\n\n"
+        "• <b>📱 Future Ilovasi (Mini App):</b> Katta ekranli to'liq futbol ilovasi (stadionlar, matchmaker, jonli o'yinlar).\n\n"
         "<i>Shuningdek, futbolga oid istalgan savolingizni shunchaki matn ko'rinishida yozing — AI agentlarimiz javob beradi!</i>"
     )
 
@@ -746,11 +746,11 @@ def get_mahoraga_general_response(text: str, user_name: str = "Do'stim") -> str:
     if any(q in clean for q in ["mumkinmi", "bo'ladimi", "boladimi", "mumkunmi", "ruxsat"]):
         return (
             f"✅ <b>Albatta bo'ladi, {user_name}!</b>\n\n"
-            f"Futuro platformasida o'z futbol mahoratingizni ko'rsatish va rivojlanish uchun barcha imkoniyatlar yaratilgan.\n\n"
+            f"Future platformasida o'z futbol mahoratingizni ko'rsatish va rivojlanish uchun barcha imkoniyatlar yaratilgan.\n\n"
             "• Profilingizni ko'rish yoki ochish uchun: <b>👤 Profilim</b>\n"
             "• Gollar videosini yuklash uchun: <b>⚽️ Gol videosini yuborish</b>\n"
             "• Butun O'zbekiston bo'yicha reytingni ko'rish uchun: <b>🏆 Reyting</b>\n"
-            "• Maydonlar va o'yinlar uchun: <b>⚡️ Futuro Mini App</b> ilovasini oching!"
+            "• Maydonlar va o'yinlar uchun: <b>⚡️ Future Mini App</b> ilovasini oching!"
         )
 
     # 2. Qanday qilish usuli so'ralganda
@@ -759,7 +759,7 @@ def get_mahoraga_general_response(text: str, user_name: str = "Do'stim") -> str:
             f"💡 <b>{user_name}, buning yo'li juda oson:</b>\n\n"
             "1. Bot menyusidagi kerakli bo'limni tanlang (Profil, Gol yuborish yoki Reyting).\n"
             "2. Bot sizga qadam-baqadam yo'l ko'rsatadi.\n"
-            "3. Shuningdek, <b>⚡️ Futuro Mini App</b> tugmasini bosib, barcha funksiyalarni qulay vizual ekranda boshqarishingiz mumkin!\n\n"
+            "3. Shuningdek, <b>⚡️ Future Mini App</b> tugmasini bosib, barcha funksiyalarni qulay vizual ekranda boshqarishingiz mumkin!\n\n"
             "<i>Aniqroq savolingiz bo'lsa, bemalol yozing — agentlarimiz darhol tushuntiradi.</i>"
         )
 
@@ -769,14 +769,14 @@ def get_mahoraga_general_response(text: str, user_name: str = "Do'stim") -> str:
             f"📍 <b>Bu bo'limlar to'g'ridan-to'g'ri shu bot ichida va Mini App'da joylashgan, {user_name}!</b>\n\n"
             "• O'z o'yinchi profilingiz: <b>👤 Profilim</b> tugmasida\n"
             "• Yetakchilar jadvali: <b>🏆 Reyting</b> tugmasida\n"
-            "• Stadionlar xaritasi va o'yinlar: <b>📱 Futuro Mini App</b> ichida!\n\n"
+            "• Stadionlar xaritasi va o'yinlar: <b>📱 Future Mini App</b> ichida!\n\n"
             "Bosh menyudagi tugmalardan birini tanlang."
         )
 
     # 4. Kim mas'ul yoki kimlar qatnashadi so'ralganda
     if any(q in clean for q in ["kim", "kimlar", "kimga"]):
         return (
-            f"👥 <b>Futuro Jamiyati va Mutasaddilari:</b>\n\n"
+            f"👥 <b>Future Jamiyati va Mutasaddilari:</b>\n\n"
             "Platformamizda minglab yosh futbolchilar, professional skautlar va doimiy yordam beruvchi AI agentlar jamoasi (Rustam, Farrux, Abdulbosit, Ikrom) jamlangan.\n\n"
             "<i>Siz ham o'z profilingizni faollashtirib, jamiyatimizning to'laqonli a'zosiga aylaning!</i>"
         )
@@ -785,7 +785,7 @@ def get_mahoraga_general_response(text: str, user_name: str = "Do'stim") -> str:
     if len(clean.split()) <= 2:
         return (
             f"⚽️ <b>{user_name}, savolingizni to'liqroq yozsangiz bir zumda yordam beramiz!</b>\n\n"
-            "Men Agent Rustam va Mahoraga adaptiv intellektiman. Futuro platformasi, profilingiz, gollaringiz, reyting yoki futbol bo'yicha har qanday savolingizga javob berishga tayyorman!\n\n"
+            "Men Agent Rustam va Mahoraga adaptiv intellektiman. Future platformasi, profilingiz, gollaringiz, reyting yoki futbol bo'yicha har qanday savolingizga javob berishga tayyorman!\n\n"
             "<i>Masalan: 'qanday qilib gol yuklayman', 'pro futbolchi bo'lish yo'li' yoki 'skautlar kimlar' deb so'rang!</i>"
         )
 
@@ -793,7 +793,7 @@ def get_mahoraga_general_response(text: str, user_name: str = "Do'stim") -> str:
     return (
         f"🤖 <b>Agent Rustam & Mahoraga:</b>\n\n"
         f"Hurmatli {user_name}, fikringizni qabul qildik!\n\n"
-        "Futuro — sizning futbol mahoratingizni yangi bosqichga olib chiquvchi maydon. "
+        "Future — sizning futbol mahoratingizni yangi bosqichga olib chiquvchi maydon. "
         "Har qanday maqsad yoki savolingiz bo'lsa, botimiz orqali profilingizni yuritib, gollaringizni yuklab boring. "
         "Biz sizning natijalaringizni professional darajada ko'rsatishga tayyormiz!\n\n"
         "<i>Kerakli amalni pastdagi bosh menyu tugmalari orqali boshlashingiz mumkin! ⚡️</i>"

@@ -182,7 +182,7 @@ def approve_scout(user_id: int, db: Session = Depends(get_db)):
         notify_telegram_user(
             user.telegram_id,
             f"🎉 <b>Tabriklaymiz, {user.first_name}!</b>\n\n"
-            f"Sizning Futuro <b>Scout PRO</b> akkreditatsiyangiz ma'muriyat tomonidan tasdiqlandi! ✅\n\n"
+            f"Sizning Future <b>Scout PRO</b> akkreditatsiyangiz ma'muriyat tomonidan tasdiqlandi! ✅\n\n"
             f"Endi siz platformadagi barcha yosh iqtidorlar statistikasi, tahlillari va ularni ko'rikka taklif qilish imkoniyatiga to'liq egasiz.\n\n"
             f"🌐 Havola: {webapp_url}/scouts"
         )
@@ -205,7 +205,7 @@ def reject_scout(user_id: int, db: Session = Depends(get_db)):
             user.telegram_id,
             f"⚠️ <b>Hurmatli {user.first_name}!</b>\n\n"
             f"Afsuski, sizning skautlik arizangiz ma'lumotlar yetarli bo'lmagani yoki tasdiqlanmagani sababli rad etildi.\n"
-            f"Qo'shimcha savollar bo'lsa, @FuturoAdminBot ga murojaat qilishingiz mumkin."
+            f"Qo'shimcha savollar bo'lsa, @FutureAdminBot ga murojaat qilishingiz mumkin."
         )
     return {"message": "Skaut arizasi rad etildi", "user_id": user.id, "status": "banned"}
 

@@ -101,7 +101,7 @@ export default function FeedbackModal() {
                 Fikr va taklifingiz
               </h3>
               <p className="text-xs text-stone-400 mt-1">
-                Futuro platformasini yanada mukammal qilish uchun fikringiz biz uchun muhim.
+                Future platformasini yanada mukammal qilish uchun fikringiz biz uchun muhim.
               </p>
             </div>
 

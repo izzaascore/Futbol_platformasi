@@ -1,6 +1,6 @@
 {
-  "name": "Futuro — Kelajaging o'z qo'lingda",
-  "short_name": "Futuro",
+  "name": "Future — Kelajaging o'z qo'lingda",
+  "short_name": "Future",
   "description": "O'zbek futbolining yashirin iqtidorlarini kashf etish va professional skauting ekotizimi",
   "start_url": "/",
   "display": "standalone",
@@ -8,13 +8,13 @@
   "theme_color": "#030303",
   "icons": [
     {
-      "src": "/images/futuro_icon.jpg",
+      "src": "/images/future_icon.jpg",
       "sizes": "192x192",
       "type": "image/jpeg",
       "purpose": "any maskable"
     },
     {
-      "src": "/images/futuro_icon.jpg",
+      "src": "/images/future_icon.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"

@@ -189,7 +189,7 @@ const ScoutLayout = () => {
                 Bu Sahifa Faqat Tasdiqlangan Skautlar Uchun
               </h2>
               <p className="text-xs text-stone-300 leading-relaxed mb-6 max-w-md mx-auto">
-                Futuro platformasidagi yosh iqtidorlar shaxsiy ma'lumotlari, kontaktlari va video tahlillarini ko'rish uchun profilingiz ma'muriyat tomonidan tasdiqlangan bo'lishi shart.
+                Future platformasidagi yosh iqtidorlar shaxsiy ma'lumotlari, kontaktlari va video tahlillarini ko'rish uchun profilingiz ma'muriyat tomonidan tasdiqlangan bo'lishi shart.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 justify-center">

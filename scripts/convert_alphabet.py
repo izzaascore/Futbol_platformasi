@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ====================================================================
-Futuro Football Platform - Uzbek Alphabet Converter
+Future Football Platform - Uzbek Alphabet Converter
 ====================================================================
 Eski O'zbek lotin alifbosidagi matnlarni Yangi O'zbek lotin alifbosiga
 (ş, ç, õ, ğ) avtomatik o'giruvchi xavfsiz skript.
@@ -221,7 +221,7 @@ def interactive_mode(reverse: bool = False):
     """Foydalanuvchi bilan konsolda jonli muloqot rejimi."""
     direction = "Yangi -> Eski" if reverse else "Eski -> Yangi (ş, ç, õ, ğ)"
     print("\n" + "=" * 65)
-    print(f"🇺🇿 FUTURO ALIFBO KONVERTERI - JONLI REJIM ({direction})")
+    print(f"🇺🇿 FUTURE ALIFBO KONVERTERI - JONLI REJIM ({direction})")
     print("Matn kiriting va [ENTER] bosing. Chiqish uchun 'exit' yoki 'q' yozing.")
     print("=" * 65 + "\n")
 

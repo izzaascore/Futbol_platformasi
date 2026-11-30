@@ -487,9 +487,9 @@ def admin_send_telegram_message(data: AdminTelegramReply, db: Session = Depends(
         raise HTTPException(status_code=400, detail="Xabar matni bo'sh bo'lishi mumkin emas")
     
     formatted = (
-        f"📩 <b>Futuro Platformasi Ma'muriyatidan Javob:</b>\n\n"
+        f"📩 <b>Future Platformasi Ma'muriyatidan Javob:</b>\n\n"
         f"{msg_text}\n\n"
-        f"<i>Futuro jamoasi sizning e'tiboringiz va fikr-mulohazangiz uchun minnatdorchilik bildiradi!</i>"
+        f"<i>Future jamoasi sizning e'tiboringiz va fikr-mulohazangiz uchun minnatdorchilik bildiradi!</i>"
     )
     notify_telegram_user(str(data.telegram_id), formatted)
 

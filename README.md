@@ -1,4 +1,4 @@
-# ⚽ FUTURO — O'zbekiston Yoshlar Futboli & Skauting Ekosistemasi
+# ⚽ FUTURE — O'zbekiston Yoshlar Futboli & Skauting Ekosistemasi
 
 > **"Kelajaging o'z qo'lingda"** — O'zbekistondagi yosh futbolchilarni professional skautlar, klublar va akademiyalar bilan bog'lovchi yagona milliy platforma.
 
@@ -57,7 +57,7 @@ npm run dev
 ```env
 SECRET_KEY=kriptografik_kuchli_maxfiy_kalit
 ENVIRONMENT=production
-DATABASE_URL=postgresql://user:pass@host:5432/futuro_db
+DATABASE_URL=postgresql://user:pass@host:5432/future_db
 BOT_TOKEN=telegram_bot_token_bu_yerda
 ADMIN_USERNAME=erkin_master
 ADMIN_PASSKEY=kuchli_admin_paroli
@@ -66,4 +66,4 @@ ADMIN_PASSKEY=kuchli_admin_paroli
 ---
 
 ## 📄 Litsenziya va Mualliflik
-© 2026 Futuro. Barcha huquqlar himoyalangan. Chempionlar uchun yaratilgan • O'zbekistonda ishlab chiqilgan.
+© 2026 Future. Barcha huquqlar himoyalangan. Chempionlar uchun yaratilgan • O'zbekistonda ishlab chiqilgan.

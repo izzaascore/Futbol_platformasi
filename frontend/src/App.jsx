@@ -65,14 +65,14 @@ function PublicLayout({ children }) {
       <header className="sticky top-0 z-50 bg-[#030303]/90 backdrop-blur-xl border-b border-white/10 shadow-2xl transition-all">
         <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-6">
           
-          {/* Brand: Eagle Crest + Futuro Logo */}
+          {/* Brand: Eagle Crest + Future Logo */}
           <Link to="/" className="flex items-center gap-3.5 group flex-shrink-0">
             <div className="w-11 h-11 rounded-xl border border-white/20 overflow-hidden bg-black/60 p-0.5 flex items-center justify-center group-hover:border-white transition-all shadow-glow">
-              <img src="/images/futuro_crest.jpg" alt="Futuro Eagle Crest" className="w-full h-full object-cover rounded-lg" />
+              <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="w-full h-full object-cover rounded-lg" />
             </div>
             <div className="flex flex-col justify-center">
               <span className="font-heading font-black text-2xl tracking-wider text-white uppercase leading-none group-hover:text-stone-200 transition">
-                FUTURO
+                FUTURE
               </span>
               <span className="text-[9px] font-bold tracking-widest text-stone-400 uppercase mt-1 leading-tight whitespace-nowrap">
                 Kelajaging o'z qo'lingda
@@ -258,11 +258,11 @@ function PublicLayout({ children }) {
             <div className="lg:col-span-2 flex flex-col gap-4">
               <Link to="/" className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl border border-white/20 overflow-hidden bg-black/60 p-0.5 shadow-glow">
-                  <img src="/images/futuro_crest.jpg" alt="Futuro Eagle Crest" className="w-full h-full object-cover rounded-lg" />
+                  <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="w-full h-full object-cover rounded-lg" />
                 </div>
                 <div className="flex flex-col">
                   <span className="font-heading font-black text-2xl tracking-wider text-white uppercase">
-                    FUTURO
+                    FUTURE
                   </span>
                   <span className="text-[9px] font-bold tracking-widest text-stone-400 uppercase">
                     Kelajaging o'z qo'lingda
@@ -270,7 +270,7 @@ function PublicLayout({ children }) {
                 </div>
               </Link>
               <p className="text-stone-400 text-xs leading-relaxed max-w-md">
-                O'zbekistonning birinchi darajali professional futbol skauting va iqtidorlar platformasi. 
+                O'zbekistonning birinchi darajali professional futbol skauting va iqtidorlar platformasi.
                 Yosh futbolchilarni kashf eting, shaffof reytinglar va sun'iy intellekt tahlillari orqali xalqaro klublarga yo'l oching.
               </p>
               <div className="flex items-center gap-3 mt-2">
@@ -304,7 +304,7 @@ function PublicLayout({ children }) {
               </h4>
               <ul className="flex flex-col gap-2.5 text-xs text-stone-400">
                 <li><Link to="/live" className="hover:text-red-400 transition flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Live Center</Link></li>
-                <li><Link to="/shop" className="hover:text-white transition">Futuro Do'koni</Link></li>
+                <li><Link to="/shop" className="hover:text-white transition">Future Do'koni</Link></li>
                 <li><Link to="/manifesto" className="hover:text-white transition">Bizning Manifest</Link></li>
                 <li><Link to="/drills" className="hover:text-white transition">Kunlik mashg'ulotlar</Link></li>
               </ul>
@@ -324,7 +324,7 @@ function PublicLayout({ children }) {
           </div>
 
           <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-            <p>© {new Date().getFullYear()} Futuro. Barcha huquqlar himoyalangan.</p>
+            <p>© {new Date().getFullYear()} Future. Barcha huquqlar himoyalangan.</p>
             <p className="tracking-widest uppercase text-[10px]">Chempionlar uchun yaratilgan • O'zbekistonda ishlab chiqilgan</p>
           </div>
         </div>

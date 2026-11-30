@@ -40,7 +40,7 @@ const rules = [
   },
   {
     title: "Tanish-bilish va pul emas, raqamlar va faktlar gapiradi",
-    desc: "Kimdir \"tanishing bo'lmasa bo'lmaydi\" desa, ishonma. Futuro platformasida sen o'z natijalaring, videolaring va statistikang bilan gapirasan.",
+    desc: "Kimdir \"tanishing bo'lmasa bo'lmaydi\" desa, ishonma. Future platformasida sen o'z natijalaring, videolaring va statistikang bilan gapirasan.",
     icon: <TrendingUp className="w-5 h-5" />
   },
   {

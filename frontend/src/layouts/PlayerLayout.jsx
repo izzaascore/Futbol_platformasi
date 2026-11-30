@@ -56,7 +56,7 @@ const PlayerLayout = () => {
 
       {/* Footer */}
       <footer className="bg-[#030303] py-8 text-center text-stone-500 text-xs font-bold uppercase tracking-widest">
-        Futuro &copy; {new Date().getFullYear()}
+        Future &copy; {new Date().getFullYear()}
       </footer>
     </div>
   );

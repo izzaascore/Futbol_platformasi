@@ -133,7 +133,7 @@ const RegisterPage = () => {
       <div className="w-full max-w-2xl bg-white/[0.04] backdrop-blur-2xl p-8 rounded-xl shadow-2xl border border-white/10">
         <div className="flex justify-center mb-6">
           <div className="w-12 h-12 rounded-sm bg-[#030303] bg-stadium bg-grid border border-white/20 flex items-center justify-center text-amber-500">
-            <img src="/images/futuro_crest.jpg" alt="Futuro" className="w-full h-full object-cover rounded-lg" />
+            <img src="/images/future_crest.jpg" alt="Future" className="w-full h-full object-cover rounded-lg" />
           </div>
         </div>
         <h2 className="text-2xl font-bold text-white text-center mb-4 uppercase tracking-widest">Ro'yxatdan O'tish</h2>

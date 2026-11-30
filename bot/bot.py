@@ -128,12 +128,12 @@ class SubmitGoalState(StatesGroup):
 
 def get_webapp_inline_kb():
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⚡ Futuro Mini App (Ilovani ochish)", web_app=WebAppInfo(url=WEBAPP_URL))]
+        [InlineKeyboardButton(text="⚡ Future Mini App (Ilovani ochish)", web_app=WebAppInfo(url=WEBAPP_URL))]
     ])
 
 def get_main_menu():
     kb = [
-        [KeyboardButton(text="📱 Futuro Ilovasi (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [KeyboardButton(text="📱 Future Ilovasi (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))],
         [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="⚽ Gol videosini yuborish")],
         [KeyboardButton(text="🏆 Reyting"), KeyboardButton(text="💬 Fikr / Muammo bildirish")]
     ]
@@ -247,7 +247,7 @@ async def start_handler(message: types.Message, state: FSMContext):
     else:
         await message.answer(
             f"Assalomu alaykum, <b>{full_name}</b>! ⚽️\n\n"
-            "<b>Futuro — O'zbekiston Futbol Iqtidorlari Ekotizimi</b>ga xush kelibsiz!\n\n"
+            "<b>Future — O'zbekiston Futbol Iqtidorlari Ekotizimi</b>ga xush kelibsiz!\n\n"
             "Bu yerda siz o'z gollaringiz va mahoratingiz videosini yuborishingiz, milliy reytingda ko'tarilishingiz va professional skautlar e'tiboriga tushishingiz mumkin.\n\n"
             "👇 <i>Pastdagi bosh menyu tugmalaridan birini tanlang:</i>",
             parse_mode="HTML",
@@ -255,7 +255,7 @@ async def start_handler(message: types.Message, state: FSMContext):
         )
 
     await message.answer(
-        "📱 <b>Futuro Ilovasi (Mini App)</b>ni to'g'ridan-to'g'ri Telegram ichida ochish uchun bosing:",
+        "📱 <b>Future Ilovasi (Mini App)</b>ni to'g'ridan-to'g'ri Telegram ichida ochish uchun bosing:",
         parse_mode="HTML",
         reply_markup=get_webapp_inline_kb()
     )
@@ -517,7 +517,7 @@ async def show_profile(message: types.Message, state: FSMContext):
         ikb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="🔐 Profilga kirish (Login)", web_app=WebAppInfo(url=login_url))],
             [InlineKeyboardButton(text="📝 Yangi profil yaratish", web_app=WebAppInfo(url=register_url))],
-            [InlineKeyboardButton(text="⚡ Futuro Mini App (Bosh sahifa)", web_app=WebAppInfo(url=WEBAPP_URL))]
+            [InlineKeyboardButton(text="⚡ Future Mini App (Bosh sahifa)", web_app=WebAppInfo(url=WEBAPP_URL))]
         ])
         await message.answer(
             f"Salom, <b>{message.from_user.full_name}</b>! 👋\n\n"
@@ -557,11 +557,11 @@ async def login_instruction_handler(message: types.Message, state: FSMContext):
     await state.clear()
     login_url = f"{WEBAPP_URL}/login"
     ikb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔐 Futuro profiliga kirish (Mini App)", web_app=WebAppInfo(url=login_url))],
+        [InlineKeyboardButton(text="🔐 Future profiliga kirish (Mini App)", web_app=WebAppInfo(url=login_url))],
         [InlineKeyboardButton(text="🌐 Sayt orqali ochish", url=login_url)]
     ])
     await message.answer(
-        "🔐 <b>Futuro Profiliga Kirish:</b>\n\n"
+        "🔐 <b>Future Profiliga Kirish:</b>\n\n"
         "O'z profilingiz, statistikangiz va gollaringizni boshqarish uchun pastdagi tugmani bosing va tizimga kiring:\n\n"
         "<i>(Ism, familiyangiz va parolingiz orqali yoki Telegram orqali 1 ta bosishda tezkor kirishingiz mumkin)</i>",
         parse_mode="HTML",
@@ -715,7 +715,7 @@ async def show_leaderboard(message: types.Message, state: FSMContext):
 
     if not sorted_players:
         await message.answer(
-            "🏆 <b>Futuro Milliy Reytingi</b>\n\n"
+            "🏆 <b>Future Milliy Reytingi</b>\n\n"
             "Platforma yangi boshlanmoqda. Birinchi bo'lib gol videongizni yuboring va reytingning 1-o'rniga chiqing!",
             parse_mode="HTML",
             reply_markup=get_main_menu()

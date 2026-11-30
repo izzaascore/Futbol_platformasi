@@ -74,8 +74,8 @@ def cleanup_dummy_tournaments(db: Session = Depends(get_db)):
     """
     from app.models import Tournament
     DUMMY_NAMES = [
-        "futuro cadets kubogi", "u-18 toshkent yoshlar ligasi", "toshkent chempionati u-18",
-        "o'zbekiston yoshlar kubogi", "futuro cadets kubogi 2026", "yoshlar ligasi",
+        "future cadets kubogi", "u-18 toshkent yoshlar ligasi", "toshkent chempionati u-18",
+        "o'zbekiston yoshlar kubogi", "future cadets kubogi 2026", "yoshlar ligasi",
         "toshkent yoshlar ligasi", "sample tournament", "test turnir"
     ]
     all_tournaments = db.query(Tournament).all()

@@ -514,3 +514,24 @@ def admin_get_users(db: Session = Depends(get_db)):
         })
     return res
 
+
+@router.post("/api/admin/users/{user_id}/toggle-status", dependencies=[Depends(RequireRole(["admin"]))])
+def admin_toggle_user_status(
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.id == user_id:
+        raise HTTPException(status_code=400, detail="O'zingizning admin hisobingizni bloklay olmaysiz!")
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+    if user.role == UserRole.ADMIN:
+        raise HTTPException(status_code=400, detail="Boshqa admin hisobini bloklash mumkin emas")
+    user.status = UserStatus.ACTIVE if user.status == UserStatus.BANNED else UserStatus.BANNED
+    db.commit()
+    return {
+        "id": user.id,
+        "status": user.status.value if hasattr(user.status, "value") else str(user.status)
+    }
+

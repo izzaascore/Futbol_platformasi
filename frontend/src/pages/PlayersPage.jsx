@@ -111,7 +111,7 @@ const PlayersPage = () => {
       {
         id: 1,
         sender: 'them',
-        text: `Assalomu alaykum! Men ${p.full_name} (${p.club}). Futuro platformasida mashg'ulotlarim va natijalarimni kuzatib borishingiz mumkin. Qanday savolingiz yoki taklifingiz bor?`,
+        text: `Assalomu alaykum! Men ${p.full_name} (${p.club}). Future platformasida mashg'ulotlarim va natijalarimni kuzatib borishingiz mumkin. Qanday savolingiz yoki taklifingiz bor?`,
         time: 'Hozir'
       }
     ];
@@ -353,7 +353,7 @@ const PlayersPage = () => {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
               <div className="inline-flex items-center gap-2 mb-3 bg-white/5 px-4 py-1.5 rounded-full border border-white/20 backdrop-blur-md">
                 <Shield className="w-3.5 h-3.5 text-white" />
-                <span className="text-[10px] font-bold tracking-widest text-stone-300 uppercase">FUTURO PROFESSIONAL SKAUTING TIZIMI</span>
+                <span className="text-[10px] font-bold tracking-widest text-stone-300 uppercase">FUTURE PROFESSIONAL SKAUTING TIZIMI</span>
               </div>
               <h1 className="text-4xl sm:text-6xl md:text-7xl font-heading font-black tracking-tight text-white uppercase mb-3">
                 IQTIDORLAR <span className="text-gradient">BAZASI</span>
@@ -519,7 +519,7 @@ const PlayersPage = () => {
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-stone-900 via-stone-950 to-black p-4">
                       <UserAvatar name={player.full_name} size="2xl" rounded="2xl" className="shadow-2xl border-2 border-white/20 mb-2" />
-                      <span className="text-[10px] font-mono tracking-widest uppercase text-stone-500">Futuro Player</span>
+                      <span className="text-[10px] font-mono tracking-widest uppercase text-stone-500">Future Player</span>
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/30 to-transparent pointer-events-none"></div>
@@ -839,7 +839,7 @@ const PlayersPage = () => {
               <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#030303]/40">
                 <div className="text-center my-2">
                   <span className="px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[10px] text-stone-400 font-mono">
-                    Futuro Shaxsiy Chat (Telegram/Instagram uslubida)
+                    Future Shaxsiy Chat (Telegram/Instagram uslubida)
                   </span>
                 </div>
 

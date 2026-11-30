@@ -171,7 +171,7 @@ export default function HomePage() {
                       </span>
                     </div>
                     <div className="w-8 h-8 rounded-full border border-white/20 overflow-hidden p-0.5 bg-black/60 shadow-sm">
-                      <img src="/images/futuro_icon.jpg" alt="Futuro Icon" className="w-full h-full object-cover rounded-full" />
+                      <img src="/images/future_icon.jpg" alt="Future Icon" className="w-full h-full object-cover rounded-full" />
                     </div>
                   </div>
 
@@ -272,7 +272,7 @@ export default function HomePage() {
                     Birinchi Bo'lib Yulduz Bo'ling!
                   </h3>
                   <p className="text-stone-400 text-xs leading-relaxed mb-6">
-                    Futuro platformasida ro'yxatdan o'ting, gol videolaringizni yuklang va bosh sahifada #1 iqtidor sifatida aks eting!
+                    Future platformasida ro'yxatdan o'ting, gol videolaringizni yuklang va bosh sahifada #1 iqtidor sifatida aks eting!
                   </p>
                   <Link
                     to="/register"

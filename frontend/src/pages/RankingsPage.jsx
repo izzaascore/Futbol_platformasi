@@ -108,7 +108,7 @@ export default function RankingsPage() {
           >
             <div className="inline-flex items-center gap-2 mb-4 bg-white/5 px-4 py-1.5 rounded-full border border-white/20 backdrop-blur-xl">
               <Trophy className="w-4 h-4 text-white" />
-              <span className="text-[11px] font-bold tracking-[0.2em] text-stone-200 uppercase">FUTURO MILLIY REYTINGI</span>
+              <span className="text-[11px] font-bold tracking-[0.2em] text-stone-200 uppercase">FUTURE MILLIY REYTINGI</span>
             </div>
             
             <h1 className="text-4xl sm:text-6xl md:text-7xl font-heading font-black tracking-tight text-white uppercase">
