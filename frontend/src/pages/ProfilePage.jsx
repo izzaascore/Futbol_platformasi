@@ -45,27 +45,40 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
-    const savedUser = localStorage.getItem('talaqCurrentUser');
-    if (token && savedUser) {
-      try {
-        const u = JSON.parse(savedUser);
-        u.first_name = u.first_name || (u.full_name ? u.full_name.split(' ')[0] : (u.username || 'Futbolchi'));
-        u.last_name = u.last_name || (u.full_name ? u.full_name.split(' ').slice(1).join(' ') : 'Iqtidor');
-        u.age = u.age || 18;
-        u.address = u.address || 'Toshkent, O\'zbekiston';
-        u.discipline_score = u.discipline_score ?? 100;
-        u.streak = u.streak ?? 5;
-        u.hardcore_mode = u.hardcore_mode ?? false;
-        u.profile_image = u.profile_image || '/images/player.jpg';
-        setUser(u);
-        setIsGuest(false);
-      } catch (e) {
+    const syncUserFromStorage = () => {
+      const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+      const savedUser = localStorage.getItem('talaqCurrentUser');
+      if (token && savedUser) {
+        try {
+          const u = JSON.parse(savedUser);
+          u.first_name = u.first_name || (u.full_name ? u.full_name.split(' ')[0] : (u.username || 'Futbolchi'));
+          u.last_name = u.last_name || (u.full_name ? u.full_name.split(' ').slice(1).join(' ') : '');
+          u.age = u.age || 18;
+          u.address = u.address || 'Toshkent, O\'zbekiston';
+          u.discipline_score = u.discipline_score ?? 100;
+          u.streak = u.streak ?? 0;
+          u.hardcore_mode = u.hardcore_mode ?? false;
+          u.profile_image = u.profile_image || '/images/player.jpg';
+          setUser(u);
+          setIsGuest(false);
+          setShowDemoPreview(false);
+        } catch (e) {
+          setUser(null);
+          setIsGuest(true);
+        }
+      } else {
+        setUser(null);
         setIsGuest(true);
       }
-    } else {
-      setIsGuest(true);
-    }
+    };
+
+    syncUserFromStorage();
+    window.addEventListener('futuro-auth-changed', syncUserFromStorage);
+    window.addEventListener('storage', syncUserFromStorage);
+    return () => {
+      window.removeEventListener('futuro-auth-changed', syncUserFromStorage);
+      window.removeEventListener('storage', syncUserFromStorage);
+    };
   }, []);
 
   useEffect(() => {

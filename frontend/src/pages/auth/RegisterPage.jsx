@@ -66,13 +66,13 @@ const RegisterPage = () => {
         });
         if (upRes.ok) {
           const upData = await upRes.json();
-          uploadedAvatarUrl = upData.avatar_url;
+          uploadedAvatarUrl = upData.avatar_url || upData.url || null;
         }
       }
 
       const payload = {
-        first_name: form.firstName,
-        last_name: form.lastName,
+        first_name: form.firstName.trim(),
+        last_name: form.lastName.trim(),
         password: form.password,
         age: form.age ? parseInt(form.age) : null,
         role: role,
@@ -117,7 +117,20 @@ const RegisterPage = () => {
         setIsSubmitting(false);
         return;
       }
-      
+
+      const data = await res.json();
+      if (data.access_token) {
+        const userObj = data.user || data;
+        const resolvedRole = data.role || userObj.role || role;
+        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('role', resolvedRole);
+        localStorage.setItem('talaqCurrentUser', JSON.stringify(userObj));
+        window.dispatchEvent(new Event('futuro-auth-changed'));
+        if (resolvedRole === 'scout') navigate('/scout/dashboard');
+        else navigate('/player/dashboard');
+        return;
+      }
+
       alert(role === 'scout' 
         ? "Skaut profilingiz muvaffaqiyatli yaratildi! Endi tizimga kiring."
         : "Profil muvaffaqiyatli yaratildi! Endi tizimga kiring.");

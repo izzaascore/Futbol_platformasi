@@ -29,6 +29,62 @@ from app.schemas import (
 
 router = APIRouter(tags=["Auth and Users"])
 
+_APOSTROPHE_TRANSLATION = str.maketrans({
+    "‘": "'",
+    "’": "'",
+    "`": "'",
+    "ʻ": "'",
+    "ʼ": "'",
+    "′": "'",
+    "‛": "'",
+})
+
+
+def _normalize_name_for_match(value: str | None) -> str:
+    """Ism va familiyadagi bo'sh joy va o'zbekcha apostrof farqlarini bir xil shaklga keltiradi."""
+    cleaned = " ".join((value or "").strip().split())
+    return cleaned.translate(_APOSTROPHE_TRANSLATION).lower()
+
+
+def _build_user_dict(user: User, db: Session) -> dict:
+    role_val = user.role.value if hasattr(user.role, "value") else str(user.role)
+    status_val = user.status.value if hasattr(user.status, "value") else str(user.status)
+    full_name = f"{user.first_name or ''} {user.last_name or ''}".strip()
+
+    user_dict = {
+        "id": user.id,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "full_name": full_name,
+        "role": role_val,
+        "status": status_val,
+        "email": user.email,
+        "profile_image": user.profile_image,
+        "kyc_document_url": user.kyc_document_url,
+        "telegram_id": user.telegram_id,
+        "age": user.age,
+        "address": user.address,
+        "discipline_score": user.discipline_score,
+        "streak": user.streak,
+        "hardcore_mode": user.hardcore_mode,
+        "last_training_date": user.last_training_date.isoformat() if user.last_training_date else None,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+    }
+    if user.role == UserRole.SCOUT:
+        scout = db.query(Scout).filter(Scout.user_id == user.id).first()
+        if scout:
+            user_dict["organization"] = scout.organization
+            user_dict["is_pro"] = scout.is_pro
+            user_dict["scout_id"] = scout.id
+    elif user.role == UserRole.PLAYER:
+        player = db.query(Player).filter(Player.user_id == user.id).first()
+        if player:
+            user_dict["player_id"] = player.id
+            user_dict["team"] = player.team
+            user_dict["position"] = player.position
+    return user_dict
+
+
 # --- AUTH & USERS ---
 
 @router.post("/api/auth/telegram-webapp")
@@ -46,16 +102,19 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
         # Productionda BOT_TOKEN bo'lmasa, imzo tekshirilmay qolmasligi kerak
         raise HTTPException(status_code=503, detail="Telegram autentifikatsiyasi sozlanmagan")
 
+    clean_first = (tg_data.first_name or "Futbolchi").strip() or "Futbolchi"
+    clean_last = (tg_data.last_name or "").strip()
+
     # 2. Telegram foydalanuvchisi mavjudligini tekshirish
     user = db.query(User).filter(User.telegram_id == tg_data.id).first()
     if not user:
         # Yangi foydalanuvchi yaratish
         user = User(
             telegram_id=tg_data.id,
-            first_name=tg_data.first_name,
-            last_name=tg_data.last_name or "",
+            first_name=clean_first,
+            last_name=clean_last,
             profile_image=tg_data.photo_url,
-            password_hash=get_password_hash(secrets.token_urlsafe(32)),  # tasodifiy: oldindan taxmin qilib bo'lmaydi
+            password_hash=get_password_hash(secrets.token_urlsafe(32)),  # tasodifiy: Telegram 1-bosqichda kirish
             role=UserRole.PLAYER,
             status=UserStatus.ACTIVE
         )
@@ -69,7 +128,8 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
             player = Player(
                 user_id=user.id,
                 telegram_id=tg_data.id,
-                full_name=f"{tg_data.first_name} {tg_data.last_name or ''}".strip(),
+                full_name=f"{clean_first} {clean_last}".strip(),
+                photo_url=tg_data.photo_url or None,
                 goals_claimed=0,
                 goals_verified=0
             )
@@ -79,6 +139,20 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
             player.user_id = user.id
             db.commit()
     else:
+        changed = False
+        if not (user.first_name or "").strip() and clean_first:
+            user.first_name = clean_first
+            changed = True
+        if not (user.last_name or "").strip() and clean_last:
+            user.last_name = clean_last
+            changed = True
+        if not user.profile_image and tg_data.photo_url:
+            user.profile_image = tg_data.photo_url
+            changed = True
+        if changed:
+            db.commit()
+            db.refresh(user)
+
         # Mavjud o'yinchi bog'langanligini tekshirish
         player = db.query(Player).filter(Player.user_id == user.id).first()
         if not player:
@@ -88,14 +162,15 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
                 db.commit()
 
     access_token = create_access_token(data={"sub": str(user.id)})
+    user_dict = _build_user_dict(user, db)
     return {
         "access_token": access_token,
         "token_type": "bearer",
-        "role": user.role,
-        "user": user
+        "role": user_dict["role"],
+        "user": user_dict,
     }
 
-@router.post("/api/auth/register", response_model=UserOut)
+@router.post("/api/auth/register")
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
     # Mijoz o'zini admin qilib ro'yxatdan o'ta olmaydi
     if user_data.role not in (UserRole.PLAYER, UserRole.SCOUT):
@@ -106,6 +181,8 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             raise HTTPException(status_code=400, detail="Email allaqachon ro'yxatdan o'tgan")
     
     user_dict = user_data.model_dump()
+    user_dict["first_name"] = " ".join((user_dict.get("first_name") or "").strip().split())
+    user_dict["last_name"] = " ".join((user_dict.get("last_name") or "").strip().split())
     password = user_dict.pop("password")
     
     player_fields = {k: user_dict.pop(k, None) for k in ["position", "height", "weight", "preferred_foot", "team", "video_link"]}
@@ -165,7 +242,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     elif user.role == UserRole.SCOUT:
         scout = Scout(
             user_id=user.id,
-            full_name=f"{user.first_name} {user.last_name}",
+            full_name=f"{user.first_name} {user.last_name}".strip(),
             organization=scout_fields["organization"]
         )
         if scout_fields["license_url"]:
@@ -185,7 +262,14 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             f"Holat: <b>Kutilmoqda (Pending)</b>"
         )
 
-    return user
+    access_token = create_access_token(data={"sub": str(user.id)})
+    user_payload = _build_user_dict(user, db)
+    return {
+        **user_payload,
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": user_payload,
+    }
 
 import httpx
 import asyncio
@@ -213,46 +297,54 @@ def notify_admin_bot(message: str):
 
 @router.post("/api/auth/login")
 def login(login_data: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(
-        User.first_name.ilike(login_data.firstName),
-        User.last_name.ilike(login_data.lastName)
-    ).first()
-    
-    # Admin oddiy login orqali KIRA OLMAYDI (eski backdoor bazada qoldirgan admin hisoblari uchun ham): faqat /admin/login
-    if not user or user.role == UserRole.ADMIN or not verify_password(login_data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Ism, familiya yoki parol noto'g'ri")
-        
-    access_token = create_access_token(data={"sub": str(user.id)})
+    clean_first = " ".join((login_data.firstName or "").strip().split())
+    clean_last = " ".join((login_data.lastName or "").strip().split())
+    norm_first = _normalize_name_for_match(clean_first)
+    norm_last = _normalize_name_for_match(clean_last)
 
-    user_dict = {
-        "id": user.id,
-        "first_name": user.first_name,
-        "last_name": user.last_name,
-        "role": user.role.value if hasattr(user.role, "value") else str(user.role),
-        "status": user.status.value if hasattr(user.status, "value") else str(user.status),
-        "email": user.email,
-        "profile_image": user.profile_image,
-        "kyc_document_url": user.kyc_document_url,
-        "telegram_id": user.telegram_id,
-        "created_at": user.created_at.isoformat() if user.created_at else None
-    }
-    if user.role == UserRole.SCOUT:
-        scout = db.query(Scout).filter(Scout.user_id == user.id).first()
-        if scout:
-            user_dict["organization"] = scout.organization
-            user_dict["is_pro"] = scout.is_pro
-            user_dict["scout_id"] = scout.id
-    elif user.role == UserRole.PLAYER:
-        player = db.query(Player).filter(Player.user_id == user.id).first()
-        if player:
-            user_dict["player_id"] = player.id
-            user_dict["team"] = player.team
-            user_dict["position"] = player.position
+    # Avval tezkor SQL qidiruv, so'ng o'zbekcha apostrof va bo'sh joylar uchun normallashtirilgan qidiruv
+    fast_candidates = db.query(User).filter(
+        User.role != UserRole.ADMIN,
+        User.first_name.ilike(clean_first),
+        User.last_name.ilike(clean_last)
+    ).all()
+
+    matched_user = None
+    for candidate in fast_candidates:
+        if verify_password(login_data.password, candidate.password_hash):
+            matched_user = candidate
+            break
+
+    normalized_candidates = fast_candidates
+    if not matched_user:
+        all_non_admin = db.query(User).filter(User.role != UserRole.ADMIN).all()
+        normalized_candidates = [
+            u for u in all_non_admin
+            if _normalize_name_for_match(u.first_name) == norm_first
+            and _normalize_name_for_match(u.last_name) == norm_last
+        ]
+        for candidate in normalized_candidates:
+            if verify_password(login_data.password, candidate.password_hash):
+                matched_user = candidate
+                break
+
+    # Admin oddiy login orqali KIRA OLMAYDI: faqat /admin/login
+    if not matched_user:
+        has_telegram_account = any(u.telegram_id is not None for u in normalized_candidates)
+        if has_telegram_account:
+            raise HTTPException(
+                status_code=401,
+                detail="Ushbu hisob Telegram orqali parolsiz ochilgan bo'lishi mumkin. Kirish uchun 'Telegram orqali 1-bosqichda kirish' tugmasini bosing."
+            )
+        raise HTTPException(status_code=401, detail="Ism, familiya yoki parol noto'g'ri")
+
+    access_token = create_access_token(data={"sub": str(matched_user.id)})
+    user_dict = _build_user_dict(matched_user, db)
 
     return {
         "access_token": access_token,
         "token_type": "bearer",
-        "role": user.role,
+        "role": user_dict["role"],
         "user": user_dict
     }
 
@@ -261,31 +353,7 @@ def get_current_user_profile(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    user_dict = {
-        "id": current_user.id,
-        "first_name": current_user.first_name,
-        "last_name": current_user.last_name,
-        "role": current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role),
-        "status": current_user.status.value if hasattr(current_user.status, "value") else str(current_user.status),
-        "email": current_user.email,
-        "profile_image": current_user.profile_image,
-        "kyc_document_url": current_user.kyc_document_url,
-        "telegram_id": current_user.telegram_id,
-        "created_at": current_user.created_at.isoformat() if current_user.created_at else None
-    }
-    if current_user.role == UserRole.SCOUT:
-        scout = db.query(Scout).filter(Scout.user_id == current_user.id).first()
-        if scout:
-            user_dict["organization"] = scout.organization
-            user_dict["is_pro"] = scout.is_pro
-            user_dict["scout_id"] = scout.id
-    elif current_user.role == UserRole.PLAYER:
-        player = db.query(Player).filter(Player.user_id == current_user.id).first()
-        if player:
-            user_dict["player_id"] = player.id
-            user_dict["team"] = player.team
-            user_dict["position"] = player.position
-    return user_dict
+    return _build_user_dict(current_user, db)
 
 @router.post("/api/auth/logout")
 def logout(request: Request, db: Session = Depends(get_db)):
@@ -325,19 +393,20 @@ def update_profile_image(
 
 @router.post("/api/auth/upload-avatar")
 async def upload_avatar(file: UploadFile = File(...)):
+    from app.core.database import ROOT_DIR
     allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
-    import pathlib
     suffix = pathlib.Path(file.filename or "avatar.jpg").suffix.lower()
     if suffix not in allowed_extensions:
         suffix = ".jpg"
-    import uuid
-    os.makedirs("uploads/avatars", exist_ok=True)
+    avatars_dir = ROOT_DIR / "uploads" / "avatars"
+    avatars_dir.mkdir(parents=True, exist_ok=True)
     safe_name = f"avatar_{uuid.uuid4().hex}{suffix}"
-    file_path = f"uploads/avatars/{safe_name}"
+    file_path = avatars_dir / safe_name
     contents = await file.read()
     with open(file_path, "wb") as buffer:
         buffer.write(contents)
-    return {"url": f"/{file_path}"}
+    public_url = f"/uploads/avatars/{safe_name}"
+    return {"url": public_url, "avatar_url": public_url}
 
 @router.post("/users/{user_id}/videos", response_model=UserVideoOut)
 @router.post("/api/users/{user_id}/videos", response_model=UserVideoOut)

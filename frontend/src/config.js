@@ -15,7 +15,7 @@ const getApiUrl = () => {
 };
 
 export const API_URL = getApiUrl();
-export const TELEGRAM_BOT_USERNAME = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'FootballRiseBot';
+export const TELEGRAM_BOT_USERNAME = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'FUTBOL_PLATORMAbot';
 
 // ---------------------------------------------------------------
 // Admin panel manzili. Oddiy foydalanuvchi bu manzilni bilmaydi.

@@ -60,6 +60,7 @@ const LoginPage = () => {
       localStorage.setItem('talaqCurrentUser', JSON.stringify(data.user));
       if (data.access_token) localStorage.setItem('token', data.access_token);
       if (data.role) localStorage.setItem('role', data.role);
+      window.dispatchEvent(new Event('futuro-auth-changed'));
 
       if (data.role === 'admin') navigate(ADMIN_PATH ? `${ADMIN_BASE}/dashboard` : '/');
       else if (data.role === 'scout') navigate('/scout/dashboard');
@@ -79,10 +80,14 @@ const LoginPage = () => {
       const res = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify({
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          password: form.password
+        })
       });
       if (!res.ok) {
-        const err = await res.json();
+        const err = await res.json().catch(() => ({}));
         setError(err.detail || 'Ism, familiya yoki parol noto\'g\'ri');
         setLoading(false);
         return;
@@ -91,6 +96,7 @@ const LoginPage = () => {
       localStorage.setItem('talaqCurrentUser', JSON.stringify(data.user));
       if (data.access_token) localStorage.setItem('token', data.access_token);
       if (data.role) localStorage.setItem('role', data.role);
+      window.dispatchEvent(new Event('futuro-auth-changed'));
       
       if (data.role === 'admin') navigate(ADMIN_PATH ? `${ADMIN_BASE}/dashboard` : '/');
       else if (data.role === 'scout') navigate('/scout/dashboard');
@@ -121,8 +127,18 @@ const LoginPage = () => {
         <p className="text-stone-400 text-xs text-center uppercase tracking-widest font-bold mb-6">Tizimga kirish</p>
         
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded-xl mb-6 text-xs font-bold text-center">
-            {error}
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded-xl mb-6 text-xs font-bold text-center space-y-2.5">
+            <p>{error}</p>
+            {error.toLowerCase().includes('telegram') && (
+              <button
+                type="button"
+                onClick={() => handleTelegramAuth(tgUser)}
+                className="w-full py-2.5 px-3 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Telegram orqali 1-bosqichda kirish
+              </button>
+            )}
           </div>
         )}
 

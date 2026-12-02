@@ -31,16 +31,39 @@ import DailyDrillsPage from './pages/DailyDrillsPage';
 import UserAvatar from './components/UserAvatar';
 
 // Public layout wrapper for normal pages (like Home, News, etc.)
+const readStoredUser = () => {
+  try {
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    const userStr = localStorage.getItem('talaqCurrentUser');
+    if (!token || !userStr) return null;
+    return JSON.parse(userStr);
+  } catch {
+    return null;
+  }
+};
+
 function PublicLayout({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [user, setUser] = useState(readStoredUser);
   const location = useLocation();
-  const userStr = localStorage.getItem('talaqCurrentUser');
-  const user = userStr ? JSON.parse(userStr) : null;
+
+  useEffect(() => {
+    const syncAuth = () => setUser(readStoredUser());
+    syncAuth();
+    window.addEventListener('futuro-auth-changed', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('futuro-auth-changed', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, [location.pathname]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('adminToken');
     localStorage.removeItem('role');
     localStorage.removeItem('talaqCurrentUser');
+    window.dispatchEvent(new Event('futuro-auth-changed'));
     window.location.href = '/';
   };
 
@@ -129,7 +152,7 @@ function PublicLayout({ children }) {
                   />
                   <div className="flex flex-col text-left">
                     <span className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">
-                      {user.full_name || user.username || 'Foydalanuvchi'}
+                      {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.full_name || user.username || 'Foydalanuvchi'}
                     </span>
                     <span className="text-[9px] font-bold text-stone-400 uppercase tracking-wider">
                       {user.role === 'admin' ? 'Admin' : user.role === 'scout' ? 'Skaut Pro' : "O'yinchi"}
@@ -397,28 +420,57 @@ function App() {
 
       // Telegramdan avtomatik 1-bosqichli kirish (TMA seamless auth)
       const tgUser = tg.initDataUnsafe?.user;
-      if (tgUser && !localStorage.getItem('token')) {
-        fetch(`${API_URL}/api/auth/telegram-webapp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: tgUser.id,
-            first_name: tgUser.first_name,
-            last_name: tgUser.last_name || '',
-            username: tgUser.username || '',
-            photo_url: tgUser.photo_url || '',
-            init_data: tg.initData || ''
+      if (tgUser) {
+        const authenticateViaTelegram = () => {
+          fetch(`${API_URL}/api/auth/telegram-webapp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: tgUser.id,
+              first_name: tgUser.first_name,
+              last_name: tgUser.last_name || '',
+              username: tgUser.username || '',
+              photo_url: tgUser.photo_url || '',
+              init_data: tg.initData || ''
+            })
           })
-        })
-          .then(res => res.json())
-          .then(data => {
-            if (data.access_token) {
-              localStorage.setItem('token', data.access_token);
-              localStorage.setItem('role', data.role);
-              localStorage.setItem('talaqCurrentUser', JSON.stringify(data.user));
-            }
+            .then(async (res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              if (data && data.access_token) {
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('role', data.role || data.user?.role || 'player');
+                if (data.user) {
+                  localStorage.setItem('talaqCurrentUser', JSON.stringify(data.user));
+                }
+                window.dispatchEvent(new Event('futuro-auth-changed'));
+              }
+            })
+            .catch(console.error);
+        };
+
+        const existingToken = localStorage.getItem('token');
+        const existingUser = localStorage.getItem('talaqCurrentUser');
+        if (!existingToken || !existingUser) {
+          authenticateViaTelegram();
+        } else {
+          fetch(`${API_URL}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${existingToken}` }
           })
-          .catch(console.error);
+            .then(async (res) => {
+              if (res.ok) {
+                const liveUser = await res.json();
+                localStorage.setItem('talaqCurrentUser', JSON.stringify(liveUser));
+                if (liveUser.role) localStorage.setItem('role', liveUser.role);
+                window.dispatchEvent(new Event('futuro-auth-changed'));
+              } else if (res.status === 401) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('talaqCurrentUser');
+                localStorage.removeItem('role');
+                authenticateViaTelegram();
+              }
+            })
+            .catch(console.error);
+        }
       }
     }
   }, []);
