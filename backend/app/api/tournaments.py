@@ -18,19 +18,40 @@ router = APIRouter(tags=["Tournaments and Submissions"])
 @router.get("/admin/submissions", dependencies=[Depends(RequireRole(["admin"]))])
 @router.get("/api/admin/submissions", dependencies=[Depends(RequireRole(["admin"]))])
 def admin_get_submissions(db: Session = Depends(get_db)):
-    subs = db.query(GoalSubmission).all()
-    return subs
+    subs = db.query(GoalSubmission).order_by(GoalSubmission.id.desc()).all()
+    pids = [s.player_id for s in subs if s.player_id]
+    p_names = {}
+    if pids:
+        for p in db.query(Player).filter(Player.id.in_(pids)).all():
+            p_names[p.id] = p.full_name
+    return [
+        {
+            "id": s.id,
+            "player_id": s.player_id,
+            "player_name": p_names.get(s.player_id),
+            "video_url": s.video_url,
+            "description": s.description,
+            "status": s.status.value if hasattr(s.status, "value") else str(s.status),
+            "is_ai_processed": s.is_ai_processed,
+            "highlight_url": s.highlight_url,
+            "created_at": s.created_at.isoformat() if s.created_at else None,
+        }
+        for s in subs
+    ]
 
 @router.post("/admin/submissions/{sub_id}/approve", dependencies=[Depends(RequireRole(["admin"]))])
 @router.post("/api/admin/submissions/{sub_id}/approve", dependencies=[Depends(RequireRole(["admin"]))])
 def admin_approve_submission(sub_id: int, db: Session = Depends(get_db)):
+    from app.models import UserVideo
     sub = db.query(GoalSubmission).filter(GoalSubmission.id == sub_id).first()
     if sub:
+        if sub.status != VerificationStatus.APPROVED:
+            player = db.query(Player).filter(Player.id == sub.player_id).first()
+            if player:
+                player.goals_verified = (player.goals_verified or 0) + 1
         sub.status = VerificationStatus.APPROVED
-        # Agar bu gol bo'lsa, o'yinchi statistikasiga qo'shish kerak
-        player = db.query(Player).filter(Player.id == sub.player_id).first()
-        if player:
-            player.goals_verified += 1
+        for uv in db.query(UserVideo).filter(UserVideo.video_url == sub.video_url).all():
+            uv.status = VerificationStatus.APPROVED
         db.commit()
         return {"status": "approved"}
     raise HTTPException(status_code=404)
@@ -38,9 +59,16 @@ def admin_approve_submission(sub_id: int, db: Session = Depends(get_db)):
 @router.post("/admin/submissions/{sub_id}/reject", dependencies=[Depends(RequireRole(["admin"]))])
 @router.post("/api/admin/submissions/{sub_id}/reject", dependencies=[Depends(RequireRole(["admin"]))])
 def admin_reject_submission(sub_id: int, db: Session = Depends(get_db)):
+    from app.models import UserVideo
     sub = db.query(GoalSubmission).filter(GoalSubmission.id == sub_id).first()
     if sub:
+        if sub.status == VerificationStatus.APPROVED:
+            player = db.query(Player).filter(Player.id == sub.player_id).first()
+            if player:
+                player.goals_verified = max(0, (player.goals_verified or 0) - 1)
         sub.status = VerificationStatus.REJECTED
+        for uv in db.query(UserVideo).filter(UserVideo.video_url == sub.video_url).all():
+            uv.status = VerificationStatus.REJECTED
         db.commit()
         return {"status": "rejected"}
     raise HTTPException(status_code=404)

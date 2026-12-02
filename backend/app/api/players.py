@@ -96,7 +96,26 @@ def cleanup_dummy_tournaments(db: Session = Depends(get_db)):
 
 @router.post("/players", response_model=PlayerOut, dependencies=[Depends(require_bot_key)])  # faqat Telegram bot
 def create_player(player_data: PlayerCreate, db: Session = Depends(get_db)):
-    player = Player(**player_data.model_dump())
+    data = player_data.model_dump()
+    if data.get("telegram_id"):
+        existing = db.query(Player).filter(Player.telegram_id == data["telegram_id"]).first()
+        if existing:
+            for k in ("full_name", "age", "city", "position", "preferred_foot", "phone"):
+                if data.get(k) not in (None, ""):
+                    setattr(existing, k, data[k])
+            if not existing.user_id:
+                linked_user = db.query(User).filter(User.telegram_id == data["telegram_id"]).first()
+                if linked_user:
+                    existing.user_id = linked_user.id
+            db.commit()
+            db.refresh(existing)
+            return existing
+
+        linked_user = db.query(User).filter(User.telegram_id == data["telegram_id"]).first()
+        if linked_user and not data.get("user_id"):
+            data["user_id"] = linked_user.id
+
+    player = Player(**data)
     db.add(player)
     db.commit()
     db.refresh(player)
@@ -267,6 +286,17 @@ def submit_goal(
     return submission
 
 
+def _normalize_telegram_video_url(raw_url: str) -> tuple[str, str | None]:
+    val = (raw_url or "").strip()
+    if not val:
+        return "", None
+    if val.startswith("/api/media/telegram/"):
+        return val, val.split("/api/media/telegram/")[-1]
+    if not val.startswith("http") and "/" not in val and "." not in val and len(val) >= 15:
+        return f"/api/media/telegram/{val}", val
+    return val, None
+
+
 # Telegram bot uchun: botning o'z kaliti (X-Bot-Key) bilan o'yinchi nomidan gol yuborish
 @router.post("/api/bot/players/{player_id}/submit-goal", response_model=GoalSubmissionOut, dependencies=[Depends(require_bot_key)])
 def bot_submit_goal(
@@ -274,18 +304,107 @@ def bot_submit_goal(
     submission_data: GoalSubmissionCreate,
     db: Session = Depends(get_db)
 ):
+    from datetime import datetime
+    from app.models import UserVideo
+
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
         raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+
+    norm_url, tg_file_id = _normalize_telegram_video_url(submission_data.video_url)
+    desc = (submission_data.description or "").strip()
+    if not desc or desc.lower() in {"tavsif yo'q", "o'tkazib yuborish"}:
+        desc = f"Gol / Mahorat videosi ({datetime.now().strftime('%d.%m.%Y')})"
+
     submission = GoalSubmission(
         player_id=player_id,
-        video_url=submission_data.video_url,
-        description=submission_data.description
+        video_url=norm_url,
+        description=desc
     )
     db.add(submission)
     db.commit()
     db.refresh(submission)
+
+    # Agar User hisobi ulangan bo'lsa, Mini App / veb profilida ham ko'rinishi uchun UserVideo ga yozamiz
+    if player.user_id:
+        uv = UserVideo(
+            user_id=player.user_id,
+            video_url=norm_url,
+            title=desc[:200],
+            duration="00:15",
+            telegram_file_id=tg_file_id
+        )
+        db.add(uv)
+        db.commit()
+
     return submission
+
+
+@router.get("/api/reels")
+def get_public_reels(db: Session = Depends(get_db)):
+    """Tasdiqlangan haqiqiy o'yinchi videolarini (Reels) qaytaradi."""
+    from app.models import UserVideo
+
+    reels = []
+    seen_urls = set()
+
+    approved_subs = (
+        db.query(GoalSubmission)
+        .filter(GoalSubmission.status == VerificationStatus.APPROVED)
+        .order_by(GoalSubmission.id.desc())
+        .limit(30)
+        .all()
+    )
+    for s in approved_subs:
+        norm_url, _ = _normalize_telegram_video_url(s.video_url)
+        if not norm_url or norm_url in seen_urls:
+            continue
+        seen_urls.add(norm_url)
+        p = s.player
+        ovr = min(99, 82 + (p.goals_verified or 0) * 2) if p else 84
+        reels.append({
+            "id": f"sub_{s.id}",
+            "videoUrl": norm_url,
+            "player": p.full_name if p else "Future O'yinchisi",
+            "avatar": (p.photo_url if p and p.photo_url else "/images/player.jpg"),
+            "club": (p.team or p.city or "O'zbekiston") if p else "Future Academy",
+            "likes": 0,
+            "comments": 0,
+            "description": s.description or "Tasdiqlangan mahorat videosi",
+            "ovr": ovr,
+            "ratingType": "gold" if ovr >= 86 else "silver",
+        })
+
+    approved_uvs = (
+        db.query(UserVideo)
+        .filter(UserVideo.status == VerificationStatus.APPROVED)
+        .order_by(UserVideo.id.desc())
+        .limit(30)
+        .all()
+    )
+    for uv in approved_uvs:
+        norm_url, _ = _normalize_telegram_video_url(uv.video_url)
+        if not norm_url or norm_url in seen_urls:
+            continue
+        seen_urls.add(norm_url)
+        u = uv.user
+        p = db.query(Player).filter(Player.user_id == uv.user_id).first() if uv.user_id else None
+        full_name = p.full_name if p else (f"{u.first_name} {u.last_name or ''}".strip() if u else "Future O'yinchisi")
+        ovr = min(99, 82 + (p.goals_verified or 0) * 2) if p else 82
+        reels.append({
+            "id": f"uv_{uv.id}",
+            "videoUrl": norm_url,
+            "player": full_name,
+            "avatar": (u.profile_image if u and u.profile_image else "/images/player.jpg"),
+            "club": (p.team or p.city) if p else (u.address if u and u.address else "O'zbekiston"),
+            "likes": 0,
+            "comments": 0,
+            "description": uv.title or "Yuklangan mahorat videosi",
+            "ovr": ovr,
+            "ratingType": "gold" if ovr >= 86 else "silver",
+        })
+
+    return reels
 
 
 # Admin yoki moderator tomonidan golni tasdiqlash endpointi

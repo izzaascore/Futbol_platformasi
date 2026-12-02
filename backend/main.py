@@ -1,6 +1,8 @@
 import os
 import sys
 import asyncio
+import logging
+import traceback
 import httpx
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -107,17 +109,37 @@ IS_PRODUCTION = (
 )
 
 
+logger = logging.getLogger("football_platform.webhook")
+
+
+def _log_webhook_task_result(task: asyncio.Task) -> None:
+    """Webhook fon vazifasidagi har qanday yashirin xatolikni to'liq traceback bilan log qiladi."""
+    if task.cancelled():
+        return
+    try:
+        exc = task.exception()
+    except Exception as err:
+        logger.exception("Webhook task holatini tekshirishda xato: %s", err)
+        return
+    if exc is not None:
+        tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        logger.error("Telegram webhook update bajarishda ichki xatolik: %s\n%s", exc, tb)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     DEFAULT_BOT_TOKEN = "9026677560:AAGN8_bXDm5GgxQcE3AW5w4tEVN3MH1UDfU"
-    bot_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or DEFAULT_BOT_TOKEN).strip()
+    raw_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or DEFAULT_BOT_TOKEN).strip()
+    bot_token = raw_token if (":" in raw_token and not raw_token.startswith("1234567890") and raw_token != "your_bot_token_here") else DEFAULT_BOT_TOKEN
 
-    # --- WEBHOOK yoki POLLING rejimini avtomatik tanlash ---
-    RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "").strip()
-    USE_WEBHOOK = bool(RENDER_URL)  # Render'da WEBHOOK, lokalda POLLING
+    # --- WEBHOOK yoki POLLING rejimini xavfsiz tanlash ---
+    RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    USE_WEBHOOK = bool(RENDER_URL)  # Render'da WEBHOOK
+    ENABLE_LOCAL_POLLING = os.getenv("ENABLE_LOCAL_BOT_POLLING", "").strip().lower() in ("1", "true", "yes")
 
     if bot_token and ":" in bot_token and not bot_token.startswith("1234567890"):
-        from bot.bot import bot, dp
+        from bot.bot import bot, dp, WEBAPP_URL
+        from aiogram.types import MenuButtonWebApp, WebAppInfo
 
         if USE_WEBHOOK:
             # === WEBHOOK rejimi (Render production) ===
@@ -127,25 +149,37 @@ async def lifespan(app: FastAPI):
                 await bot.set_webhook(
                     url=WEBHOOK_URL,
                     allowed_updates=["message", "callback_query", "inline_query"],
-                    drop_pending_updates=True,  # eski qolgan xabarlarni tashlash
+                    drop_pending_updates=False,  # navbatdagi foydalanuvchi xabarlarini tashlab yubormaslik
                 )
                 print(f"✅ Telegram Webhook o'rnatildi: {WEBHOOK_URL}")
             except Exception as e:
-                print(f"⚠️ Webhook o'rnatishda xato: {e}")
+                logger.exception("⚠️ Webhook o'rnatishda xato: %s", e)
 
-        else:
-            # === POLLING rejimi (lokal ishlab chiqish) ===
+            try:
+                await bot.set_chat_menu_button(
+                    menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL))
+                )
+            except Exception as e:
+                logger.warning("Chat Menu sozlashda ogohlantirish: %s", e)
+
+        elif ENABLE_LOCAL_POLLING:
+            # === POLLING rejimi (faqat ENABLE_LOCAL_BOT_POLLING=true bo'lganda!) ===
             async def run_bot_polling():
                 try:
-                    print("🚀 Lokal: Telegram Bot polling ishga tushirildi...")
-                    await bot.delete_webhook(drop_pending_updates=True)
+                    print("🚀 Lokal: Telegram Bot polling ishga tushirildi (Render webhook vaqtincha o'chiriladi)...")
+                    await bot.delete_webhook(drop_pending_updates=False)
                     await dp.start_polling(bot, handle_signals=False)
                 except asyncio.CancelledError:
                     print("🛑 Telegram bot polling to'xtatildi.")
                 except Exception as e:
-                    print(f"⚠️ Telegram bot polling xatosi: {e}")
+                    logger.exception("⚠️ Telegram bot polling xatosi: %s", e)
 
             asyncio.create_task(run_bot_polling())
+        else:
+            print(
+                "ℹ️ [Telegram Bot] Lokal polling o'chirilgan — jonli Render webhooki saqlab qolindi. "
+                "Lokal polling kerak bo'lsa: ENABLE_LOCAL_BOT_POLLING=true qilib ishga tushiring."
+            )
 
     # Render diskidan o'chib ketgan videolarni Telegramdan avtomatik tiklash (Self-Healing Storage)
     async def auto_restore_all_videos():
@@ -255,10 +289,14 @@ async def security_defense_middleware(request: Request, call_next):
                 return FileResponse(str(index_file))
 
     # 3. Rate Limiting tekshiruvi (Brute-force / DoS spamdan himoya)
-    is_auth_route = any(p in path for p in ["/api/auth/", "/admin/login", "/api/feedback", "/api/shop/notify"])
-    allowed, msg = rate_limiter.check(client_ip, is_auth=is_auth_route)
-    if not allowed:
-        return JSONResponse(status_code=429, content={"detail": msg})
+    # Telegram webhook va health tekshiruvlari umumiy IP rate limitidan ozod qilinadi
+    if path not in ("/bot/webhook", "/health"):
+        is_auth_route = any(p in path for p in ["/api/auth/", "/admin/login", "/api/feedback", "/api/shop/notify"])
+        allowed, msg = rate_limiter.check(client_ip, is_auth=is_auth_route)
+        if not allowed:
+            return JSONResponse(status_code=429, content={"detail": msg})
+    else:
+        is_auth_route = False
 
     response = await call_next(request)
 
@@ -284,28 +322,66 @@ UPLOADS_DIR.mkdir(exist_ok=True)
 (UPLOADS_DIR / "feedback").mkdir(exist_ok=True)
 (UPLOADS_DIR / "avatars").mkdir(exist_ok=True)
 
+def _guess_video_media_type(path: Path) -> str:
+    ext = path.suffix.lower()
+    if ext == ".webm":
+        return "video/webm"
+    if ext == ".mov":
+        return "video/quicktime"
+    if ext == ".avi":
+        return "video/x-msvideo"
+    return "video/mp4"
+
+
 # Self-Healing On-Demand Video Restore (Render disk tozalanganda avtomatik qaytarish)
 @app.get("/uploads/videos/{filename}")
 async def serve_or_restore_video(filename: str, db: Session = Depends(get_db)):
-    local_path = UPLOADS_DIR / "videos" / filename
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name != filename or ".." in safe_name:
+        raise HTTPException(status_code=400, detail="Noto'g'ri fayl nomi")
+
+    local_path = UPLOADS_DIR / "videos" / safe_name
+    media_type = _guess_video_media_type(local_path)
     if local_path.exists() and local_path.stat().st_size > 0:
-        return FileResponse(local_path)
+        return FileResponse(local_path, media_type=media_type)
 
     # Agar Render qayta yuklanib lokal fayl o'chgan bo'lsa, Telegram bulutidan on-the-fly qayta yuklaymiz
     try:
         from app.models.models import UserVideo
         from app.services.telegram_storage import restore_video_from_telegram
-        video_rec = db.query(UserVideo).filter(UserVideo.video_url.like(f"%{filename}%")).first()
+        video_rec = db.query(UserVideo).filter(UserVideo.video_url.like(f"%{safe_name}%")).first()
         if video_rec and video_rec.telegram_file_id:
             restored = await restore_video_from_telegram(video_rec.telegram_file_id, str(local_path))
             if restored and local_path.exists():
-                return FileResponse(local_path)
+                return FileResponse(local_path, media_type=media_type)
     except Exception as e:
         print(f"[On-Demand Restore Notice]: {e}")
 
     if local_path.exists():
-        return FileResponse(local_path)
+        return FileResponse(local_path, media_type=media_type)
     raise HTTPException(status_code=404, detail="Video topilmadi")
+
+
+# Telegram Bot orqali yuborilgan videolarni (file_id) brauzer va Admin Panelda ijro etish endpointi
+@app.get("/api/media/telegram/{file_id}")
+async def stream_telegram_video(file_id: str):
+    import re
+    import hashlib
+    from app.services.telegram_storage import restore_video_from_telegram
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", file_id):
+        raise HTTPException(status_code=400, detail="Noto'g'ri Telegram file_id")
+
+    file_hash = hashlib.sha256(file_id.encode("utf-8")).hexdigest()[:24]
+    cache_path = UPLOADS_DIR / "videos" / f"tg_{file_hash}.mp4"
+    if cache_path.exists() and cache_path.stat().st_size > 0:
+        return FileResponse(cache_path, media_type="video/mp4")
+
+    restored = await restore_video_from_telegram(file_id, str(cache_path))
+    if restored and cache_path.exists() and cache_path.stat().st_size > 0:
+        return FileResponse(cache_path, media_type="video/mp4")
+
+    raise HTTPException(status_code=404, detail="Telegram videosini yuklab bo'lmadi")
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
@@ -324,11 +400,12 @@ async def telegram_webhook(request: Request):
         from aiogram.types import Update
         data = await request.json()
         update = Update.model_validate(data, context={"bot": bot})
-        # Background taskda bajariladi — Telegram webhook 200 OK ni 5ms da qabul qiladi va timeout bo'lmaydi
-        asyncio.create_task(dp.feed_update(bot=bot, update=update))
+        # Background taskda bajariladi va har qanday xatolik add_done_callback orqali traceback bilan log qilinadi
+        task = asyncio.create_task(dp.feed_update(bot=bot, update=update))
+        task.add_done_callback(_log_webhook_task_result)
         return {"ok": True}
     except Exception as e:
-        print(f"[Webhook Error]: {e}")
+        logger.exception("[Webhook Error]: %s", e)
         return {"ok": False, "error": str(e)}
 
 

@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mail, Calendar, MapPin, CheckCircle, XCircle, Shield, Award, PlaySquare, Video, ArrowUpRight, Play, Film, Loader2, X } from 'lucide-react';
-import { getVideoDuration } from '../../utils/videoUtils';
+import { getVideoDuration, resolveVideoUrl, buildVideoTitle } from '../../utils/videoUtils';
 import { API_URL } from '../../config';
-
-const resolveMediaUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http') || url.startsWith('blob:')) return url;
-  return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
 
 const PlayerDashboard = () => {
   const userStr = localStorage.getItem('talaqCurrentUser');
@@ -19,6 +13,8 @@ const PlayerDashboard = () => {
 
   const [videoList, setVideoList] = useState([]);
   const [playingVideo, setPlayingVideo] = useState(null);
+  const [videoPlaybackError, setVideoPlaybackError] = useState(false);
+  const [videoTitleInput, setVideoTitleInput] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState('');
   const [uploadError, setUploadError] = useState(false);
@@ -138,7 +134,7 @@ const PlayerDashboard = () => {
     setUploadMsg("Video davomiyligi aniqlanmoqda va yuklanmoqda...");
 
     const realDuration = await getVideoDuration(file);
-    const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
+    const cleanTitle = buildVideoTitle(videoTitleInput, file.name);
     const localBlobUrl = URL.createObjectURL(file);
 
     const formData = new FormData();
@@ -157,6 +153,7 @@ const PlayerDashboard = () => {
 
       if (res.ok) {
         const newVid = await res.json();
+        setVideoTitleInput('');
         setVideoList(prev => [
           {
             id: newVid.id || Date.now(),
@@ -361,11 +358,18 @@ const PlayerDashboard = () => {
           onChange={handleVideoUpload}
         />
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6 max-w-xl mx-auto">
+          <input
+            type="text"
+            value={videoTitleInput}
+            onChange={(e) => setVideoTitleInput(e.target.value)}
+            placeholder="Video nomi (ixtiyoriy, bo'sh qoldirsa avtomatik)"
+            className="w-full sm:flex-1 bg-[#030303] border border-white/15 rounded-xl px-4 py-3 text-xs text-white placeholder-stone-500 focus:outline-none focus:border-amber-500"
+          />
           <button
             onClick={() => videoInputRef.current?.click()}
             disabled={isUploading}
-            className="w-full sm:w-auto px-6 py-3 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-stone-950 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-stone-950 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 whitespace-nowrap"
           >
             {isUploading ? (
               <>
@@ -411,7 +415,7 @@ const PlayerDashboard = () => {
               <button
                 key={vid.id}
                 type="button"
-                onClick={() => setPlayingVideo(vid)}
+                onClick={() => { setPlayingVideo(vid); setVideoPlaybackError(false); }}
                 className="w-full text-left p-4 bg-stone-950/60 border border-white/10 rounded-2xl flex items-center gap-4 hover:border-amber-500/40 hover:bg-stone-900/80 active:scale-[0.99] transition group cursor-pointer"
               >
                 <div className="w-14 h-14 rounded-xl bg-stone-800 flex items-center justify-center flex-shrink-0 group-hover:bg-amber-500/20 transition">
@@ -458,12 +462,13 @@ const PlayerDashboard = () => {
               </button>
             </div>
             <div className="aspect-video w-full bg-black flex items-center justify-center">
-              {(resolveMediaUrl(playingVideo.url) || playingVideo.localUrl) ? (
+              {!videoPlaybackError && (resolveVideoUrl(playingVideo.url, API_URL) || playingVideo.localUrl) ? (
                 <video
-                  src={resolveMediaUrl(playingVideo.url) || playingVideo.localUrl}
+                  src={resolveVideoUrl(playingVideo.url, API_URL) || playingVideo.localUrl}
                   controls
                   autoPlay
                   playsInline
+                  onError={() => setVideoPlaybackError(true)}
                   className="w-full h-full object-contain"
                 />
               ) : (

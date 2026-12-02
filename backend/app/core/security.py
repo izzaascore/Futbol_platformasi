@@ -50,7 +50,13 @@ ADMIN_USERNAME = _require_env("ADMIN_USERNAME", 3)
 ADMIN_PASSKEY = _require_env("ADMIN_PASSKEY", 12)
 
 # Telegram bot -> API uchun alohida kalit (admin huquqi bermaydi, faqat bot endpointlari)
-BOT_API_KEY = (os.getenv("BOT_API_KEY") or "").strip()
+def resolve_bot_api_key() -> str:
+    explicit = (os.getenv("BOT_API_KEY") or "").strip()
+    if explicit:
+        return explicit
+    return hmac.new(SECRET_KEY.encode("utf-8"), b"future-bot-api-key", hashlib.sha256).hexdigest()
+
+BOT_API_KEY = resolve_bot_api_key()
 
 import bcrypt
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")

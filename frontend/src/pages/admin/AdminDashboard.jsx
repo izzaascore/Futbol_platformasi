@@ -5,6 +5,7 @@ import {
   Search, Lock, Key, BadgeCheck, ShoppingBag, ExternalLink, RefreshCw, Eye, X
 } from 'lucide-react';
 import { API_URL } from '../../config';
+import { resolveVideoUrl, isExternalPageVideo } from '../../utils/videoUtils';
 import FeedbackInbox from './FeedbackInbox';
 
 const getAdminHeaders = (json = false) => {
@@ -15,11 +16,7 @@ const getAdminHeaders = (json = false) => {
   return headers;
 };
 
-const resolveMediaUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http')) return url;
-  return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+const resolveMediaUrl = (url) => resolveVideoUrl(url, API_URL);
 
 const ROLE_LABELS = {
   admin: { text: 'Administrator', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
@@ -557,11 +554,13 @@ function ModerationQueue({ onLogout }) {
   const [error, setError] = useState('');
   const [isUnauthorized, setIsUnauthorized] = useState(false);
   const [actionId, setActionId] = useState(null);
+  const [failedVideos, setFailedVideos] = useState({});
 
   const fetchSubs = useCallback(async () => {
     setLoading(true);
     setError('');
     setIsUnauthorized(false);
+    setFailedVideos({});
     try {
       const res = await fetch(`${API_URL}/api/admin/submissions`, { headers: getAdminHeaders() });
       if (res.ok) {
@@ -647,12 +646,16 @@ function ModerationQueue({ onLogout }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {pendingSubs.map((sub) => {
             const videoSrc = resolveMediaUrl(sub.video_url);
+            const isExternal = isExternalPageVideo(videoSrc);
+            const hasFailed = Boolean(failedVideos[sub.id]);
             const isBusy = actionId === sub.id;
             return (
               <div key={sub.id} className="bg-[#0b0b0c] border border-white/10 rounded-2xl p-5 flex flex-col gap-4">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div>
-                    <div className="text-[11px] text-stone-400 font-mono">O'yinchi ID: #{sub.player_id}</div>
+                    <div className="text-[11px] text-stone-400 font-mono">
+                      {sub.player_name ? `${sub.player_name} (#${sub.player_id})` : `O'yinchi ID: #${sub.player_id}`}
+                    </div>
                     <div className="text-sm font-bold text-white mt-0.5">
                       Yangi {sub.type === 'goal' ? 'Gol' : 'Mahorat'} videosi
                     </div>
@@ -662,11 +665,42 @@ function ModerationQueue({ onLogout }) {
                   </span>
                 </div>
 
-                <div className="aspect-video bg-black rounded-xl border border-white/10 overflow-hidden flex items-center justify-center">
-                  {videoSrc ? (
-                    <video src={videoSrc} controls playsInline className="w-full h-full object-contain" />
-                  ) : (
+                <div className="aspect-video bg-black rounded-xl border border-white/10 overflow-hidden flex items-center justify-center p-2">
+                  {!videoSrc ? (
                     <span className="text-xs text-stone-500">Video manzili mavjud emas</span>
+                  ) : isExternal ? (
+                    <div className="text-center space-y-2 p-4">
+                      <Video className="w-8 h-8 text-amber-400 mx-auto" />
+                      <p className="text-xs text-stone-300">Tashqi havola orqali yuborilgan video</p>
+                      <a
+                        href={videoSrc}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-black text-xs font-bold hover:bg-amber-400 transition"
+                      >
+                        Havolani ochish <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  ) : hasFailed ? (
+                    <div className="text-center space-y-2 p-4">
+                      <p className="text-xs text-red-400">Videoni brauzerda ochib bo'lmadi.</p>
+                      <a
+                        href={videoSrc}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
+                      >
+                        To'g'ridan-to'g'ri ochish <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  ) : (
+                    <video
+                      src={videoSrc}
+                      controls
+                      playsInline
+                      onError={() => setFailedVideos((prev) => ({ ...prev, [sub.id]: true }))}
+                      className="w-full h-full object-contain rounded-lg"
+                    />
                   )}
                 </div>
 

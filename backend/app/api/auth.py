@@ -358,20 +358,41 @@ async def upload_user_video(
         raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
     
     import pathlib
+    import re
+    from datetime import datetime
     allowed_extensions = {".mp4", ".webm", ".mov", ".avi", ".mkv"}
     suffix = pathlib.Path(file.filename or "video.mp4").suffix.lower()
     if suffix not in allowed_extensions:
         raise HTTPException(status_code=400, detail="Faqat video fayllari ruxsat etilgan (.mp4, .webm, .mov, .avi)")
-    
-    video_title = title or description or (file.filename.replace(suffix, "") if file.filename else "Mahorat videosi")
+
+    explicit_title = (title or "").strip() or (description or "").strip()
+    if explicit_title:
+        video_title = explicit_title
+    else:
+        raw_stem = pathlib.Path(file.filename or "").stem.strip()
+        cleaned_stem = re.sub(r"[_-]+", " ", raw_stem).strip()
+        is_generic = (
+            not cleaned_stem
+            or cleaned_stem.isdigit()
+            or bool(re.fullmatch(r"(vid|video|img|mov|pxl|rpreplay|screen[\s_]?recording|1000\d+)[\d\s_-]*", cleaned_stem, re.IGNORECASE))
+        )
+        if is_generic:
+            video_title = f"Mahorat videosi ({datetime.now().strftime('%d.%m.%Y')})"
+        else:
+            video_title = cleaned_stem
+
     video_duration = duration if (duration and duration != "00:00") else "00:05"
 
     # --- CLOUDINARY YUKLASH ---
-    cloudinary_name = os.getenv("CLOUDINARY_CLOUD_NAME")
-    cloudinary_key = os.getenv("CLOUDINARY_API_KEY")
-    cloudinary_secret = os.getenv("CLOUDINARY_API_SECRET")
-    
-    if cloudinary_name and cloudinary_key and cloudinary_secret and cloudinary_name != "your_cloud_name":
+    cloudinary_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "").strip()
+    cloudinary_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip()
+    cloudinary_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip()
+    use_cloudinary = bool(
+        cloudinary_name and cloudinary_key and cloudinary_secret and cloudinary_name != "your_cloud_name"
+    )
+
+    tg_file_id = None
+    if use_cloudinary:
         # Haqiqiy Cloudinary yuklash
         try:
             import cloudinary
@@ -390,41 +411,55 @@ async def upload_user_video(
                 overwrite=True
             )
             video_url = result.get("secure_url", "")
-            cloudinary_public_id = result.get("public_id", "")
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Cloudinary yuklashda xatolik: {str(e)}")
     else:
         # Cloudinary sozlanmagan — lokal saqlash + Telegram Cloud zaxirasi
         import uuid
+        from app.core.database import ROOT_DIR
         from app.services.telegram_storage import backup_video_to_telegram
-        os.makedirs("uploads/videos", exist_ok=True)
+        videos_dir = ROOT_DIR / "uploads" / "videos"
+        videos_dir.mkdir(parents=True, exist_ok=True)
         safe_name = f"{user_id}_{uuid.uuid4().hex}{suffix}"
-        file_path = f"uploads/videos/{safe_name}"
+        file_path = videos_dir / safe_name
         contents = await file.read()
+        if not contents:
+            raise HTTPException(status_code=400, detail="Yuklangan video fayli bo'sh")
         with open(file_path, "wb") as buffer:
             buffer.write(contents)
-        video_url = f"/{file_path}"
-        cloudinary_public_id = None
-        
+        video_url = f"/uploads/videos/{safe_name}"
+
         # Telegram bulutiga zaxira yuklash (Render diskni tozalab yuborganda avtomatik qaytarish uchun)
         tg_file_id = await backup_video_to_telegram(contents, safe_name, caption=f"{video_title} (Foydalanuvchi: {user_id})")
-    
+
     user_video = UserVideo(
         user_id=user_id,
         video_url=video_url,
         title=video_title,
         duration=video_duration,
-        telegram_file_id=tg_file_id if not cloudinary_name else None
+        telegram_file_id=tg_file_id
     )
     db.add(user_video)
     db.commit()
     db.refresh(user_video)
+
+    # Admin Video tasdiqlash navbatiga ham qo'shish (agar futbolchi profili bog'langan bo'lsa)
+    linked_player = db.query(Player).filter(Player.user_id == user_id).first()
+    if linked_player:
+        submission = GoalSubmission(
+            player_id=linked_player.id,
+            video_url=video_url,
+            description=video_title
+        )
+        db.add(submission)
+        db.commit()
+
     return user_video
 
 @router.get("/users/{user_id}/videos", response_model=list[UserVideoOut])
 @router.get("/api/users/{user_id}/videos", response_model=list[UserVideoOut])
 def get_user_videos(user_id: int, db: Session = Depends(get_db)):
-    return db.query(UserVideo).filter(UserVideo.user_id == user_id).all()
+    return db.query(UserVideo).filter(UserVideo.user_id == user_id).order_by(UserVideo.id.desc()).all()
 
 @router.delete("/videos/{video_id}")
 def delete_user_video(

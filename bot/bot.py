@@ -7,7 +7,9 @@ for p in [str(BACKEND_DIR), str(ROOT_DIR)]:
         sys.path.insert(0, p)
 
 import asyncio
+import html
 import logging
+import traceback
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import CommandStart, Command, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -30,8 +32,16 @@ load_dotenv(ROOT_DIR / '.env')
 logging.basicConfig(level=logging.INFO)
 
 DEFAULT_BOT_TOKEN = "9026677560:AAGN8_bXDm5GgxQcE3AW5w4tEVN3MH1UDfU"
+
+
+def _is_valid_bot_token(token: str) -> bool:
+    t = (token or "").strip()
+    return bool(t and ":" in t and not t.startswith("1234567890") and t != "your_bot_token_here")
+
+
 RAW_BOT_TOKEN = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or DEFAULT_BOT_TOKEN).strip()
-BOT_TOKEN = RAW_BOT_TOKEN if (":" in RAW_BOT_TOKEN and not RAW_BOT_TOKEN.startswith("1234567890")) else DEFAULT_BOT_TOKEN
+BOT_TOKEN = RAW_BOT_TOKEN if _is_valid_bot_token(RAW_BOT_TOKEN) else DEFAULT_BOT_TOKEN
+IS_REAL_TOKEN = _is_valid_bot_token(BOT_TOKEN)
 
 # Jonli API va WebApp manzili:
 API_BASE_URL = os.getenv("API_BASE_URL", "https://futbol-platform.onrender.com")
@@ -39,8 +49,22 @@ API_BASE_URL = os.getenv("API_BASE_URL", "https://futbol-platform.onrender.com")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://futbol-platformasi-alpha.vercel.app")
 # Admin Telegram ID (muhim shaxsiy xabarlar uchun):
 ADMIN_TELEGRAM_ID = (os.getenv("ADMIN_TELEGRAM_ID") or "8692713738").strip()
-# Botning API uchun kaliti (admin huquqi bermaydi). Railway Variables da BOT_API_KEY ni o'rnating.
-BOT_API_KEY = os.getenv("BOT_API_KEY", "").strip()
+# Botning API uchun kaliti (admin huquqi bermaydi). Agar muhitda bo'lmasa SECRET_KEY asosida hosil qilinadi.
+def _resolve_bot_api_key() -> str:
+    explicit = os.getenv("BOT_API_KEY", "").strip()
+    if explicit:
+        return explicit
+    try:
+        from app.core.security import resolve_bot_api_key
+        return resolve_bot_api_key()
+    except Exception:
+        secret = (os.getenv("SECRET_KEY") or "").strip()
+        if secret:
+            import hmac, hashlib
+            return hmac.new(secret.encode("utf-8"), b"future-bot-api-key", hashlib.sha256).hexdigest()
+        return ""
+
+BOT_API_KEY = _resolve_bot_api_key()
 BOT_HEADERS = {"X-Bot-Key": BOT_API_KEY} if BOT_API_KEY else {}
 
 from app.services.ai_assistant import (
@@ -125,15 +149,21 @@ class SubmitGoalState(StatesGroup):
 
 
 # --- TUGMALAR (Keyboards) ---
+# Muhim: ReplyKeyboardMarkup ichida web_app=WebAppInfo ishlatilmaydi, chunki Telegram Desktop/Web da
+# bosilganda jim qolishi mumkin. Buning o'rniga oddiy matnli KeyboardButton + InlineKeyboardMarkup (web_app + url) yuboriladi.
 
-def get_webapp_inline_kb():
+def get_webapp_inline_kb(path: str = "", label: str = "⚡ Future Mini App (Ilovani ochish)"):
+    base = WEBAPP_URL.rstrip("/")
+    target = f"{base}{path}" if path else base
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⚡ Future Mini App (Ilovani ochish)", web_app=WebAppInfo(url=WEBAPP_URL))]
+        [InlineKeyboardButton(text=label, web_app=WebAppInfo(url=target))],
+        [InlineKeyboardButton(text="🌐 Brauzerda ochish", url=target)]
     ])
+
 
 def get_main_menu():
     kb = [
-        [KeyboardButton(text="📱 Future Ilovasi (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [KeyboardButton(text="📱 Mini App")],
         [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="⚽ Gol videosini yuborish")],
         [KeyboardButton(text="🏆 Reyting"), KeyboardButton(text="💬 Fikr / Muammo bildirish")]
     ]
@@ -141,32 +171,19 @@ def get_main_menu():
 
 
 def get_guest_profile_menu():
-    login_url = f"{WEBAPP_URL}/login"
-    register_url = f"{WEBAPP_URL}/register"
     kb = [
-        [
-            KeyboardButton(text="🔐 Profilga kirish", web_app=WebAppInfo(url=login_url)),
-            KeyboardButton(text="📝 Profil yaratish", web_app=WebAppInfo(url=register_url))
-        ],
-        [
-            KeyboardButton(text="🤖 Botda ro'yxatdan o'tish"),
-            KeyboardButton(text="📱 Mini App (Bosh sahifa)", web_app=WebAppInfo(url=WEBAPP_URL))
-        ],
-        [KeyboardButton(text="🔙 Asosiy menyu")]
+        [KeyboardButton(text="🔐 Profilga kirish"), KeyboardButton(text="📝 Profil yaratish")],
+        [KeyboardButton(text="🤖 Botda ro'yxatdan o'tish"), KeyboardButton(text="📱 Mini App")],
+        [KeyboardButton(text="💬 Fikr / Muammo bildirish"), KeyboardButton(text="🔙 Asosiy menyu")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 
 def get_registered_profile_menu():
-    profile_url = f"{WEBAPP_URL}/profile"
-    login_url = f"{WEBAPP_URL}/login"
     kb = [
-        [KeyboardButton(text="📱 Mini App'da profilni ko'rish", web_app=WebAppInfo(url=profile_url))],
-        [
-            KeyboardButton(text="⚽ Gol videosini yuborish"),
-            KeyboardButton(text="🔐 Profilga kirish (Web)", web_app=WebAppInfo(url=login_url))
-        ],
-        [KeyboardButton(text="🔙 Asosiy menyu")]
+        [KeyboardButton(text="📱 Mini App'da profilni ko'rish")],
+        [KeyboardButton(text="⚽ Gol videosini yuborish"), KeyboardButton(text="🔐 Profilga kirish (Web)")],
+        [KeyboardButton(text="💬 Fikr / Muammo bildirish"), KeyboardButton(text="🔙 Asosiy menyu")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
@@ -206,10 +223,12 @@ async def start_handler(message: types.Message, state: FSMContext):
     user_id = message.from_user.id
     full_name = message.from_user.full_name or "Futbolchi"
 
-    # Admin xabarnomalari uchun ushbu chatni ro'yxatga olamiz
+    # Admin xabarnomalari uchun faqat admin chat ID sini ro'yxatga olamiz
     try:
-        from app.services.telegram_notify import register_admin_chat
-        register_admin_chat(user_id)
+        admin_ids = {x.strip() for x in (ADMIN_TELEGRAM_ID or "8692713738").split(",") if x.strip()}
+        if str(user_id) in admin_ids:
+            from app.services.telegram_notify import register_admin_chat
+            register_admin_chat(user_id)
     except Exception:
         pass
 
@@ -218,9 +237,8 @@ async def start_handler(message: types.Message, state: FSMContext):
     try:
         def _get_player_sync():
             from app.core.database import SessionLocal
-            from app.models.models import Player
             with SessionLocal() as db:
-                p = db.query(Player).filter(Player.telegram_id == user_id).first()
+                p = _find_player_by_tg(db, user_id)
                 if p:
                     return {
                         "full_name": p.full_name,
@@ -235,9 +253,11 @@ async def start_handler(message: types.Message, state: FSMContext):
         print(f"[DB Check in /start]: {e}")
 
     if current_player:
+        safe_player_name = html.escape(current_player["full_name"] or full_name)
+        safe_pos = html.escape(current_player["position"] or "Hujumchi")
         await message.answer(
-            f"Assalomu alaykum, <b>{current_player['full_name']}</b>! 👋⚽️\n\n"
-            f"🎯 <b>Pozitsiya:</b> {current_player['position']}\n"
+            f"Assalomu alaykum, <b>{safe_player_name}</b>! 👋⚽️\n\n"
+            f"🎯 <b>Pozitsiya:</b> {safe_pos}\n"
             f"🏆 <b>OVR Reyting:</b> {current_player['rating']}\n"
             f"⚽️ <b>Tasdiqlangan gollar:</b> {current_player['goals_verified']} ta\n\n"
             "Pastdagi bosh menyu tugmalari orqali platformadan to'liq foydalanishingiz mumkin:",
@@ -245,8 +265,9 @@ async def start_handler(message: types.Message, state: FSMContext):
             reply_markup=get_main_menu()
         )
     else:
+        safe_full_name = html.escape(full_name)
         await message.answer(
-            f"Assalomu alaykum, <b>{full_name}</b>! ⚽️\n\n"
+            f"Assalomu alaykum, <b>{safe_full_name}</b>! ⚽️\n\n"
             "<b>Future — O'zbekiston Futbol Iqtidorlari Ekotizimi</b>ga xush kelibsiz!\n\n"
             "Bu yerda siz o'z gollaringiz va mahoratingiz videosini yuborishingiz, milliy reytingda ko'tarilishingiz va professional skautlar e'tiboriga tushishingiz mumkin.\n\n"
             "👇 <i>Pastdagi bosh menyu tugmalaridan birini tanlang:</i>",
@@ -279,27 +300,33 @@ async def global_cancel_handler(message: types.Message, state: FSMContext):
     )
 
 
+def _find_player_by_tg(db, tg_id: int):
+    """Telegram ID bo'yicha to'g'ridan-to'g'ri yoki User hisobi orqali Player ni topadi."""
+    from app.models.models import Player, User
+    p = db.query(Player).filter(Player.telegram_id == tg_id).first()
+    if p:
+        return p
+    linked_user = db.query(User).filter(User.telegram_id == tg_id).first()
+    if linked_user:
+        return db.query(Player).filter(Player.user_id == linked_user.id).first()
+    return None
+
+
 # --- RO'YXATDAN O'TISH BOSQICHLARI ---
 
-@dp.message(
-    F.text.in_([
-        "📝 Botda profil yaratish", "Botda profil yaratish", 
-        "Profil yaratish", "Ro'yxatdan o'tish", "/register"
-    ]), 
-    StateFilter("*")
-)
-async def start_registration(message: types.Message, state: FSMContext):
+async def _begin_bot_registration(target_msg: types.Message, state: FSMContext, tg_user_id: int, raw_full_name: str | None):
+    """Bot ichidagi 5 bosqichli ro'yxatdan o'tish jarayonini boshlaydi."""
     await state.clear()
-    
+
     # Avval tekshiramiz: balki allaqachon ro'yxatdan o'tgandir
     try:
         from app.core.database import SessionLocal
-        from app.models.models import Player
         with SessionLocal() as db:
-            p = db.query(Player).filter(Player.telegram_id == message.from_user.id).first()
+            p = _find_player_by_tg(db, tg_user_id)
             if p:
-                await message.answer(
-                    f"Siz allaqachon <b>{p.full_name}</b> nomi bilan ro'yxatdan o'tgansiz! ⚽\n\n"
+                safe_name = html.escape(p.full_name or "Futbolchi")
+                await target_msg.answer(
+                    f"Siz allaqachon <b>{safe_name}</b> nomi bilan ro'yxatdan o'tgansiz! ⚽\n\n"
                     "Profilingizni ko'rish uchun <b>👤 Profilim</b> tugmasini bosing.",
                     parse_mode="HTML",
                     reply_markup=get_registered_profile_menu()
@@ -308,7 +335,7 @@ async def start_registration(message: types.Message, state: FSMContext):
     except Exception:
         pass
 
-    default_name = message.from_user.full_name or "Futbolchi"
+    default_name = raw_full_name or "Futbolchi"
     await state.set_state(RegistrationState.full_name)
     name_kb = ReplyKeyboardMarkup(
         keyboard=[
@@ -317,18 +344,82 @@ async def start_registration(message: types.Message, state: FSMContext):
         ],
         resize_keyboard=True
     )
-    await message.answer(
-        "📝 <b>Profil yaratish — 1/4 bosqich:</b>\n\n"
+    await target_msg.answer(
+        "📝 <b>Profil yaratish — 1/5 bosqich:</b>\n\n"
         "Ism va familiyangizni yozing:\n"
-        f"(Yoki pastdagi <b>'{default_name}'</b> tugmasini bosing)",
+        f"(Yoki pastdagi <b>'{html.escape(default_name)}'</b> tugmasini bosing)",
         parse_mode="HTML",
         reply_markup=name_kb
     )
 
 
-@dp.message(RegistrationState.full_name)
+@dp.message(
+    F.text.in_(["📝 Profil yaratish", "Profil yaratish", "/register", "Ro'yxatdan o'tish"]),
+    StateFilter("*")
+)
+async def create_profile_menu_handler(message: types.Message, state: FSMContext):
+    await state.clear()
+    try:
+        from app.core.database import SessionLocal
+        with SessionLocal() as db:
+            p = _find_player_by_tg(db, message.from_user.id)
+            if p:
+                safe_name = html.escape(p.full_name or "Futbolchi")
+                await message.answer(
+                    f"Siz allaqachon <b>{safe_name}</b> nomi bilan ro'yxatdan o'tgansiz! ⚽\n\n"
+                    "Profilingizni ko'rish uchun <b>👤 Profilim</b> tugmasini bosing.",
+                    parse_mode="HTML",
+                    reply_markup=get_registered_profile_menu()
+                )
+                return
+    except Exception:
+        pass
+
+    register_url = f"{WEBAPP_URL.rstrip('/')}/register"
+    ikb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📝 Mini App'da profil yaratish", web_app=WebAppInfo(url=register_url))],
+        [InlineKeyboardButton(text="🌐 Brauzerda ochish", url=register_url)],
+        [InlineKeyboardButton(text="🤖 Botda ro'yxatdan o'tish", callback_data="start_bot_reg")]
+    ])
+    await message.answer(
+        "📝 <b>Yangi profil yaratish:</b>\n\n"
+        "O'zingizga qulay usulni tanlang:\n"
+        "• <b>Mini App / Sayt</b> orqali to'liq profil yaratish\n"
+        "• Yoki <b>🤖 Botda ro'yxatdan o'tish</b> tugmasini bosib shu yerning o'zida 1 daqiqada ro'yxatdan o'tish",
+        parse_mode="HTML",
+        reply_markup=get_guest_profile_menu()
+    )
+    await message.answer(
+        "👇 <b>Ro'yxatdan o'tish usulini tanlang:</b>",
+        parse_mode="HTML",
+        reply_markup=ikb
+    )
+
+
+@dp.message(
+    F.text.in_([
+        "🤖 Botda ro'yxatdan o'tish", "Botda ro'yxatdan o'tish",
+        "📝 Botda profil yaratish", "Botda profil yaratish"
+    ]),
+    StateFilter("*")
+)
+async def start_registration(message: types.Message, state: FSMContext):
+    await _begin_bot_registration(message, state, message.from_user.id, message.from_user.full_name)
+
+
+@dp.callback_query(F.data == "start_bot_reg", StateFilter("*"))
+async def start_bot_reg_callback(query: types.CallbackQuery, state: FSMContext):
+    await query.answer()
+    if query.message:
+        await _begin_bot_registration(query.message, state, query.from_user.id, query.from_user.full_name)
+
+
+@dp.message(RegistrationState.full_name, F.text)
 async def process_name(message: types.Message, state: FSMContext):
     name = message.text.strip()
+    if len(name) < 2:
+        await message.answer("Iltimos, ism va familiyangizni to'liqroq kiriting (kamida 2 ta harf):")
+        return
     await state.update_data(full_name=name)
     age_kb = ReplyKeyboardMarkup(
         keyboard=[
@@ -340,20 +431,21 @@ async def process_name(message: types.Message, state: FSMContext):
     )
     await message.answer(
         f"Ajoyib, <b>{name}</b>! 👍\n\n"
-        "2/4. Yoshingiz nechida? (Tugmalardan tanlang yoki yozing):",
+        "2/5. Yoshingiz nechida? (Tugmalardan tanlang yoki yozing):",
         parse_mode="HTML",
         reply_markup=age_kb
     )
     await state.set_state(RegistrationState.age)
 
 
-@dp.message(RegistrationState.age)
+@dp.message(RegistrationState.age, F.text)
 async def process_age(message: types.Message, state: FSMContext):
-    if not message.text.isdigit():
+    raw_age = message.text.strip()
+    if not raw_age.isdigit():
         await message.answer("Iltimos, yoshingizni faqat raqamlarda kiriting (masalan: 17):")
         return
 
-    age_val = int(message.text)
+    age_val = int(raw_age)
     if age_val < 7 or age_val > 55:
         await message.answer("Iltimos, to'g'ri yoshingizni kiriting (7 dan 55 gacha):")
         return
@@ -369,33 +461,41 @@ async def process_age(message: types.Message, state: FSMContext):
         resize_keyboard=True
     )
     await message.answer(
-        "3/4. Qaysi shahar yoki viloyatdansiz? (Tanlang yoki yozing):",
+        "3/5. Qaysi shahar yoki viloyatdansiz? (Tanlang yoki yozing):",
         reply_markup=city_kb
     )
     await state.set_state(RegistrationState.city)
 
 
-@dp.message(RegistrationState.city)
+@dp.message(RegistrationState.city, F.text)
 async def process_city(message: types.Message, state: FSMContext):
-    await state.update_data(city=message.text.strip())
+    city = message.text.strip()
+    if len(city) < 2:
+        await message.answer("Iltimos, shahar yoki viloyat nomini kiriting:")
+        return
+    await state.update_data(city=city)
     await message.answer(
-        "4/4. Qaysi pozitsiyada o'ynaysiz?",
+        "4/5. Qaysi pozitsiyada o'ynaysiz?",
         reply_markup=get_position_kb()
     )
     await state.set_state(RegistrationState.position)
 
 
-@dp.message(RegistrationState.position)
+@dp.message(RegistrationState.position, F.text)
 async def process_position(message: types.Message, state: FSMContext):
-    await state.update_data(position=message.text.strip())
+    pos = message.text.strip()
+    if len(pos) < 2:
+        await message.answer("Iltimos, o'yin pozitsiyangizni tanlang:", reply_markup=get_position_kb())
+        return
+    await state.update_data(position=pos)
     await message.answer(
-        "Asosiy zarba oyog'ingiz qaysi?",
+        "5/5. Asosiy zarba oyog'ingiz qaysi?",
         reply_markup=get_foot_kb()
     )
     await state.set_state(RegistrationState.preferred_foot)
 
 
-@dp.message(RegistrationState.preferred_foot)
+@dp.message(RegistrationState.preferred_foot, F.text)
 async def process_foot(message: types.Message, state: FSMContext):
     foot = message.text.strip()
     await state.update_data(preferred_foot=foot)
@@ -408,14 +508,17 @@ async def process_foot(message: types.Message, state: FSMContext):
     preferred_foot = foot
 
     # 1. Bevosita lokal DB ga saqlaymiz (0 millisekund, 100% kafolatli)
+    db_saved = False
     try:
         from app.core.database import SessionLocal
-        from app.models.models import Player
+        from app.models.models import Player, User
         with SessionLocal() as db:
-            p = db.query(Player).filter(Player.telegram_id == message.from_user.id).first()
+            p = _find_player_by_tg(db, message.from_user.id)
+            linked_user = db.query(User).filter(User.telegram_id == message.from_user.id).first()
             if not p:
                 p = Player(
                     telegram_id=message.from_user.id,
+                    user_id=linked_user.id if linked_user else None,
                     full_name=full_name,
                     age=age,
                     city=city,
@@ -426,31 +529,34 @@ async def process_foot(message: types.Message, state: FSMContext):
                 )
                 db.add(p)
             else:
+                p.telegram_id = p.telegram_id or message.from_user.id
                 p.full_name = full_name
                 p.age = age
                 p.city = city
                 p.position = position
                 p.preferred_foot = preferred_foot
             db.commit()
+            db_saved = True
     except Exception as e:
         print(f"[Direct DB save in registration]: {e}")
 
-    # 2. API ga ham jo'natamiz
-    try:
-        payload = {
-            "telegram_id": message.from_user.id,
-            "full_name": full_name,
-            "phone": "",
-            "age": age,
-            "city": city,
-            "position": position,
-            "preferred_foot": preferred_foot,
-            "goals_claimed": 0
-        }
-        async with httpx.AsyncClient(timeout=3) as client:
-            await client.post(f"{API_BASE_URL}/players", json=payload, headers=BOT_HEADERS)
-    except Exception:
-        pass
+    # 2. Agar lokal DB ishlamagan bo'lsa, API ga jo'natamiz
+    if not db_saved:
+        try:
+            payload = {
+                "telegram_id": message.from_user.id,
+                "full_name": full_name,
+                "phone": "",
+                "age": age,
+                "city": city,
+                "position": position,
+                "preferred_foot": preferred_foot,
+                "goals_claimed": 0
+            }
+            async with httpx.AsyncClient(timeout=5) as client:
+                await client.post(f"{API_BASE_URL}/players", json=payload, headers=BOT_HEADERS)
+        except Exception as api_err:
+            print(f"[API registration fallback error]: {api_err}")
 
     await state.clear()
     await message.answer(
@@ -465,18 +571,28 @@ async def process_foot(message: types.Message, state: FSMContext):
     )
 
 
+@dp.message(StateFilter(
+    RegistrationState.full_name,
+    RegistrationState.age,
+    RegistrationState.city,
+    RegistrationState.position,
+    RegistrationState.preferred_foot,
+))
+async def registration_non_text_fallback(message: types.Message):
+    await message.answer("Iltimos, matn ko'rinishida javob yozing yoki tugmalardan tanlang (bekor qilish: /bekor).")
+
+
 # --- PROFILNI KO'RISH ---
 
-@dp.message(F.text.in_(["👤 Profilim", "/profil", "/profile", "Profilim"]), StateFilter("*"))
+@dp.message(F.text.in_(["👤 Profilim", "/profil", "/profile", "Profilim", "Mening profilim"]), StateFilter("*"))
 async def show_profile(message: types.Message, state: FSMContext):
     await state.clear()
     user = None
     # 1. Lokal DB dan bir zumda tekshirish (0 millisekund kechikish)
     try:
         from app.core.database import SessionLocal
-        from app.models.models import Player
         with SessionLocal() as db:
-            p = db.query(Player).filter(Player.telegram_id == message.from_user.id).first()
+            p = _find_player_by_tg(db, message.from_user.id)
             if p:
                 user = {
                     "full_name": p.full_name,
@@ -512,18 +628,22 @@ async def show_profile(message: types.Message, state: FSMContext):
             pass
 
     if not user:
-        login_url = f"{WEBAPP_URL}/login"
-        register_url = f"{WEBAPP_URL}/register"
+        base_url = WEBAPP_URL.rstrip("/")
+        login_url = f"{base_url}/login"
+        register_url = f"{base_url}/register"
         ikb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="🔐 Profilga kirish (Login)", web_app=WebAppInfo(url=login_url))],
             [InlineKeyboardButton(text="📝 Yangi profil yaratish", web_app=WebAppInfo(url=register_url))],
-            [InlineKeyboardButton(text="⚡ Future Mini App (Bosh sahifa)", web_app=WebAppInfo(url=WEBAPP_URL))]
+            [InlineKeyboardButton(text="🤖 Botda ro'yxatdan o'tish", callback_data="start_bot_reg")],
+            [InlineKeyboardButton(text="⚡ Future Mini App (Bosh sahifa)", web_app=WebAppInfo(url=base_url))],
+            [InlineKeyboardButton(text="🌐 Brauzerda ochish", url=base_url)]
         ])
+        safe_name = html.escape(message.from_user.full_name or "Futbolchi")
         await message.answer(
-            f"Salom, <b>{message.from_user.full_name}</b>! 👋\n\n"
+            f"Salom, <b>{safe_name}</b>! 👋\n\n"
             "⚠️ <b>Profilingiz hali bazada mavjud emas yoki tizimga kirmagansiz.</b>\n\n"
             "• Agar profilingiz bo'lsa: <b>🔐 Profilga kirish</b> tugmasini bosing\n"
-            "• Yangi profil ochish uchun: <b>📝 Profil yaratish</b> yoki bot orqali ro'yxatdan o'ting\n\n"
+            "• Yangi profil ochish uchun: <b>📝 Profil yaratish</b> yoki <b>🤖 Botda ro'yxatdan o'tish</b> ni bosing\n\n"
             "👇 <i>Pastdagi menyudan kerakli bo'limni tanlang:</i>",
             parse_mode="HTML",
             reply_markup=get_guest_profile_menu()
@@ -537,11 +657,11 @@ async def show_profile(message: types.Message, state: FSMContext):
 
     profile_text = (
         f"📋 <b>Futbolchi Profili</b>\n\n"
-        f"👤 <b>Ism:</b> {user['full_name']}\n"
-        f"🎂 <b>Yosh:</b> {user['age']}\n"
-        f"📍 <b>Shahar:</b> {user['city']}\n"
-        f"⚡ <b>Pozitsiya:</b> {user['position']}\n"
-        f"👟 <b>Zarba oyog'i:</b> {user['preferred_foot']}\n"
+        f"👤 <b>Ism:</b> {html.escape(str(user['full_name'] or 'Futbolchi'))}\n"
+        f"🎂 <b>Yosh:</b> {html.escape(str(user['age']))}\n"
+        f"📍 <b>Shahar:</b> {html.escape(str(user['city']))}\n"
+        f"⚡ <b>Pozitsiya:</b> {html.escape(str(user['position']))}\n"
+        f"👟 <b>Zarba oyog'i:</b> {html.escape(str(user['preferred_foot']))}\n"
         f"🏆 <b>OVR Reyting:</b> {user.get('rating', 85)}\n\n"
         f"✅ <b>Tasdiqlangan gollar:</b> {user.get('goals_verified', 0)} ta\n"
         f"📊 <b>Kutilayotgan gollar:</b> {user.get('goals_claimed', 0)} ta\n\n"
@@ -550,12 +670,51 @@ async def show_profile(message: types.Message, state: FSMContext):
     await message.answer(profile_text, parse_mode="HTML", reply_markup=get_registered_profile_menu())
 
 
-# --- PROFILGA KIRISH (LOGIN) HANDLER ---
+# --- MINI APP & PROFILGA KIRISH (LOGIN) HANDLERLARI ---
+
+@dp.message(
+    F.text.in_([
+        "📱 Mini App",
+        "Mini App",
+        "📱 Future Ilovasi (Mini App)",
+        "📱 Mini App (Bosh sahifa)",
+        "/app",
+        "/webapp",
+    ]),
+    StateFilter("*"),
+)
+async def open_webapp_handler(message: types.Message, state: FSMContext):
+    await state.clear()
+    await message.answer(
+        "📱 <b>Future Mini App:</b>\n\n"
+        "Ilovani Telegram ichida ochish uchun <b>Mini App</b> tugmasini bosing, "
+        "yoki brauzerda ochish uchun pastdagi <b>Brauzerda ochish</b> tugmasidan foydalaning:",
+        parse_mode="HTML",
+        reply_markup=get_webapp_inline_kb(),
+    )
+
+
+@dp.message(
+    F.text.in_([
+        "📱 Mini App'da profilni ko'rish",
+        "📱 Profilni Mini App'da ochish",
+    ]),
+    StateFilter("*"),
+)
+async def open_profile_webapp_handler(message: types.Message, state: FSMContext):
+    await state.clear()
+    await message.answer(
+        "👤 <b>Profilingizni Mini App yoki brauzerda oching:</b>\n\n"
+        "Pastdagi tugmalardan birini bosing:",
+        parse_mode="HTML",
+        reply_markup=get_webapp_inline_kb("/profile", "👤 Profilni Mini App'da ochish"),
+    )
+
 
 @dp.message(F.text.in_(["🔐 Profilga kirish", "Profilga kirish", "/login", "Kirish", "🔐 Profilga kirish (Web)"]), StateFilter("*"))
 async def login_instruction_handler(message: types.Message, state: FSMContext):
     await state.clear()
-    login_url = f"{WEBAPP_URL}/login"
+    login_url = f"{WEBAPP_URL.rstrip('/')}/login"
     ikb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔐 Future profiliga kirish (Mini App)", web_app=WebAppInfo(url=login_url))],
         [InlineKeyboardButton(text="🌐 Sayt orqali ochish", url=login_url)]
@@ -586,10 +745,16 @@ async def start_submit_goal(message: types.Message, state: FSMContext):
 
 
 @dp.message(SubmitGoalState.waiting_for_video, F.video)
+@dp.message(
+    SubmitGoalState.waiting_for_video,
+    F.document.func(lambda d: d is not None and (d.mime_type or "").startswith("video/"))
+)
 async def process_video(message: types.Message, state: FSMContext):
-    # Telegramdagi eng yaxshi usul: faylni o'zimizda saqlamaymiz, file_id saqlaymiz!
-    file_id = message.video.file_id
-    await state.update_data(video_url=file_id)
+    file_id = message.video.file_id if message.video else message.document.file_id
+    await state.update_data(
+        video_url=f"/api/media/telegram/{file_id}",
+        tg_file_id=file_id
+    )
 
     caption_kb = ReplyKeyboardMarkup(
         keyboard=[
@@ -599,8 +764,8 @@ async def process_video(message: types.Message, state: FSMContext):
         resize_keyboard=True
     )
     await message.answer(
-        "Videoga qisqacha tavsif yozing (masalan: <i>'Mahalla ligasi chorak finali, jarima zarbasidan'</i>):\n"
-        "Yoki <b>O'tkazib yuborish</b> tugmasini bosing.",
+        "Videoga qisqacha nom yoki tavsif yozing (ixtiyoriy, masalan: <i>'Jarima zarbasi'</i>):\n"
+        "Yoki nom yozmasdan <b>O'tkazib yuborish</b> tugmasini bosing — avtomatik standart nom beriladi.",
         parse_mode="HTML",
         reply_markup=caption_kb
     )
@@ -633,49 +798,109 @@ async def cancel_caption_state(message: types.Message, state: FSMContext):
     await message.answer("❌ Amal bekor qilindi.\n\n👇 Bosh menyudan kerakli bo'limni tanlang:", reply_markup=get_main_menu())
 
 
-@dp.message(SubmitGoalState.waiting_for_caption)
+@dp.message(SubmitGoalState.waiting_for_caption, F.text)
 async def process_caption(message: types.Message, state: FSMContext):
-    desc = message.text.strip()
-    if desc.lower() == "o'tkazib yuborish":
-        desc = "Tavsif yo'q"
+    from datetime import datetime
+    raw_desc = (message.text or "").strip()
+    if not raw_desc or raw_desc.lower() in ("o'tkazib yuborish", "otkazib yuborish", "skip"):
+        desc = f"Gol / Mahorat videosi ({datetime.now().strftime('%d.%m.%Y')})"
+    else:
+        desc = raw_desc
 
     data = await state.get_data()
-    video_url = data.get("video_url")
+    video_url = data.get("video_url") or ""
+    tg_file_id = data.get("tg_file_id")
 
-    # Avval futbolchining API dagi ID sini olamiz
-    async with httpx.AsyncClient() as client:
-        res = await client.get(f"{API_BASE_URL}/players?telegram_id={message.from_user.id}")
-        players = res.json() if res.status_code == 200 else []
-        current_player = players[0] if players else None
+    # 1. Avval lokal DB orqali to'g'ridan-to'g'ri saqlab ko'ramiz (BOT_API_KEY va HTTP tarmoqqa bog'lanib qolmaydi)
+    saved_ok = False
+    no_profile = False
+    try:
+        from app.core.database import SessionLocal
+        from app.models.models import GoalSubmission, UserVideo
 
-        if not current_player:
-            await message.answer("Xatolik yuz berdi. Qaytadan /start bosing.", reply_markup=get_main_menu())
-            await state.clear()
-            return
+        def _save_goal_sync():
+            with SessionLocal() as db:
+                player = _find_player_by_tg(db, message.from_user.id)
+                if not player:
+                    return "no_player"
+                sub = GoalSubmission(
+                    player_id=player.id,
+                    video_url=video_url,
+                    description=desc
+                )
+                db.add(sub)
+                if player.user_id:
+                    uv = UserVideo(
+                        user_id=player.user_id,
+                        video_url=video_url,
+                        title=desc[:200],
+                        duration="00:15",
+                        telegram_file_id=tg_file_id
+                    )
+                    db.add(uv)
+                db.commit()
+                return "ok"
 
-        payload = {
-            "video_url": video_url,
-            "description": desc
-        }
-        headers = BOT_HEADERS
-        submit_res = await client.post(
-            f"{API_BASE_URL}/api/bot/players/{current_player['id']}/submit-goal",
-            json=payload,
-            headers=headers
-        )
+        db_res = await asyncio.to_thread(_save_goal_sync)
+        if db_res == "ok":
+            saved_ok = True
+        elif db_res == "no_player":
+            no_profile = True
+    except Exception as db_err:
+        print(f"[Direct DB submit-goal fallback notice]: {db_err}")
 
-        if submit_res.status_code == 200:
-            await message.answer(
-                "✅ <b>Videongiz qabul qilindi va tekshiruvga yuborildi!</b>\n\n"
-                "Moderatorlar videoni ko'rib chiqib tasdiqlagach, profilingizdagi "
-                "<b>Tasdiqlangan gollar</b> soni oshadi.",
-                parse_mode="HTML",
-                reply_markup=get_main_menu()
-            )
-        else:
-            await message.answer("Video yuklashda xatolik yuz berdi.", reply_markup=get_main_menu())
+    # 2. Agar lokal DB da topilmasa yoki DB ishlamasa, API orqali urinamiz
+    if not saved_ok:
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                res = await client.get(f"{API_BASE_URL}/players?telegram_id={message.from_user.id}")
+                players = res.json() if res.status_code == 200 else []
+                current_player = players[0] if players else None
+
+                if current_player:
+                    no_profile = False
+                    submit_res = await client.post(
+                        f"{API_BASE_URL}/api/bot/players/{current_player['id']}/submit-goal",
+                        json={"video_url": video_url, "description": desc},
+                        headers=BOT_HEADERS,
+                    )
+                    if submit_res.status_code == 200:
+                        saved_ok = True
+        except Exception as api_err:
+            print(f"[API submit-goal error]: {api_err}")
 
     await state.clear()
+    if no_profile and not saved_ok:
+        await message.answer(
+            "⚠️ <b>Video yuklash uchun avval futbolchi profilingizni yarating!</b>\n\n"
+            "Pastdagi <b>🤖 Botda ro'yxatdan o'tish</b> tugmasini bosib 1 daqiqada profil oching.",
+            parse_mode="HTML",
+            reply_markup=get_guest_profile_menu()
+        )
+        return
+
+    if saved_ok:
+        await message.answer(
+            "✅ <b>Videongiz qabul qilindi va tekshiruvga yuborildi!</b>\n\n"
+            f"📌 <b>Nomi:</b> {desc}\n"
+            "Moderatorlar videoni ko'rib chiqib tasdiqlagach, profilingizdagi "
+            "<b>Tasdiqlangan gollar</b> soni oshadi.",
+            parse_mode="HTML",
+            reply_markup=get_main_menu()
+        )
+    else:
+        await message.answer(
+            "❌ Video yuklashda texnik xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
+            reply_markup=get_main_menu()
+        )
+
+
+@dp.message(SubmitGoalState.waiting_for_caption)
+async def process_caption_invalid(message: types.Message):
+    await message.answer(
+        "Iltimos, matn ko'rinishida nom yozing yoki <b>O'tkazib yuborish</b> tugmasini bosing.",
+        parse_mode="HTML"
+    )
 
 
 # --- TOP O'YINCHILAR REYTINGI ---
@@ -809,6 +1034,7 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
     photo_id = message.photo[-1].file_id
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan skrinshotni yuboramiz
+    import html
     target_admin = ADMIN_TELEGRAM_ID or "8692713738"
     try:
         await bot.send_photo(
@@ -816,9 +1042,9 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
             photo=photo_id,
             caption=(
                 f"📸 <b>BOTDAN YANGI SKRINSHOT / MUAMMO KELDI!</b>\n\n"
-                f"👤 <b>Kimdan:</b> {user_name} ({username})\n"
+                f"👤 <b>Kimdan:</b> {html.escape(user_name or 'Foydalanuvchi')} ({html.escape(username)})\n"
                 f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n"
-                f"📝 <b>Izoh / Muammo:</b>\n<i>{caption}</i>"
+                f"📝 <b>Izoh / Muammo:</b>\n<i>{html.escape(caption)}</i>"
             ),
             parse_mode="HTML"
         )
@@ -850,8 +1076,9 @@ async def feedback_receive(message: types.Message, state: FSMContext):
         await message.answer("Fikr kamida 3 ta belgidan iborat bo'lishi kerak. Qayta yozing yoki /bekor.")
         return
 
+    import html
     user_id = message.from_user.id
-    user_name = message.from_user.full_name
+    user_name = message.from_user.full_name or "Foydalanuvchi"
     username = f"@{message.from_user.username}" if message.from_user.username else "username yo'q"
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan xabar yuboramiz
@@ -860,9 +1087,9 @@ async def feedback_receive(message: types.Message, state: FSMContext):
         await bot.send_message(
             target_admin,
             f"📬 <b>BOTDAN YANGI FIKR / MUAMMO KELDI!</b>\n\n"
-            f"👤 <b>Kimdan:</b> {user_name} ({username})\n"
+            f"👤 <b>Kimdan:</b> {html.escape(user_name)} ({html.escape(username)})\n"
             f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n\n"
-            f"📝 <b>Matn:</b>\n<i>{text}</i>",
+            f"📝 <b>Matn:</b>\n<i>{html.escape(text)}</i>",
             parse_mode="HTML"
         )
     except Exception as e:
@@ -1267,15 +1494,28 @@ async def main():
         return
 
     print("[Telegram Bot] Muvaffaqiyatli ishga tushdi...")
+    enable_polling = os.getenv("ENABLE_LOCAL_BOT_POLLING", "").strip().lower() in ("1", "true", "yes")
     try:
+        wh = await bot.get_webhook_info()
+        if wh.url and not enable_polling:
+            print(
+                f"ℹ️ [Telegram Bot] Jonli webhook allaqachon ulangan: {wh.url}\n"
+                "Render webhookini o'chirib yubormaslik uchun lokal polling ishga tushirilmadi.\n"
+                "Lokalda majburiy polling ishlatish uchun: ENABLE_LOCAL_BOT_POLLING=true bilan ishga tushiring."
+            )
+            return
+
         await bot.delete_webhook(drop_pending_updates=False)
-        await bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL))
-        )
-        print("Telegram Chat Menu tugmasi (Mini App) sozlandi!")
-    except Exception as e:
-        print(f"Chat Menu sozlashda ogohlantirish: {e}")
-    await dp.start_polling(bot)
+        try:
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL))
+            )
+            print("Telegram Chat Menu tugmasi (Mini App) sozlandi!")
+        except Exception as e:
+            print(f"Chat Menu sozlashda ogohlantirish: {e}")
+        await dp.start_polling(bot)
+    finally:
+        await bot.session.close()
 
 
 if __name__ == "__main__":

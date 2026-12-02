@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload, Star, Target, Trophy, PlayCircle, ShieldCheck, Camera, Video, Activity, Clock, Share2, Settings, Plus, Eye, BarChart2, Users, MessageSquare, Shield, CheckCircle, XCircle, Send, Flame, LogIn, UserPlus, ArrowRight, Lock, Sparkles } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
-import { getVideoDuration } from '../utils/videoUtils';
+import { getVideoDuration, resolveVideoUrl, buildVideoTitle } from '../utils/videoUtils';
 import { API_URL } from '../config';
 
 export default function ProfilePage() {
@@ -15,8 +15,11 @@ export default function ProfilePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [videoTitleInput, setVideoTitleInput] = useState('');
   const [videoList, setVideoList] = useState([]);
   const [playingVideo, setPlayingVideo] = useState(null);
+  const [videoPlaybackError, setVideoPlaybackError] = useState(false);
   
   // Team Hub State
   const [hasTeam, setHasTeam] = useState(false);
@@ -116,13 +119,27 @@ export default function ProfilePage() {
     const file = e.target.files[0];
     if (!file) return;
 
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    if (isGuest || !user?.id || user.id === 999 || !token) {
+      setUploadError("Video yuklash uchun avval shaxsiy profilingizga kiring.");
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    if (!file.type.startsWith('video/')) {
+      setUploadError("Faqat video fayllarni yuklash mumkin (.mp4, .mov, .webm).");
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    setUploadError('');
     setIsUploading(true);
     setUploadProgress(15);
     setUploadStatus("Video davomiyligi aniqlanmoqda...");
 
-    // Exact video duration extraction
     const realDuration = await getVideoDuration(file);
-    const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
+    const cleanTitle = buildVideoTitle(videoTitleInput, file.name);
+    const localBlobUrl = URL.createObjectURL(file);
 
     setUploadProgress(35);
     setUploadStatus("Serverga yuklanmoqda...");
@@ -134,11 +151,10 @@ export default function ProfilePage() {
     formData.append('duration', realDuration);
 
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
       setUploadProgress(70);
-      const res = await fetch(`${API_URL}/api/users/${user?.id || 1}/videos`, {
+      const res = await fetch(`${API_URL}/api/users/${user.id}/videos`, {
         method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        headers: { 'Authorization': `Bearer ${token}` },
         body: formData
       });
 
@@ -147,50 +163,39 @@ export default function ProfilePage() {
         const newVid = await res.json();
         setUploadProgress(100);
         setUploadStatus("Muvaffaqiyatli yuklandi!");
+        setVideoTitleInput('');
         setVideoList(prev => [
           {
             id: newVid.id || Date.now(),
             title: newVid.title || cleanTitle,
             duration: newVid.duration || realDuration,
             views: 1,
-            video_url: newVid.video_url,
+            video_url: newVid.video_url || newVid.file_path,
+            localUrl: localBlobUrl,
             img: null
           },
           ...prev
         ]);
       } else {
-        setUploadProgress(100);
-        setUploadStatus("Video saqlandi!");
-        setVideoList(prev => [
-          {
-            id: Date.now(),
-            title: cleanTitle,
-            duration: realDuration,
-            views: 1,
-            img: null
-          },
-          ...prev
-        ]);
+        URL.revokeObjectURL(localBlobUrl);
+        const errData = await res.json().catch(() => ({}));
+        setUploadStatus('');
+        setUploadError(
+          res.status === 401 || res.status === 403
+            ? (errData.detail || "Sessiya muddati tugagan. Qaytadan tizimga kiring.")
+            : (errData.detail || "Video yuklashda server xatosi yuz berdi.")
+        );
       }
     } catch (err) {
-      setUploadProgress(100);
-      setUploadStatus("Video saqlandi!");
-      setVideoList(prev => [
-        {
-          id: Date.now(),
-          title: cleanTitle,
-          duration: realDuration,
-          views: 1,
-          img: null
-        },
-        ...prev
-      ]);
+      URL.revokeObjectURL(localBlobUrl);
+      setUploadStatus('');
+      setUploadError("Server bilan aloqa o'rnatilmadi. Internetni tekshiring.");
     } finally {
       setTimeout(() => {
         setIsUploading(false);
         setUploadProgress(0);
         if (fileInputRef.current) fileInputRef.current.value = '';
-      }, 1500);
+      }, 1200);
     }
   };
 
@@ -453,23 +458,43 @@ export default function ProfilePage() {
                 <div className="md:col-span-1 bg-stone-900 border border-white/10 rounded-2xl p-6 flex flex-col justify-between">
                   <div>
                     <h3 className="text-xl font-bold text-white uppercase tracking-tight mb-2">Yangi Video Yuklash</h3>
-                    <p className="text-sm font-light text-stone-400 mb-6">O'yin lavhalari yoki mashg'ulotlaringizni yuklang. Skautlar mahoratingizni baholaydi.</p>
-                    
-                    <input 
-                      type="file" 
-                      ref={fileInputRef} 
-                      onChange={handleFileChange} 
-                      className="hidden" 
-                      accept="video/mp4,video/quicktime,video/webm" 
+                    <p className="text-sm font-light text-stone-400 mb-4">O'yin lavhalari yoki mashg'ulotlaringizni yuklang. Skautlar mahoratingizni baholaydi.</p>
+
+                    <div className="mb-4">
+                      <label className="text-[11px] font-semibold text-stone-300 block mb-1.5">
+                        Video nomi (ixtiyoriy)
+                      </label>
+                      <input
+                        type="text"
+                        value={videoTitleInput}
+                        onChange={(e) => setVideoTitleInput(e.target.value)}
+                        placeholder="Masalan: Jarima zarbasi (ixtiyoriy)"
+                        className="w-full bg-[#030303] border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-stone-500 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    {uploadError && (
+                      <div className="mb-4 p-3 rounded-xl bg-red-950/50 border border-red-500/40 text-red-300 text-xs flex items-start gap-2">
+                        <XCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                        <span>{uploadError}</span>
+                      </div>
+                    )}
+
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                      className="hidden"
+                      accept="video/mp4,video/quicktime,video/webm,video/*"
                     />
                     {!isUploading ? (
-                      <div onClick={() => fileInputRef.current.click()} className="border-2 border-dashed border-white/20 bg-[#030303]/50 hover:bg-stone-800 hover:border-amber-500 transition-all cursor-pointer rounded-xl p-8 flex flex-col items-center justify-center text-center h-48">
+                      <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-white/20 bg-[#030303]/50 hover:bg-stone-800 hover:border-amber-500 transition-all cursor-pointer rounded-xl p-8 flex flex-col items-center justify-center text-center h-44">
                         <Upload className="w-8 h-8 text-amber-500 mb-3" />
                         <span className="text-sm font-bold text-stone-200">Videoni tanlash</span>
-                        <span className="text-[10px] text-stone-500 uppercase tracking-widest mt-2">MP4, MOV, WEBM (Haqiqiy davomiylik aniqlanadi)</span>
+                        <span className="text-[10px] text-stone-500 uppercase tracking-widest mt-2">MP4, MOV, WEBM (Nomi ixtiyoriy)</span>
                       </div>
                     ) : (
-                      <div className="bg-[#030303]/80 border border-white/20 rounded-xl p-6 flex flex-col items-center justify-center text-center h-48 relative overflow-hidden">
+                      <div className="bg-[#030303]/80 border border-white/20 rounded-xl p-6 flex flex-col items-center justify-center text-center h-44 relative overflow-hidden">
                         <Activity className="w-8 h-8 text-amber-500 mb-3 animate-spin relative z-10" />
                         <span className="text-xs font-bold text-white mb-3 h-8 flex items-center justify-center relative z-10">{uploadStatus}</span>
                         <div className="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden relative z-10">
@@ -483,7 +508,8 @@ export default function ProfilePage() {
                   <div className="mt-6 pt-6 border-t border-white/10">
                     <button 
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full flex items-center justify-center gap-2 py-3 bg-white hover:bg-stone-200 text-black font-heading font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-glow"
+                      disabled={isUploading}
+                      className="w-full flex items-center justify-center gap-2 py-3 bg-white hover:bg-stone-200 disabled:opacity-50 text-black font-heading font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-glow"
                     >
                       <Plus className="w-4 h-4" /> Video Faylni Tanlash
                     </button>
@@ -509,7 +535,7 @@ export default function ProfilePage() {
                       {videoList.map((vid, i) => (
                         <div 
                           key={vid.id || i} 
-                          onClick={() => setPlayingVideo(vid)}
+                          onClick={() => { setPlayingVideo(vid); setVideoPlaybackError(false); }}
                           className="bg-stone-900/90 border border-white/10 hover:border-amber-500/40 rounded-2xl overflow-hidden group cursor-pointer relative transition-all"
                         >
                           <div className="h-44 relative overflow-hidden bg-black flex items-center justify-center">
@@ -1105,8 +1131,14 @@ export default function ProfilePage() {
         </div>
         {/* Video Player Modal */}
         {playingVideo && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
-            <div className="relative w-full max-w-3xl bg-[#080808] border border-white/20 rounded-2xl overflow-hidden shadow-2xl">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl"
+            onClick={() => setPlayingVideo(null)}
+          >
+            <div
+              className="relative w-full max-w-3xl bg-[#080808] border border-white/20 rounded-2xl overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="p-4 bg-white/[0.04] border-b border-white/10 flex items-center justify-between">
                 <div>
                   <h4 className="font-heading font-black text-white text-base uppercase tracking-tight">
@@ -1122,18 +1154,19 @@ export default function ProfilePage() {
                 </button>
               </div>
               <div className="aspect-video w-full bg-black flex items-center justify-center">
-                {playingVideo.video_url ? (
+                {!videoPlaybackError && (resolveVideoUrl(playingVideo.video_url, API_URL) || playingVideo.localUrl) ? (
                   <video
-                    src={playingVideo.video_url.startsWith('http') ? playingVideo.video_url : `${API_URL}${playingVideo.video_url.startsWith('/') ? '' : '/'}${playingVideo.video_url}`}
+                    src={resolveVideoUrl(playingVideo.video_url, API_URL) || playingVideo.localUrl}
                     controls
                     autoPlay
                     playsInline
+                    onError={() => setVideoPlaybackError(true)}
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <div className="text-center p-8 text-stone-400">
-                    <Video className="w-12 h-12 mx-auto mb-2 text-stone-600" />
-                    <p>Video fayli yuklanmoqda...</p>
+                  <div className="text-center p-8 text-stone-400 text-xs space-y-2">
+                    <Video className="w-12 h-12 mx-auto text-stone-600" />
+                    <p>Video faylini ochib bo'lmadi (server qayta yuklangan yoki format mos emas).</p>
                   </div>
                 )}
               </div>
