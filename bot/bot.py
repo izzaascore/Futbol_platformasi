@@ -21,7 +21,8 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     WebAppInfo,
-    MenuButtonWebApp
+    MenuButtonWebApp,
+    BotCommand,
 )
 import os
 import httpx
@@ -179,9 +180,34 @@ def get_guest_profile_menu():
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 
+async def configure_bot_commands_and_menu(target_bot: Bot | None = None) -> None:
+    """Telegram botning '/' menyu buyruqlarini va chapdagi Mini App tugmasini sozlaydi."""
+    b = target_bot or bot
+    commands = [
+        BotCommand(command="start", description="Bosh menyu va ilova"),
+        BotCommand(command="profil", description="Mening profilim"),
+        BotCommand(command="gol", description="Gol videosini yuborish"),
+        BotCommand(command="reyting", description="Top o'yinchilar reytingi"),
+        BotCommand(command="fikr", description="Fikr yoki muammo bildirish"),
+        BotCommand(command="app", description="Future Mini App'ni ochish"),
+    ]
+    try:
+        await b.set_my_commands(commands)
+    except Exception as e:
+        print(f"Bot buyruqlarini sozlashda ogohlantirish: {e}")
+
+    try:
+        await b.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL))
+        )
+        print("Telegram Chat Menu tugmasi va '/' buyruqlari sozlandi!")
+    except Exception as e:
+        print(f"Chat Menu sozlashda ogohlantirish: {e}")
+
+
 def get_registered_profile_menu():
     kb = [
-        [KeyboardButton(text="📱 Mini App'da profilni ko'rish")],
+        [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="📱 Mini App'da profilni ko'rish")],
         [KeyboardButton(text="⚽ Gol videosini yuborish"), KeyboardButton(text="🔐 Profilga kirish (Web)")],
         [KeyboardButton(text="💬 Fikr / Muammo bildirish"), KeyboardButton(text="🔙 Asosiy menyu")]
     ]
@@ -1506,13 +1532,7 @@ async def main():
             return
 
         await bot.delete_webhook(drop_pending_updates=False)
-        try:
-            await bot.set_chat_menu_button(
-                menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL))
-            )
-            print("Telegram Chat Menu tugmasi (Mini App) sozlandi!")
-        except Exception as e:
-            print(f"Chat Menu sozlashda ogohlantirish: {e}")
+        await configure_bot_commands_and_menu(bot)
         await dp.start_polling(bot)
     finally:
         await bot.session.close()

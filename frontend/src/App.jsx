@@ -67,8 +67,13 @@ function PublicLayout({ children }) {
     window.location.href = '/';
   };
 
+  const profileTarget = user
+    ? (user.role === 'admin' ? ADMIN_BASE : user.role === 'scout' ? '/scout/dashboard' : '/player/dashboard')
+    : '/profile';
+
   const navLinks = [
     { to: '/', label: 'Bosh sahifa' },
+    { to: profileTarget, label: 'Profilim', icon: <User className="w-3.5 h-3.5 text-amber-400" />, isProfile: true },
     { to: '/players', label: "O'yinchilar" },
     { to: '/stadiums', label: 'Maydonlar', icon: <MapPin className="w-3.5 h-3.5 text-white" /> },
     { to: '/rankings', label: 'Reyting' },
@@ -106,7 +111,9 @@ function PublicLayout({ children }) {
           {/* Desktop Nav Items */}
           <nav className="hidden xl:flex items-center gap-2 flex-wrap justify-center">
             {navLinks.map((item) => {
-              const isActive = location.pathname === item.to;
+              const isActive =
+                location.pathname === item.to ||
+                (item.isProfile && (location.pathname === '/profile' || location.pathname.startsWith('/player/') || location.pathname.startsWith('/scout/')));
               return (
                 <Link
                   key={item.to}

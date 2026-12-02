@@ -138,8 +138,7 @@ async def lifespan(app: FastAPI):
     ENABLE_LOCAL_POLLING = os.getenv("ENABLE_LOCAL_BOT_POLLING", "").strip().lower() in ("1", "true", "yes")
 
     if bot_token and ":" in bot_token and not bot_token.startswith("1234567890"):
-        from bot.bot import bot, dp, WEBAPP_URL
-        from aiogram.types import MenuButtonWebApp, WebAppInfo
+        from bot.bot import bot, dp, configure_bot_commands_and_menu
 
         if USE_WEBHOOK:
             # === WEBHOOK rejimi (Render production) ===
@@ -155,12 +154,7 @@ async def lifespan(app: FastAPI):
             except Exception as e:
                 logger.exception("⚠️ Webhook o'rnatishda xato: %s", e)
 
-            try:
-                await bot.set_chat_menu_button(
-                    menu_button=MenuButtonWebApp(text="Ilova", web_app=WebAppInfo(url=WEBAPP_URL))
-                )
-            except Exception as e:
-                logger.warning("Chat Menu sozlashda ogohlantirish: %s", e)
+            await configure_bot_commands_and_menu(bot)
 
         elif ENABLE_LOCAL_POLLING:
             # === POLLING rejimi (faqat ENABLE_LOCAL_BOT_POLLING=true bo'lganda!) ===
@@ -168,6 +162,7 @@ async def lifespan(app: FastAPI):
                 try:
                     print("🚀 Lokal: Telegram Bot polling ishga tushirildi (Render webhook vaqtincha o'chiriladi)...")
                     await bot.delete_webhook(drop_pending_updates=False)
+                    await configure_bot_commands_and_menu(bot)
                     await dp.start_polling(bot, handle_signals=False)
                 except asyncio.CancelledError:
                     print("🛑 Telegram bot polling to'xtatildi.")
