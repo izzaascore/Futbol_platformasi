@@ -81,14 +81,14 @@ def vote_video_battle_entry(entry_id: int, current_user: User = Depends(get_curr
         VideoVote.user_id == current_user.id, VideoVote.entry_id == entry_id
     ).first()
     if already:
-        raise HTTPException(status_code=409, detail="Siz bu videoga allaqachon ovoz bergansiz")
+        raise HTTPException(status_code=409, detail="Siz bu videoga allaqaçon ovoz bergansiz")
     db.add(VideoVote(user_id=current_user.id, entry_id=entry_id))
     entry.votes += 1
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Siz bu videoga allaqachon ovoz bergansiz")
+        raise HTTPException(status_code=409, detail="Siz bu videoga allaqaçon ovoz bergansiz")
     return {"message": "Voted successfully", "votes": entry.votes}
 
 # Referees
@@ -151,12 +151,12 @@ def ai_compare_players(req: AICompareRequest, db: Session = Depends(get_db)):
     p1 = db.query(Player).filter(Player.id == req.player1_id).first()
     p2 = db.query(Player).filter(Player.id == req.player2_id).first()
     if not p1 or not p2:
-        raise HTTPException(status_code=404, detail="O'yinchilar topilmadi")
+        raise HTTPException(status_code=404, detail="Õyinçilar topilmadi")
     
     # Mock AI logic for comparison matrix and summary
     summary = (
-        f"{p1.full_name} tezlik va chidamlilik bo'yicha kuchli, ammo pas aniqligida ozgina ustida ishlashi kerak. "
-        f"{p2.full_name} texnik o'yinchi, maydonni yaxshi ko'radi, biroq jismoniy kurashlarda oqsaydi."
+        f"{p1.full_name} tezlik va çidamlilik bõyiça kuçli, ammo pas aniqligida ozgina ustida işlaşi kerak. "
+        f"{p2.full_name} texnik õyinçi, maydonni yaxşi kõradi, biroq jismoniy kuraşlarda oqsaydi."
     )
     matrix = {
         "sprint_speed": {p1.full_name: p1.sprint_speed or 0, p2.full_name: p2.sprint_speed or 0},
@@ -178,10 +178,10 @@ from app.schemas import StadiumCreate, StadiumOut
 
 DEFAULT_STADIUMS = [
     {
-        "name": "Istiqlol Arena (Farg'ona Markaziy)",
-        "region": "Farg'ona",
-        "district": "Farg'ona sh.",
-        "address": "Al-Farg'oniy ko'chasi 45",
+        "name": "Istiqlol Arena (Farğona Markaziy)",
+        "region": "Farğona",
+        "district": "Farğona sh.",
+        "address": "Al-Farğoniy kõçasi 45",
         "latitude": 40.3864,
         "longitude": 71.7843,
         "price_per_hour": 200000,
@@ -191,13 +191,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998901234567",
         "image_url": "/images/stadiums/stadiums_1522778119026-d647f0.jpg",
         "rating": 4.9,
-        "features": "Dush, Kiyinish xonasi, Pro-yoritgichlar, Avtoturargoh"
+        "features": "Duş, Kiyiniş xonasi, Pro-yoritgiçlar, Avtoturargoh"
     },
     {
-        "name": "Neftchi Mashg'ulot Maydoni",
-        "region": "Farg'ona",
-        "district": "Farg'ona sh.",
-        "address": "Mustaqillik shoh ko'chasi",
+        "name": "Neftçi Maşğulot Maydoni",
+        "region": "Farğona",
+        "district": "Farğona sh.",
+        "address": "Mustaqillik şoh kõçasi",
         "latitude": 40.3721,
         "longitude": 71.7955,
         "price_per_hour": 150000,
@@ -207,13 +207,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998912345678",
         "image_url": "/images/stadiums/stadiums_1574629810360-7efbbe.jpg",
         "rating": 4.8,
-        "features": "Kiyinish xonasi, Tribuna, Kafe"
+        "features": "Kiyiniş xonasi, Tribuna, Kafe"
     },
     {
-        "name": "Qo'qon 1912 Arena",
-        "region": "Farg'ona",
-        "district": "Qo'qon sh.",
-        "address": "Turkiston ko'chasi 12",
+        "name": "Qõqon 1912 Arena",
+        "region": "Farğona",
+        "district": "Qõqon sh.",
+        "address": "Turkiston kõçasi 12",
         "latitude": 40.5283,
         "longitude": 70.9426,
         "price_per_hour": 180000,
@@ -223,13 +223,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998933456789",
         "image_url": "/images/stadiums/stadiums_1508098682722-e99c43.jpg",
         "rating": 4.9,
-        "features": "Avtoturargoh, Dush, LED hisoblagich"
+        "features": "Avtoturargoh, Duş, LED hisoblagiç"
     },
     {
-        "name": "Marg'ilon Yopiq Sport Majmuasi",
-        "region": "Farg'ona",
-        "district": "Marg'ilon sh.",
-        "address": "Buyuk Ipak Yo'li",
+        "name": "Marğilon Yopiq Sport Majmuasi",
+        "region": "Farğona",
+        "district": "Marğilon sh.",
+        "address": "Buyuk Ipak Yõli",
         "latitude": 40.4722,
         "longitude": 71.7144,
         "price_per_hour": 140000,
@@ -239,13 +239,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998974567890",
         "image_url": "/images/stadiums/stadiums_1459865264687-595d65.jpg",
         "rating": 4.7,
-        "features": "Yopiq arena (qishda issiq), Dush"
+        "features": "Yopiq arena (qişda issiq), Duş"
     },
     {
         "name": "Bunyodkor Milliy Arena",
-        "region": "Toshkent",
-        "district": "Chilonzor",
-        "address": "Bunyodkor shoh ko'chasi 47",
+        "region": "Toşkent",
+        "district": "Çilonzor",
+        "address": "Bunyodkor şoh kõçasi 47",
         "latitude": 41.2789,
         "longitude": 69.2148,
         "price_per_hour": 350000,
@@ -255,13 +255,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998712000011",
         "image_url": "/images/stadiums/stadiums_1518091043644-c1d445.jpg",
         "rating": 5.0,
-        "features": "FIFA Elite, VIP tribuna, Fitnes markaz, Dush"
+        "features": "FIFA Elite, VIP tribuna, Fitnes markaz, Duş"
     },
     {
         "name": "Jar Sport Majmuasi",
-        "region": "Toshkent",
-        "district": "Shayxontohur",
-        "address": "Navoiy ko'chasi 30",
+        "region": "Toşkent",
+        "district": "Şayxontohur",
+        "address": "Navoiy kõçasi 30",
         "latitude": 41.3267,
         "longitude": 69.2289,
         "price_per_hour": 250000,
@@ -271,13 +271,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998712411223",
         "image_url": "/images/stadiums/stadiums_1529900748604-07564a.jpg",
         "rating": 4.8,
-        "features": "Dush, Kiyinish xonasi, Kafe, Yoritgichlar"
+        "features": "Duş, Kiyiniş xonasi, Kafe, Yoritgiçlar"
     },
     {
         "name": "Bobur Arena",
         "region": "Andijon",
         "district": "Andijon sh.",
-        "address": "Bobur shoh ko'chasi",
+        "address": "Bobur şoh kõçasi",
         "latitude": 40.7821,
         "longitude": 72.3442,
         "price_per_hour": 160000,
@@ -287,13 +287,13 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998742233445",
         "image_url": "/images/stadiums/stadiums_1577223625816-7546f1.jpg",
         "rating": 4.8,
-        "features": "Pro-yoritish, Dush, Kiyinish xonasi"
+        "features": "Pro-yoritiş, Duş, Kiyiniş xonasi"
     },
     {
         "name": "Navbahor Markaziy Stadioni",
         "region": "Namangan",
         "district": "Namangan sh.",
-        "address": "Amir Temur ko'chasi",
+        "address": "Amir Temur kõçasi",
         "latitude": 41.0058,
         "longitude": 71.6436,
         "price_per_hour": 180000,
@@ -309,7 +309,7 @@ DEFAULT_STADIUMS = [
         "name": "Dinamo Samarqand Stadioni",
         "region": "Samarqand",
         "district": "Samarqand sh.",
-        "address": "Mirzo Ulug'bek ko'chasi 7",
+        "address": "Mirzo Uluğbek kõçasi 7",
         "latitude": 39.6542,
         "longitude": 66.9597,
         "price_per_hour": 190000,
@@ -319,7 +319,7 @@ DEFAULT_STADIUMS = [
         "phone_number": "+998662310099",
         "image_url": "/images/stadiums/stadiums_1522778119026-d647f0.jpg",
         "rating": 4.8,
-        "features": "Tarixiy maydon, Dush, Kiyinish xonasi"
+        "features": "Tarixiy maydon, Duş, Kiyiniş xonasi"
     }
 ]
 
@@ -355,7 +355,7 @@ def create_stadium(
     db: Session = Depends(get_db)
 ):
     if current_user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Faqat administrator stadion qo'sha oladi")
+        raise HTTPException(status_code=403, detail="Faqat administrator stadion qõşa oladi")
     stadium = Stadium(**data.model_dump())
     db.add(stadium)
     db.commit()
@@ -408,7 +408,7 @@ async def upload_feedback_image(file: UploadFile = File(...)):
     file_path = f"uploads/feedback/{safe_name}"
     contents = await file.read()
     if len(contents) > 8 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Rasm hajmi 8MB dan oshmasligi kerak")
+        raise HTTPException(status_code=400, detail="Rasm hajmi 8MB dan oşmasligi kerak")
     with open(file_path, "wb") as f:
         f.write(contents)
     
@@ -484,12 +484,12 @@ def admin_send_telegram_message(data: AdminTelegramReply, db: Session = Depends(
     from app.api.auth import notify_telegram_user
     msg_text = (data.message or "").strip()
     if not msg_text:
-        raise HTTPException(status_code=400, detail="Xabar matni bo'sh bo'lishi mumkin emas")
+        raise HTTPException(status_code=400, detail="Xabar matni bõş bõlişi mumkin emas")
     
     formatted = (
         f"📩 <b>Future Platformasi Ma'muriyatidan Javob:</b>\n\n"
         f"{msg_text}\n\n"
-        f"<i>Future jamoasi sizning e'tiboringiz va fikr-mulohazangiz uchun minnatdorchilik bildiradi!</i>"
+        f"<i>Future jamoasi sizning e'tiboringiz va fikr-mulohazangiz uçun minnatdorçilik bildiradi!</i>"
     )
     notify_telegram_user(str(data.telegram_id), formatted)
 
@@ -499,5 +499,5 @@ def admin_send_telegram_message(data: AdminTelegramReply, db: Session = Depends(
             fb.is_done = True
             db.commit()
 
-    return {"ok": True, "message": "Xabar foydalanuvchining Telegramiga yuborildi"}
+    return {"ok": True, "message": "Xabar foydalanuvçining Telegramiga yuborildi"}
 

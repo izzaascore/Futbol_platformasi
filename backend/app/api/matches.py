@@ -62,7 +62,7 @@ def get_matches(status: str | None = None, db: Session = Depends(get_db)):
 def get_match(match_id: int, db: Session = Depends(get_db)):
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match:
-        raise HTTPException(status_code=404, detail="O'yin topilmadi")
+        raise HTTPException(status_code=404, detail="Õyin topilmadi")
     return match
 
 @router.websocket("/ws/matches/{match_id}")
@@ -80,7 +80,7 @@ async def websocket_endpoint(websocket: WebSocket, match_id: int):
 async def add_match_event(match_id: int, event_data: MatchEventCreate, db: Session = Depends(get_db)):
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match:
-        raise HTTPException(status_code=404, detail="O'yin topilmadi")
+        raise HTTPException(status_code=404, detail="Õyin topilmadi")
     
     event = MatchEvent(match_id=match_id, **event_data.model_dump())
     db.add(event)
@@ -196,7 +196,7 @@ from app.schemas import (
 def get_prematch_ai_analysis(match_id: int, db: Session = Depends(get_db)):
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match:
-        raise HTTPException(status_code=404, detail="O'yin topilmadi")
+        raise HTTPException(status_code=404, detail="Õyin topilmadi")
 
     # Jamoalar nomidan deterministik va realistik kuch parametrlarini hisoblash
     import hashlib
@@ -218,18 +218,18 @@ def get_prematch_ai_analysis(match_id: int, db: Session = Depends(get_db)):
     # AI Taktik xulosasi
     if win_h > win_a + 10:
         tactical = (
-            f"⚡️ AI Murabbiy Tahlili: {match.home_team} mezbonlik ustunligi va kuchli hujum kuchi ({home_attack}/100) hisobiga "
-            f"yaqqol favorit. {match.away_team} himoyaga tayanib, faqat tezkor qarshi hujumlarda imkoniyat izlashi kerak."
+            f"⚡️ AI Murabbiy Tahlili: {match.home_team} mezbonlik ustunligi va kuçli hujum kuçi ({home_attack}/100) hisobiga "
+            f"yaqqol favorit. {match.away_team} himoyaga tayanib, faqat tezkor qarşi hujumlarda imkoniyat izlaşi kerak."
         )
     elif win_a > win_h + 10:
         tactical = (
-            f"⚡️ AI Murabbiy Tahlili: {match.away_team} tarkibiy kuch va maydonni nazorat qilish ({away_attack}/100) bo'yicha "
-            f"oldinda. Biroq {match.home_team} o'z muxlislari ko'z o'ngida agressiv pressing bilan syurpriz qilishi mumkin."
+            f"⚡️ AI Murabbiy Tahlili: {match.away_team} tarkibiy kuç va maydonni nazorat qiliş ({away_attack}/100) bo'yicha "
+            f"oldinda. Biroq {match.home_team} õz muxlislari kõz õngida agressiv pressing bilan syurpriz qilişi mumkin."
         )
     else:
         tactical = (
-            f"⚡️ AI Murabbiy Tahlili: O'ta murosasiz to'qnashuv! Har ikki jamoaning g'alaba qozonish ehtimoli deyarli teng. "
-            f"O'yin taqdirini individual mahorat va standart vaziyatlar hal qilishi kutilmoqda."
+            f"⚡️ AI Murabbiy Tahlili: Õta murosasiz tõqnaşuv! Har ikki jamoaning ğalaba qozoniş ehtimoli deyarli teng. "
+            f"Õyin taqdirini individual mahorat va standart vaziyatlar hal qilişi kutilmoqda."
         )
 
     # Muxlislar bashoratlari statistikasi
@@ -271,7 +271,7 @@ def predict_match_score(
 ):
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match:
-        raise HTTPException(status_code=404, detail="O'yin topilmadi")
+        raise HTTPException(status_code=404, detail="Õyin topilmadi")
 
     # Foydalanuvchi allaqachon bashorat qilganmi tekshiramiz
     existing = db.query(MatchPrediction).filter(
@@ -363,7 +363,7 @@ def join_match_callout(
         raise HTTPException(status_code=404, detail="E'lon topilmadi")
 
     if callout.status != "open":
-        raise HTTPException(status_code=400, detail="Bu o'yin uchun qabul to'xtatilgan yoki to'lgan!")
+        raise HTTPException(status_code=400, detail="Bu õyin uçun qabul tõxtatilgan yoki tõlgan!")
 
     # Oldin qo'shilganmi tekshiramiz
     existing = db.query(CalloutResponse).filter(
@@ -405,6 +405,6 @@ def delete_match_callout(
     check_ownership(callout.creator_id, current_user, "e'lon")
     db.delete(callout)
     db.commit()
-    return {"message": "E'lon muvaffaqiyatli o'chirildi"}
+    return {"message": "E'lon muvaffaqiyatli õçirildi"}
 
 

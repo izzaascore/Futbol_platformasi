@@ -45,12 +45,12 @@ export default function FeedbackInbox({ onLogout }) {
         setItems(Array.isArray(data) ? data : []);
       } else if (fbRes.status === 401 || fbRes.status === 403) {
         setIsUnauthorized(true);
-        setError("Kirish muddati tugagan yoki ruxsat yo'q (401). Iltimos, qaytadan tizimga kiring.");
+        setError("Kiriş muddati tugagan yoki ruxsat yõq (401). Iltimos, qaytadan tizimga kiring.");
       } else {
-        setError(`Fikrlarni yuklab bo'lmadi (Server xatosi: ${fbRes.status}).`);
+        setError(`Fikrlarni yuklab bõlmadi (Server xatosi: ${fbRes.status}).`);
       }
     } catch (e) {
-      setError("Server bilan aloqa o'rnatilmadi. Internetni tekshiring.");
+      setError("Server bilan aloqa õrnatilmadi. Internetni tekşiring.");
     }
 
     // 2. Fetch Shop Notify (mustaqil, xato bersa ham sahifa qulamaydi)
@@ -105,7 +105,7 @@ export default function FeedbackInbox({ onLogout }) {
       });
 
       if (res.ok) {
-        setReplyStatus("✓ Xabar foydalanuvchining Telegram botiga yetkazildi!");
+        setReplyStatus("✓ Xabar foydalanuvçining Telegram botiga yetkazildi!");
         // Mark feedback as done locally
         setItems((prev) => prev.map((f) => f.id === replyTarget.id ? { ...f, is_done: true } : f));
         setTimeout(() => {
@@ -118,7 +118,7 @@ export default function FeedbackInbox({ onLogout }) {
         setReplyStatus(err.detail || "Xatolik: Xabar yuborilmadi.");
       }
     } catch (e) {
-      setReplyStatus("Server bilan ulanish xatosi.");
+      setReplyStatus("Server bilan ulaniş xatosi.");
     } finally {
       setSendingReply(false);
     }
@@ -132,15 +132,15 @@ export default function FeedbackInbox({ onLogout }) {
             <MessageSquare className="w-5 h-5 text-amber-400" /> Fikrlar va Xabarnomalar
           </h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Sayt va Telegram botdan kelgan murojaatlarni o'qing, bajarilganini belgilang yoki to'g'ridan-to'g'ri Telegramga javob yozing.
+            Sayt va Telegram botdan kelgan murojaatlarni õqing, bajarilganini belgilang yoki tõğridan-tõğri Telegramga javob yozing.
           </p>
         </div>
         <div className="flex items-center gap-3">
           <label className="text-xs text-stone-300 flex items-center gap-2 cursor-pointer bg-white/5 px-3 py-2 rounded-xl border border-white/10">
             <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="accent-amber-500" />
-            Faqat ko'rilmaganlar
+            Faqat kõrilmaganlar
           </label>
-          <button type="button" onClick={load} className="p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-stone-300 hover:text-white transition" aria-label="Yangilash">
+          <button type="button" onClick={load} className="p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-stone-300 hover:text-white transition" aria-label="Yangilaş">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
         </div>
@@ -151,11 +151,11 @@ export default function FeedbackInbox({ onLogout }) {
           <span>{error}</span>
           <div className="flex items-center gap-2">
             <button type="button" onClick={load} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold">
-              Qayta yuklash
+              Qayta yuklaş
             </button>
             {isUnauthorized && onLogout && (
               <button type="button" onClick={onLogout} className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
-                Qayta kirish
+                Qayta kiriş
               </button>
             )}
           </div>
@@ -165,7 +165,7 @@ export default function FeedbackInbox({ onLogout }) {
       <div className="space-y-3">
         {!loading && items.length === 0 && !error && (
           <div className="text-sm text-stone-500 py-8 text-center bg-white/[0.02] rounded-xl border border-white/5">
-            Hozircha foydalanuvchilardan fikr yoki murojaatlar kelib tushmagan.
+            Hozirça foydalanuvçilardan fikr yoki murojaatlar kelib tuşmagan.
           </div>
         )}
         {items.map((f) => (
@@ -175,7 +175,7 @@ export default function FeedbackInbox({ onLogout }) {
               <button 
                 type="button" 
                 onClick={() => toggle(f.id)} 
-                title={f.is_done ? 'Qayta ochish' : "Bajarildi deb belgilash"} 
+                title={f.is_done ? 'Qayta oçiş' : "Bajarildi deb belgilaş"} 
                 className="text-stone-400 hover:text-white flex-shrink-0"
               >
                 {f.is_done ? <CheckCircle2 className="w-5 h-5 text-emerald-400" /> : <Circle className="w-5 h-5 text-stone-600" />}
@@ -202,7 +202,7 @@ export default function FeedbackInbox({ onLogout }) {
                   }}
                   className="px-2.5 py-1 bg-sky-950/70 hover:bg-sky-900 border border-sky-800 text-sky-400 text-[10px] font-bold uppercase tracking-wider rounded flex items-center gap-1.5 transition-colors"
                 >
-                  <CornerDownRight className="w-3.5 h-3.5" /> Telegram orqali javob yozish
+                  <CornerDownRight className="w-3.5 h-3.5" /> Telegram orqali javob yoziş
                 </button>
               )}
             </div>
@@ -213,10 +213,10 @@ export default function FeedbackInbox({ onLogout }) {
       {/* Do'kon xabarnomasi bo'limi */}
       <div className="mt-8 pt-6 border-t border-white/10">
         <h3 className="text-sm font-black uppercase tracking-wider flex items-center gap-2 mb-3 text-stone-300">
-          <Bell className="w-4 h-4 text-amber-500" /> Do'kon Mahsulotlari Kutayotgan Xaridorlar ({notify.count})
+          <Bell className="w-4 h-4 text-amber-500" /> Dõkon Mahsulotlari Kutayotgan Xaridorlar ({notify.count})
         </h3>
         {notify.items.length === 0 ? (
-          <div className="text-xs text-stone-500">Hozircha yangi tovar xabarnomasi so'rovlari yo'q.</div>
+          <div className="text-xs text-stone-500">Hozirça yangi tovar xabarnomasi sõrovlari yõq.</div>
         ) : (
           <div className="flex flex-wrap gap-2">
             {notify.items.map((n) => (
@@ -240,7 +240,7 @@ export default function FeedbackInbox({ onLogout }) {
             </button>
 
             <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-widest mb-3">
-              <Send className="w-4 h-4" /> Telegram Bot orqali javob berish
+              <Send className="w-4 h-4" /> Telegram Bot orqali javob beriş
             </div>
 
             <div className="bg-[#030303] border border-white/10 rounded-xl p-3 mb-4 text-xs">
@@ -252,13 +252,13 @@ export default function FeedbackInbox({ onLogout }) {
             <form onSubmit={handleSendTelegramReply} className="space-y-4">
               <div>
                 <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block mb-1">
-                  Sizning javobingiz (Foydalanuvchiga Telegramda yetkaziladi):
+                  Sizning javobingiz (Foydalanuvçiga Telegramda yetkaziladi):
                 </label>
                 <textarea 
                   rows={4}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="Hurmatli foydalanuvchi, siz bildirgan muammo/taklif bo'yicha..."
+                  placeholder="Hurmatli foydalanuvçi, siz bildirgan muammo/taklif bõyiça..."
                   className="w-full bg-[#030303] border border-white/20 focus:border-sky-500 rounded-xl p-3 text-xs text-white placeholder-stone-600 focus:outline-none"
                   required
                 />
@@ -276,7 +276,7 @@ export default function FeedbackInbox({ onLogout }) {
                   onClick={() => setReplyTarget(null)}
                   className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold uppercase rounded-lg"
                 >
-                  Bekor qilish
+                  Bekor qiliş
                 </button>
                 <button 
                   type="submit"
@@ -284,7 +284,7 @@ export default function FeedbackInbox({ onLogout }) {
                   className="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-black uppercase tracking-wider rounded-lg flex items-center gap-2 disabled:opacity-50"
                 >
                   <Send className={`w-3.5 h-3.5 ${sendingReply ? 'animate-pulse' : ''}`} />
-                  {sendingReply ? "Yuborilmoqda..." : "Yuborish"}
+                  {sendingReply ? "Yuborilmoqda..." : "Yuboriş"}
                 </button>
               </div>
             </form>

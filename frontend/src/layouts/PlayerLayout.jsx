@@ -40,14 +40,14 @@ const PlayerLayout = () => {
     navigate('/login');
   };
 
-  const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.full_name || 'Futbolchi';
+  const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.full_name || 'Futbolçi';
 
   const navItems = [
-    { to: '/', label: 'Bosh sahifa', icon: <Home className="w-3.5 h-3.5" /> },
+    { to: '/', label: 'Boş sahifa', icon: <Home className="w-3.5 h-3.5" /> },
     { to: '/player/dashboard', label: 'Kabinet', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
     { to: '/profile', label: 'Profilim', icon: <User className="w-3.5 h-3.5 text-amber-400" /> },
     { to: '/player/reels', label: 'Videolar', icon: <Video className="w-3.5 h-3.5" /> },
-    { to: '/player/drills', label: "Mashg'ulotlar", icon: <Flame className="w-3.5 h-3.5" /> },
+    { to: '/player/drills', label: "Maşğulotlar", icon: <Flame className="w-3.5 h-3.5" /> },
     { to: '/live', label: 'Jonli Efir', icon: <Activity className="w-3.5 h-3.5 text-red-500" />, isLive: true },
   ];
 
@@ -65,7 +65,7 @@ const PlayerLayout = () => {
                 FUTURO
               </span>
               <span className="text-[9px] font-bold tracking-widest text-amber-400 uppercase mt-1 leading-tight whitespace-nowrap">
-                O'yinchi Kabineti
+                Õyinçi Kabineti
               </span>
             </div>
           </Link>
@@ -102,13 +102,13 @@ const PlayerLayout = () => {
                 <span className="text-xs font-bold text-white block leading-tight truncate max-w-[140px]">
                   {displayName}
                 </span>
-                <span className="text-[9px] text-amber-400 font-bold uppercase tracking-widest">O'yinchi</span>
+                <span className="text-[9px] text-amber-400 font-bold uppercase tracking-widest">Õyinçi</span>
               </div>
             </Link>
 
             <button
               onClick={handleLogout}
-              title="Chiqish"
+              title="Çiqiş"
               className="hidden sm:inline-flex p-2 rounded-lg bg-white/5 hover:bg-red-500/20 text-stone-400 hover:text-red-400 border border-white/10 transition-colors"
             >
               <LogOut className="w-4 h-4" />
@@ -131,7 +131,7 @@ const PlayerLayout = () => {
               <UserAvatar name={displayName} src={user?.profile_image} size="xs" rounded="xl" />
               <div>
                 <div className="text-xs font-bold text-white">{displayName}</div>
-                <div className="text-[10px] text-amber-400 uppercase font-bold">O'yinchi</div>
+                <div className="text-[10px] text-amber-400 uppercase font-bold">Õyinçi</div>
               </div>
             </div>
             {navItems.map((item) => (
@@ -153,7 +153,7 @@ const PlayerLayout = () => {
               onClick={handleLogout}
               className="mt-1 w-full py-2.5 rounded-lg bg-red-500/10 text-xs font-bold uppercase tracking-wider text-red-400 border border-red-500/20 flex items-center justify-center gap-2"
             >
-              <LogOut className="w-4 h-4" /> Chiqish
+              <LogOut className="w-4 h-4" /> Çiqiş
             </button>
           </div>
         )}
@@ -173,7 +173,7 @@ const PlayerLayout = () => {
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#030303]/95 backdrop-blur-lg border-t border-white/10 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-around shadow-2xl">
         <Link to="/" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/' ? 'text-white' : 'text-stone-400'}`}>
           <Home className="w-5 h-5" />
-          <span>Bosh</span>
+          <span>Boş</span>
         </Link>
         <Link to="/player/dashboard" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/player/dashboard' ? 'text-amber-400' : 'text-stone-400'}`}>
           <LayoutDashboard className="w-5 h-5" />
@@ -189,7 +189,7 @@ const PlayerLayout = () => {
         </Link>
         <Link to="/player/drills" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/player/drills' ? 'text-white' : 'text-stone-400'}`}>
           <Flame className="w-5 h-5" />
-          <span>Mashg'ulot</span>
+          <span>Maşğulot</span>
         </Link>
       </nav>
     </div>

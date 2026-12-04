@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload, Star, Target, Trophy, PlayCircle, ShieldCheck, Camera, Video, Activity, Clock, Share2, Settings, Plus, Eye, BarChart2, Users, MessageSquare, Shield, CheckCircle, XCircle, Send, Flame, LogIn, UserPlus, ArrowRight, Lock, Sparkles } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
-import { getVideoDuration, resolveVideoUrl, buildVideoTitle } from '../utils/videoUtils';
+import VideoWorkspacePlayer from '../components/VideoWorkspacePlayer';
+import { getVideoDuration, resolveMediaUrl, buildVideoTitle } from '../utils/videoUtils';
 import { API_URL } from '../config';
 
 export default function ProfilePage() {
@@ -18,19 +19,21 @@ export default function ProfilePage() {
   const [uploadError, setUploadError] = useState('');
   const [videoTitleInput, setVideoTitleInput] = useState('');
   const [videoList, setVideoList] = useState([]);
-  const [playingVideo, setPlayingVideo] = useState(null);
-  const [videoPlaybackError, setVideoPlaybackError] = useState(false);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarMsg, setAvatarMsg] = useState('');
+  const avatarInputRef = React.useRef(null);
   
   // Team Hub State
   const [hasTeam, setHasTeam] = useState(false);
-  const [teamForm, setTeamForm] = useState({ name: '', region: 'Toshkent' });
+  const [teamForm, setTeamForm] = useState({ name: '', region: 'Toşkent' });
   const [chatMsg, setChatMsg] = useState('');
   const [teamChat, setTeamChat] = useState([
     { id: 1, sender: 'Umidjon Erkinov (Siz)', text: 'Yigitlar, ertangi o\'yinga soat 17:00 da yig\'ilamiz.', time: '14:20' },
-    { id: 2, sender: 'Sardor', text: 'Tushunarli kapitan, qora formani kiyamizmi?', time: '14:25' }
+    { id: 2, sender: 'Sardor', text: 'Tuşunarli kapitan, qora formani kiyamizmi?', time: '14:25' }
   ]);
   const [joinRequests, setJoinRequests] = useState([
-    { id: 1, name: 'Aziz', position: 'Hujumchi', age: 19 }
+    { id: 1, name: 'Aziz', position: 'Hujumçi', age: 19 }
   ]);
 
   const fileInputRef = React.useRef(null);
@@ -51,10 +54,10 @@ export default function ProfilePage() {
       if (token && savedUser) {
         try {
           const u = JSON.parse(savedUser);
-          u.first_name = u.first_name || (u.full_name ? u.full_name.split(' ')[0] : (u.username || 'Futbolchi'));
+          u.first_name = u.first_name || (u.full_name ? u.full_name.split(' ')[0] : (u.username || 'Futbolçi'));
           u.last_name = u.last_name || (u.full_name ? u.full_name.split(' ').slice(1).join(' ') : '');
           u.age = u.age || 18;
-          u.address = u.address || 'Toshkent, O\'zbekiston';
+          u.address = u.address || 'Toşkent, O\'zbekiston';
           u.discipline_score = u.discipline_score ?? 100;
           u.streak = u.streak ?? 0;
           u.hardcore_mode = u.hardcore_mode ?? false;
@@ -98,6 +101,7 @@ export default function ProfilePage() {
             title: v.title || v.description || "Yuklangan mahorat videosi",
             duration: v.duration || "00:15",
             views: 1,
+            status: v.status || 'pending',
             video_url: v.video_url || v.file_path,
             img: null
           })));
@@ -128,13 +132,55 @@ export default function ProfilePage() {
     }
   };
 
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    if (isGuest || !user?.id || user.id === 999 || !token) {
+      setAvatarMsg("Rasm yuklaş uçun avval profilingizga kiring.");
+      setTimeout(() => setAvatarMsg(''), 4000);
+      return;
+    }
+    setAvatarUploading(true);
+    setAvatarMsg('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const upRes = await fetch(`${API_URL}/api/auth/upload-avatar`, { method: 'POST', body: fd });
+      if (!upRes.ok) throw new Error("Rasm yuklaşda xatolik yuz berdi");
+      const upData = await upRes.json();
+      const newUrl = upData.url || upData.avatar_url;
+      if (!newUrl) throw new Error("Rasm manzili olinmadi");
+
+      const patchRes = await fetch(`${API_URL}/users/${user.id}/profile-image`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ profile_image: newUrl }),
+      });
+      if (!patchRes.ok) throw new Error("Profil rasmini saqlab bõlmadi");
+
+      const updatedUser = { ...user, profile_image: newUrl, photo_url: newUrl };
+      setUser(updatedUser);
+      localStorage.setItem('talaqCurrentUser', JSON.stringify(updatedUser));
+      window.dispatchEvent(new Event('futuro-auth-changed'));
+      setAvatarMsg("Profil rasmi yangilandi!");
+      setTimeout(() => setAvatarMsg(''), 4000);
+    } catch (err) {
+      setAvatarMsg(err.message || "Profil rasmini yangilaşda xatolik.");
+      setTimeout(() => setAvatarMsg(''), 4000);
+    } finally {
+      setAvatarUploading(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
+
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
     if (isGuest || !user?.id || user.id === 999 || !token) {
-      setUploadError("Video yuklash uchun avval shaxsiy profilingizga kiring.");
+      setUploadError("Video yuklaş uçun avval şaxsiy profilingizga kiring.");
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -183,12 +229,14 @@ export default function ProfilePage() {
             title: newVid.title || cleanTitle,
             duration: newVid.duration || realDuration,
             views: 1,
+            status: newVid.status || 'pending',
             video_url: newVid.video_url || newVid.file_path,
             localUrl: localBlobUrl,
             img: null
           },
           ...prev
         ]);
+        setActiveVideoIdx(0);
       } else {
         URL.revokeObjectURL(localBlobUrl);
         const errData = await res.json().catch(() => ({}));
@@ -196,13 +244,13 @@ export default function ProfilePage() {
         setUploadError(
           res.status === 401 || res.status === 403
             ? (errData.detail || "Sessiya muddati tugagan. Qaytadan tizimga kiring.")
-            : (errData.detail || "Video yuklashda server xatosi yuz berdi.")
+            : (errData.detail || "Video yuklaşda server xatosi yuz berdi.")
         );
       }
     } catch (err) {
       URL.revokeObjectURL(localBlobUrl);
       setUploadStatus('');
-      setUploadError("Server bilan aloqa o'rnatilmadi. Internetni tekshiring.");
+      setUploadError("Server bilan aloqa õrnatilmadi. Internetni tekşiring.");
     } finally {
       setTimeout(() => {
         setIsUploading(false);
@@ -228,7 +276,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest mb-3">
-                <ShieldCheck className="w-3.5 h-3.5" /> Future Shaxsiy Profil
+                <ShieldCheck className="w-3.5 h-3.5" /> Future Şaxsiy Profil
               </div>
 
               <h1 className="text-2xl sm:text-3xl font-heading font-black uppercase text-white tracking-wide mb-3">
@@ -236,7 +284,7 @@ export default function ProfilePage() {
               </h1>
 
               <p className="text-stone-400 text-xs sm:text-sm leading-relaxed max-w-md mb-8">
-                Shaxsiy statistika, video gollarni yuklash, jamoa tuzish hamda skautlar e'tiboriga tushish uchun profilingizga kiring yoki yangi profil yarating.
+                Şaxsiy statistika, video gollarni yuklaş, jamoa tuziş hamda skautlar e'tiboriga tuşiş uçun profilingizga kiring yoki yangi profil yarating.
               </p>
 
               {/* Action Buttons */}
@@ -246,7 +294,7 @@ export default function ProfilePage() {
                   className="w-full py-3.5 px-6 rounded-xl bg-white hover:bg-stone-200 text-black font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 shadow-glow flex items-center justify-center gap-2"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>🔐 Profilga Kirish</span>
+                  <span>🔐 Profilga Kiriş</span>
                 </Link>
 
                 <Link
@@ -254,7 +302,7 @@ export default function ProfilePage() {
                   className="w-full py-3.5 px-6 rounded-xl bg-white/5 hover:bg-white/10 border border-white/20 text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2"
                 >
                   <UserPlus className="w-4 h-4" />
-                  <span>📝 Yangi Profil Yaratish</span>
+                  <span>📝 Yangi Profil Yaratiş</span>
                 </Link>
               </div>
 
@@ -280,7 +328,7 @@ export default function ProfilePage() {
                   <Trophy className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <h4 className="text-[11px] font-bold text-white">Milliy Reyting</h4>
-                    <p className="text-[10px] text-stone-400 leading-tight">Yulduzlar ro'yxatida ko'tariling</p>
+                    <p className="text-[10px] text-stone-400 leading-tight">Yulduzlar rõyxatida kõtariling</p>
                   </div>
                 </div>
 
@@ -302,7 +350,7 @@ export default function ProfilePage() {
                     first_name: 'Umidjon',
                     last_name: 'Erkinov',
                     age: 19,
-                    address: "Toshkent, O'zbekiston",
+                    address: "Toşkent, Õzbekiston",
                     email: 'umidjon@example.com',
                     profile_image: '/images/player.jpg',
                     discipline_score: 95,
@@ -313,7 +361,7 @@ export default function ProfilePage() {
                 className="text-stone-400 hover:text-amber-400 text-xs font-semibold tracking-wider transition-colors inline-flex items-center gap-1.5"
               >
                 <Eye className="w-4 h-4" />
-                <span>Namunaviy (Demo) profilni ko'rish</span>
+                <span>Namunaviy (Demo) profilni kõriş</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -335,7 +383,7 @@ export default function ProfilePage() {
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping flex-shrink-0"></span>
               <span className="text-xs font-semibold text-amber-200">
-                Siz namunaviy (Demo) profilni ko'rmoqdasiz. O'z natijalaringizni yuritish uchun profilingizga kiring.
+                Siz namunaviy (Demo) profilni kõrmoqdasiz. Õz natijalaringizni yuritiş uçun profilingizga kiring.
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -344,14 +392,14 @@ export default function ProfilePage() {
                 className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold uppercase tracking-wider transition shadow-sm flex items-center gap-1.5"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>🔐 Profilga Kirish</span>
+                <span>🔐 Profilga Kiriş</span>
               </Link>
               <Link
                 to="/register"
                 className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition border border-white/10 flex items-center gap-1.5"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>Ro'yxatdan O'tish</span>
+                <span>Rõyxatdan Õtiş</span>
               </Link>
             </div>
           </div>
@@ -372,17 +420,36 @@ export default function ProfilePage() {
             <div className="flex flex-col md:flex-row items-end gap-8 w-full">
               
               <div className="relative group">
-                <div className="w-40 h-40 rounded-sm border-4 border-stone-950 shadow-2xl overflow-hidden bg-stone-900 relative">
+                <input
+                  type="file"
+                  ref={avatarInputRef}
+                  accept="image/*"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+                <div
+                  onClick={() => !isGuest && !avatarUploading && avatarInputRef.current?.click()}
+                  title={isGuest ? "Rasm yuklaş uçun tizimga kiring" : "Profil rasmini yangilaş"}
+                  className="w-40 h-40 rounded-sm border-4 border-stone-950 shadow-2xl overflow-hidden bg-stone-900 relative cursor-pointer"
+                >
                   <img
-                    src={user.profile_image || '/images/player.jpg'}
+                    src={resolveMediaUrl(user.profile_image || user.photo_url, API_URL) || '/images/player.jpg'}
                     alt="Profile"
                     onError={(e) => { e.currentTarget.src = '/images/player.jpg'; }}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
-                    <Camera className="w-8 h-8 text-white" />
+                  <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
+                    <Camera className="w-7 h-7 text-white" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white">
+                      {avatarUploading ? 'Yuklanmoqda...' : "Rasm qõyiş"}
+                    </span>
                   </div>
                 </div>
+                {avatarMsg && (
+                  <div className="mt-2 text-[11px] font-bold text-amber-400 text-center max-w-[160px]">
+                    {avatarMsg}
+                  </div>
+                )}
                 <div className="absolute -bottom-3 -right-3 w-12 h-12 bg-amber-600 rounded-sm flex items-center justify-center text-white font-bold text-xl shadow-[0_0_15px_rgba(217,119,6,0.5)]">
                   {mockStats.rating}
                 </div>
@@ -412,7 +479,7 @@ export default function ProfilePage() {
                   )}
                 </div>
                 <h1 className="text-4xl md:text-5xl font-bold text-white tracking-tighter uppercase">{user.first_name} {user.last_name}</h1>
-                <p className="text-stone-400 font-medium mt-1">FW • {user.age || 18} yosh • {user.address || 'Toshkent, O\'zbekiston'}</p>
+                <p className="text-stone-400 font-medium mt-1">FW • {user.age || 18} yoş • {user.address || 'Toşkent, O\'zbekiston'}</p>
               </div>
 
               <div className="flex gap-4 pb-2 w-full md:w-auto mt-6 md:mt-0">
@@ -470,8 +537,8 @@ export default function ProfilePage() {
                 {/* Upload Experience */}
                 <div className="md:col-span-1 bg-stone-900 border border-white/10 rounded-2xl p-6 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-xl font-bold text-white uppercase tracking-tight mb-2">Yangi Video Yuklash</h3>
-                    <p className="text-sm font-light text-stone-400 mb-4">O'yin lavhalari yoki mashg'ulotlaringizni yuklang. Skautlar mahoratingizni baholaydi.</p>
+                    <h3 className="text-xl font-bold text-white uppercase tracking-tight mb-2">Yangi Video Yuklaş</h3>
+                    <p className="text-sm font-light text-stone-400 mb-4">Õyin lavhalari yoki maşğulotlaringizni yuklang. Skautlar mahoratingizni baholaydi.</p>
 
                     <div className="mb-4">
                       <label className="text-[11px] font-semibold text-stone-300 block mb-1.5">
@@ -503,7 +570,7 @@ export default function ProfilePage() {
                     {!isUploading ? (
                       <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-white/20 bg-[#030303]/50 hover:bg-stone-800 hover:border-amber-500 transition-all cursor-pointer rounded-xl p-8 flex flex-col items-center justify-center text-center h-44">
                         <Upload className="w-8 h-8 text-amber-500 mb-3" />
-                        <span className="text-sm font-bold text-stone-200">Videoni tanlash</span>
+                        <span className="text-sm font-bold text-stone-200">Videoni tanlaş</span>
                         <span className="text-[10px] text-stone-500 uppercase tracking-widest mt-2">MP4, MOV, WEBM (Nomi ixtiyoriy)</span>
                       </div>
                     ) : (
@@ -524,58 +591,21 @@ export default function ProfilePage() {
                       disabled={isUploading}
                       className="w-full flex items-center justify-center gap-2 py-3 bg-white hover:bg-stone-200 disabled:opacity-50 text-black font-heading font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-glow"
                     >
-                      <Plus className="w-4 h-4" /> Video Faylni Tanlash
+                      <Plus className="w-4 h-4" /> Video Faylni Tanlaş
                     </button>
                   </div>
                 </div>
 
                 {/* Video list or Empty state */}
                 <div className="md:col-span-2">
-                  {videoList.length === 0 ? (
-                    <div className="h-full min-h-[280px] bg-white/[0.02] border border-white/10 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 text-center">
-                      <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-stone-400">
-                        <Video className="w-7 h-7 text-amber-500" />
-                      </div>
-                      <h4 className="font-heading font-black text-lg text-white mb-2 uppercase tracking-wide">
-                        Hozircha yuklangan videolar yo'q
-                      </h4>
-                      <p className="text-stone-400 text-xs max-w-sm leading-relaxed mb-4">
-                        Tizimga hech qanday video qo'shilmagan. Chap tarafdagi tugma orqali birinchi videongizni yuklang!
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {videoList.map((vid, i) => (
-                        <div 
-                          key={vid.id || i} 
-                          onClick={() => { setPlayingVideo(vid); setVideoPlaybackError(false); }}
-                          className="bg-stone-900/90 border border-white/10 hover:border-amber-500/40 rounded-2xl overflow-hidden group cursor-pointer relative transition-all"
-                        >
-                          <div className="h-44 relative overflow-hidden bg-black flex items-center justify-center">
-                            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-stone-900 to-black">
-                              <Video className="w-10 h-10 text-stone-600 group-hover:text-amber-500 transition-colors" />
-                            </div>
-                            <div className="absolute inset-0 bg-[#030303]/40 group-hover:bg-[#030303]/10 transition-colors"></div>
-                            <div className="absolute inset-0 flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all">
-                              <div className="w-12 h-12 rounded-full bg-amber-600/90 flex items-center justify-center pl-1 shadow-lg shadow-amber-600/30">
-                                <PlayCircle className="w-7 h-7 text-white" />
-                              </div>
-                            </div>
-                            <div className="absolute bottom-3 right-3 bg-black/80 border border-white/20 backdrop-blur-sm px-2.5 py-1 text-[11px] font-mono font-bold text-amber-400 rounded-lg">
-                              ⏱ {vid.duration}
-                            </div>
-                          </div>
-                          <div className="p-4">
-                            <h4 className="font-bold text-white text-sm tracking-tight mb-1 truncate group-hover:text-amber-400 transition-colors">{vid.title}</h4>
-                            <div className="flex items-center justify-between text-[11px] font-bold text-stone-500 uppercase tracking-wider">
-                              <span>{vid.views} ko'rish</span>
-                              <span className="text-emerald-400 text-[10px]">Saqlangan</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <VideoWorkspacePlayer
+                    items={videoList}
+                    activeIndex={activeVideoIdx}
+                    onSelectIndex={setActiveVideoIdx}
+                    playlistTitle="Mening videolarim"
+                    emptyTitle="Hozirça yuklangan videolar yõq"
+                    emptySubtitle="Tizimga heç qanday video qõşilmagan. Çap tarafdagi tugma orqali birinçi videongizni yuklang!"
+                  />
                 </div>
 
               </div>
@@ -619,17 +649,17 @@ export default function ProfilePage() {
                         </div>
                         <div>
                           <span className="text-stone-500 block text-[10px] uppercase tracking-widest mb-1">Xotira</span>
-                          <span className="text-stone-300">42GB bo'sh</span>
+                          <span className="text-stone-300">42GB bõş</span>
                         </div>
                         <div>
-                          <span className="text-stone-500 block text-[10px] uppercase tracking-widest mb-1">So'nggi Sinx</span>
+                          <span className="text-stone-500 block text-[10px] uppercase tracking-widest mb-1">Sõnggi Sinx</span>
                           <span className="text-stone-300">2 soat oldin</span>
                         </div>
                       </div>
                       
                       <div className="mt-6 flex gap-3">
                         <button className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors">
-                          Videolarni Sinxronlash
+                          Videolarni Sinxronlaş
                         </button>
                         <button className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors">
                           Sozlamalar
@@ -643,8 +673,8 @@ export default function ProfilePage() {
                     <div className="w-16 h-16 rounded-full bg-stone-800 flex items-center justify-center mb-4 group-hover:bg-amber-600 transition-colors">
                       <Plus className="w-8 h-8 text-white" />
                     </div>
-                    <h4 className="font-bold text-white uppercase mb-2">Qurilma qo'shish</h4>
-                    <p className="text-xs font-light text-stone-500">Yangi Future Cam yoki boshqa mos keluvchi datchiklarni ulang.</p>
+                    <h4 className="font-bold text-white uppercase mb-2">Qurilma qõşiş</h4>
+                    <p className="text-xs font-light text-stone-500">Yangi Future Cam yoki boşqa mos keluvçi datçiklarni ulang.</p>
                   </div>
                 </div>
               </div>
@@ -665,9 +695,10 @@ export default function ProfilePage() {
                   {/* Left: Player Cutout & Number */}
                   <div className="lg:col-span-5 flex flex-col sm:flex-row items-center gap-6">
                     <div className="relative w-48 h-64 sm:w-56 sm:h-72 rounded-2xl overflow-hidden bg-gradient-to-b from-cyan-950/40 via-stone-900 to-black border border-cyan-500/30 flex items-end justify-center shadow-2xl">
-                      <img 
-                        src={user.profile_image || "/images/players/players_1506794778202-cad84c.jpg"} 
-                        alt="Player Portrait" 
+                      <img
+                        src={resolveMediaUrl(user.profile_image || user.photo_url, API_URL) || "/images/players/players_1506794778202-cad84c.jpg"}
+                        alt="Player Portrait"
+                        onError={(e) => { e.currentTarget.src = '/images/players/players_1506794778202-cad84c.jpg'; }}
                         className="w-full h-full object-cover object-top filter contrast-105"
                       />
                       <div className="absolute top-3 left-3 px-2 py-0.5 bg-cyan-500/20 border border-cyan-400 text-cyan-300 text-[10px] font-black uppercase rounded">
@@ -689,13 +720,13 @@ export default function ProfilePage() {
                         {user.first_name} {user.last_name || ''}
                       </h2>
                       <div className="text-sm font-extrabold text-cyan-400 uppercase tracking-widest mt-1">
-                        ATTACCANTE / HUJUMCHI
+                        ATTACCANTE / HUJUMÇI
                       </div>
 
                       <div className="text-xs text-stone-400 space-y-1 mt-3">
-                        <p>Millati: <span className="text-white font-semibold">O'zbekiston</span></p>
-                        <p>Tug'ilgan yili: <span className="text-white font-semibold">{user.age ? `${2026 - user.age} (${user.age} yosh)` : '2007 (19 yosh)'}</span></p>
-                        <p>Bo'yi / Vazni: <span className="text-white font-semibold">182 cm / 74 kg</span></p>
+                        <p>Millati: <span className="text-white font-semibold">Õzbekiston</span></p>
+                        <p>Tuğilgan yili: <span className="text-white font-semibold">{user.age ? `${2026 - user.age} (${user.age} yoş)` : '2007 (19 yoş)'}</span></p>
+                        <p>Bõyi / Vazni: <span className="text-white font-semibold">182 cm / 74 kg</span></p>
                       </div>
 
                       <div className="mt-4 pt-3 border-t border-cyan-500/20 text-cyan-400 font-serif italic text-lg opacity-80">
@@ -711,7 +742,7 @@ export default function ProfilePage() {
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
                         <span className="text-2xl font-black text-white font-mono">33</span>
-                        <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">O'yinlar</span>
+                        <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Õyinlar</span>
                       </div>
 
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
@@ -741,7 +772,7 @@ export default function ProfilePage() {
                           <span className="w-3 h-4 bg-red-500 rounded-sm inline-block ml-1"></span>
                           <span className="text-xs font-bold text-white">0</span>
                         </div>
-                        <span className="text-[9px] uppercase tracking-wider text-stone-400 font-bold mt-1">Kartochka</span>
+                        <span className="text-[9px] uppercase tracking-wider text-stone-400 font-bold mt-1">Kartoçka</span>
                       </div>
                     </div>
 
@@ -750,10 +781,10 @@ export default function ProfilePage() {
                       <div className="flex-1 space-y-2">
                         <div className="text-xs uppercase font-black tracking-widest text-cyan-400 flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                          Taktik Radar Ko'rsatkichlari
+                          Taktik Radar Kõrsatkiçlari
                         </div>
                         <p className="text-xs text-stone-400 leading-relaxed">
-                          Hujumchining individual mahorati: yuqori tezlik, so'nggi zarba berish aniqligi va yakkakurashlardagi g'alaba koeffitsienti.
+                          Hujumçining individual mahorati: yuqori tezlik, sõnggi zarba beriş aniqligi va yakkakuraşlardagi ğalaba koeffitsienti.
                         </p>
                         <div className="flex gap-4 pt-2 text-xs">
                           <div><span className="text-stone-500 font-bold">OVR:</span> <span className="text-cyan-400 font-black">88</span></div>
@@ -795,7 +826,7 @@ export default function ProfilePage() {
                           <text x="184" y="78" fill="#a5f3fc" fontSize="9" fontWeight="bold">ZARBA</text>
                           <text x="152" y="180" fill="#a5f3fc" fontSize="9" fontWeight="bold">PAS</text>
                           <text x="48" y="180" fill="#a5f3fc" fontSize="9" fontWeight="bold" textAnchor="end">DRIBLING</text>
-                          <text x="16" y="78" fill="#a5f3fc" fontSize="9" fontWeight="bold" textAnchor="end">KURASH</text>
+                          <text x="16" y="78" fill="#a5f3fc" fontSize="9" fontWeight="bold" textAnchor="end">KURAŞ</text>
                         </svg>
                       </div>
 
@@ -871,7 +902,7 @@ export default function ProfilePage() {
                         <div className="absolute top-[62%] right-[12%] w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_15px_#22d3ee] border-2 border-white animate-pulse" title="Gol 4" />
                         <div className="absolute top-[48%] right-[8%] w-5 h-5 rounded-full bg-yellow-400 shadow-[0_0_20px_#facc15] border-2 border-white animate-ping" title="Super Gol" />
                         {/* Shots saved / blocked */}
-                        <div className="absolute top-[28%] right-[28%] w-3 h-3 rounded-full bg-rose-500/80 border border-white" title="Darvoza to'sini" />
+                        <div className="absolute top-[28%] right-[28%] w-3 h-3 rounded-full bg-rose-500/80 border border-white" title="Darvoza tõsini" />
                         <div className="absolute top-[68%] right-[25%] w-3 h-3 rounded-full bg-rose-500/80 border border-white" title="Bloklangan" />
                       </div>
                     )}
@@ -900,7 +931,7 @@ export default function ProfilePage() {
                       <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Gollar (16)</span>
                       <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Noaniq zarbalar (8)</span>
                     </div>
-                    <span className="text-cyan-400 font-mono font-bold">Hujum Yo'nalishi &rarr;</span>
+                    <span className="text-cyan-400 font-mono font-bold">Hujum Yõnalişi &rarr;</span>
                   </div>
 
                 </div>
@@ -911,24 +942,24 @@ export default function ProfilePage() {
                   {/* Goal Breakdown (O'ng oyoq, Chap oyoq, Bosh) */}
                   <div className="bg-[#080d14] border border-cyan-500/20 rounded-3xl p-6 shadow-xl">
                     <h4 className="text-sm font-black text-white uppercase tracking-wider mb-4 flex items-center justify-between">
-                      <span>Gollar Tuzilishi</span>
+                      <span>Gollar Tuzilişi</span>
                       <span className="text-cyan-400 font-mono text-xs">Jami: 16 Gol</span>
                     </h4>
 
                     <div className="grid grid-cols-3 gap-3 text-center">
                       <div className="bg-[#0c131f] border border-white/10 p-3 rounded-2xl">
                         <div className="text-2xl font-black text-white font-mono">8</div>
-                        <div className="text-[10px] uppercase font-bold text-cyan-400 mt-1">O'ng Oyoq</div>
+                        <div className="text-[10px] uppercase font-bold text-cyan-400 mt-1">Õng Oyoq</div>
                         <div className="text-[9px] text-stone-500">50%</div>
                       </div>
                       <div className="bg-[#0c131f] border border-white/10 p-3 rounded-2xl">
                         <div className="text-2xl font-black text-white font-mono">4</div>
-                        <div className="text-[10px] uppercase font-bold text-cyan-400 mt-1">Chap Oyoq</div>
+                        <div className="text-[10px] uppercase font-bold text-cyan-400 mt-1">Çap Oyoq</div>
                         <div className="text-[9px] text-stone-500">25%</div>
                       </div>
                       <div className="bg-[#0c131f] border border-white/10 p-3 rounded-2xl">
                         <div className="text-2xl font-black text-white font-mono">4</div>
-                        <div className="text-[10px] uppercase font-bold text-cyan-400 mt-1">Bosh bilan</div>
+                        <div className="text-[10px] uppercase font-bold text-cyan-400 mt-1">Boş bilan</div>
                         <div className="text-[9px] text-stone-500">25%</div>
                       </div>
                     </div>
@@ -937,7 +968,7 @@ export default function ProfilePage() {
                   {/* Uzatma Yo'nalishlari & Movement */}
                   <div className="bg-[#080d14] border border-cyan-500/20 rounded-3xl p-6 shadow-xl flex-1 flex flex-col justify-between">
                     <h4 className="text-sm font-black text-white uppercase tracking-wider mb-4 flex items-center justify-between">
-                      <span>To'p Uzatish Yo'nalishlari</span>
+                      <span>Tõp Uzatiş Yõnalişlari</span>
                       <span className="text-cyan-400 font-mono text-xs">Taktik Kompas</span>
                     </h4>
 
@@ -953,11 +984,11 @@ export default function ProfilePage() {
                         <div>Orqaga</div>
                       </div>
                       <div className="absolute left-0 text-left font-mono font-bold text-xs text-stone-300">
-                        <div>Chapga</div>
+                        <div>Çapga</div>
                         <div className="text-cyan-400 font-black">24.3%</div>
                       </div>
                       <div className="absolute right-0 text-right font-mono font-bold text-xs text-stone-300">
-                        <div>O'ngga</div>
+                        <div>Õngga</div>
                         <div className="text-cyan-400 font-black">26.6%</div>
                       </div>
                       <div className="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300 font-bold text-xs">
@@ -968,8 +999,8 @@ export default function ProfilePage() {
                     {/* Running & Stamina Stats */}
                     <div className="pt-4 border-t border-white/5 grid grid-cols-2 gap-4 text-xs">
                       <div>
-                        <span className="text-stone-400 block">O'rtacha Masofa:</span>
-                        <span className="text-white font-black text-sm font-mono">11.2 km / o'yin</span>
+                        <span className="text-stone-400 block">Õrtaça Masofa:</span>
+                        <span className="text-white font-black text-sm font-mono">11.2 km / õyin</span>
                       </div>
                       <div>
                         <span className="text-stone-400 block">Maksimal Tezlik:</span>
@@ -996,8 +1027,8 @@ export default function ProfilePage() {
                     <div className="w-20 h-20 bg-[#030303] border border-white/10 rounded-full flex items-center justify-center mb-4">
                       <Shield className="w-10 h-10 text-amber-500" />
                     </div>
-                    <h2 className="text-3xl font-bold text-white tracking-tight uppercase mb-2">O'z Jamoangizni Yrating</h2>
-                    <p className="text-sm font-light text-stone-400">Jamoa kapitaniga aylanib, iqtidorli o'yinchilarni yig'ing va turnirlarda birgalikda ishtirok eting.</p>
+                    <h2 className="text-3xl font-bold text-white tracking-tight uppercase mb-2">Õz Jamoangizni Yrating</h2>
+                    <p className="text-sm font-light text-stone-400">Jamoa kapitaniga aylanib, iqtidorli õyinçilarni yiğing va turnirlarda birgalikda iştirok eting.</p>
                   </div>
                   
                   <div className="space-y-5">
@@ -1008,15 +1039,15 @@ export default function ProfilePage() {
                     <div>
                       <label className="block text-[10px] font-bold text-stone-500 uppercase tracking-widest mb-2">Jamoa Hududi</label>
                       <select value={teamForm.region} onChange={(e) => setTeamForm({...teamForm, region: e.target.value})} className="w-full px-4 py-3 rounded-sm bg-[#030303] border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500 transition-colors appearance-none">
-                        <option>Toshkent</option>
-                        <option>Farg'ona</option>
-                        <option>Qashqadaryo</option>
+                        <option>Toşkent</option>
+                        <option>Farğona</option>
+                        <option>Qaşqadaryo</option>
                         <option>Samarqand</option>
                       </select>
                     </div>
                     
                     <button onClick={() => { if(teamForm.name) setHasTeam(true); }} className="w-full py-4 mt-4 rounded-sm bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs uppercase tracking-widest shadow-[0_0_15px_rgba(217,119,6,0.3)] transition-all">
-                      Jamoani Yaratish (Kapitan bo'lish)
+                      Jamoani Yaratiş (Kapitan bõliş)
                     </button>
                   </div>
                 </div>
@@ -1041,7 +1072,7 @@ export default function ProfilePage() {
                         </div>
                       </div>
                       <button className="px-4 py-2 border border-white/20 hover:border-amber-500 text-stone-400 hover:text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors flex items-center gap-2">
-                         <Plus className="w-3 h-3" /> Taklif qilish
+                         <Plus className="w-3 h-3" /> Taklif qiliş
                       </button>
                     </div>
 
@@ -1055,7 +1086,7 @@ export default function ProfilePage() {
                               <div className="w-8 h-8 rounded-full bg-stone-800 flex items-center justify-center text-xs text-stone-400 font-bold">{member[0]}</div>
                               <span className="text-sm text-stone-200 font-medium">{member}</span>
                             </div>
-                            <span className="text-[10px] text-stone-600 uppercase tracking-widest">O'yinchi</span>
+                            <span className="text-[10px] text-stone-600 uppercase tracking-widest">Õyinçi</span>
                           </div>
                         ))}
                       </div>
@@ -1067,18 +1098,18 @@ export default function ProfilePage() {
                     {/* Arizalar */}
                     <div className="bg-stone-900 border border-white/10 p-6 rounded-sm">
                       <h3 className="text-sm font-bold text-white uppercase tracking-widest mb-4 flex items-center justify-between">
-                        Qo'shilish Arizalari
+                        Qõşiliş Arizalari
                         {joinRequests.length > 0 && <span className="bg-amber-600 text-white px-2 py-0.5 rounded-full text-[10px]">{joinRequests.length}</span>}
                       </h3>
                       {joinRequests.length === 0 ? (
-                        <p className="text-xs text-stone-500">Hozircha arizalar yo'q</p>
+                        <p className="text-xs text-stone-500">Hozirça arizalar yõq</p>
                       ) : (
                         joinRequests.map(req => (
                           <div key={req.id} className="bg-[#030303] border border-white/10 p-3 rounded-sm">
                             <div className="flex justify-between items-start mb-2">
                               <div>
                                 <h4 className="text-sm font-bold text-white">{req.name}</h4>
-                                <p className="text-[10px] text-stone-500">{req.position} • {req.age} yosh</p>
+                                <p className="text-[10px] text-stone-500">{req.position} • {req.age} yoş</p>
                               </div>
                             </div>
                             <div className="flex gap-2">
@@ -1094,7 +1125,7 @@ export default function ProfilePage() {
                     <div className="bg-stone-900 border border-white/10 rounded-sm flex flex-col h-[400px]">
                       <div className="p-4 border-b border-white/10 bg-[#030303] flex items-center gap-2">
                         <MessageSquare className="w-4 h-4 text-amber-500" />
-                        <h3 className="text-sm font-bold text-white uppercase tracking-widest">Guruh Chati</h3>
+                        <h3 className="text-sm font-bold text-white uppercase tracking-widest">Guruh Çati</h3>
                       </div>
                       
                       <div className="flex-1 p-4 overflow-y-auto space-y-4">
@@ -1120,7 +1151,7 @@ export default function ProfilePage() {
                               setChatMsg('');
                             }
                           }}
-                          placeholder="Xabar yozish..." 
+                          placeholder="Xabar yoziş..." 
                           className="flex-1 bg-stone-900 border border-white/10 rounded-sm px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" 
                         />
                         <button 
@@ -1142,51 +1173,6 @@ export default function ProfilePage() {
           )}
 
         </div>
-        {/* Video Player Modal */}
-        {playingVideo && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl"
-            onClick={() => setPlayingVideo(null)}
-          >
-            <div
-              className="relative w-full max-w-3xl bg-[#080808] border border-white/20 rounded-2xl overflow-hidden shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="p-4 bg-white/[0.04] border-b border-white/10 flex items-center justify-between">
-                <div>
-                  <h4 className="font-heading font-black text-white text-base uppercase tracking-tight">
-                    {playingVideo.title}
-                  </h4>
-                  <span className="text-[11px] text-amber-500 font-mono">Davomiyligi: {playingVideo.duration}</span>
-                </div>
-                <button
-                  onClick={() => setPlayingVideo(null)}
-                  className="p-2 rounded-xl bg-white/10 text-stone-400 hover:text-white transition"
-                >
-                  <XCircle className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="aspect-video w-full bg-black flex items-center justify-center">
-                {!videoPlaybackError && (resolveVideoUrl(playingVideo.video_url, API_URL) || playingVideo.localUrl) ? (
-                  <video
-                    src={resolveVideoUrl(playingVideo.video_url, API_URL) || playingVideo.localUrl}
-                    controls
-                    autoPlay
-                    playsInline
-                    onError={() => setVideoPlaybackError(true)}
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="text-center p-8 text-stone-400 text-xs space-y-2">
-                    <Video className="w-12 h-12 mx-auto text-stone-600" />
-                    <p>Video faylini ochib bo'lmadi (server qayta yuklangan yoki format mos emas).</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
       </div>
     </PageTransition>
   );

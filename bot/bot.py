@@ -149,33 +149,37 @@ class SubmitGoalState(StatesGroup):
     waiting_for_caption = State()
 
 
+class ChangePhotoState(StatesGroup):
+    waiting_for_photo = State()
+
+
 # --- TUGMALAR (Keyboards) ---
 # Muhim: ReplyKeyboardMarkup ichida web_app=WebAppInfo ishlatilmaydi, chunki Telegram Desktop/Web da
 # bosilganda jim qolishi mumkin. Buning o'rniga oddiy matnli KeyboardButton + InlineKeyboardMarkup (web_app + url) yuboriladi.
 
-def get_webapp_inline_kb(path: str = "", label: str = "⚡ Future Mini App (Ilovani ochish)"):
+def get_webapp_inline_kb(path: str = "", label: str = "⚡ Future Mini App (Ilovani oçiş)"):
     base = WEBAPP_URL.rstrip("/")
     target = f"{base}{path}" if path else base
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=label, web_app=WebAppInfo(url=target))],
-        [InlineKeyboardButton(text="🌐 Brauzerda ochish", url=target)]
+        [InlineKeyboardButton(text="🌐 Brauzerda oçiş", url=target)]
     ])
 
 
 def get_main_menu():
     kb = [
         [KeyboardButton(text="📱 Mini App")],
-        [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="⚽ Gol videosini yuborish")],
-        [KeyboardButton(text="🏆 Reyting"), KeyboardButton(text="💬 Fikr / Muammo bildirish")]
+        [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="⚽ Gol videosini yuboriş")],
+        [KeyboardButton(text="🏆 Reyting"), KeyboardButton(text="💬 Fikr / Muammo bildiriş")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 
 def get_guest_profile_menu():
     kb = [
-        [KeyboardButton(text="🔐 Profilga kirish"), KeyboardButton(text="📝 Profil yaratish")],
-        [KeyboardButton(text="🤖 Botda ro'yxatdan o'tish"), KeyboardButton(text="📱 Mini App")],
-        [KeyboardButton(text="💬 Fikr / Muammo bildirish"), KeyboardButton(text="🔙 Asosiy menyu")]
+        [KeyboardButton(text="🔐 Profilga kiriş"), KeyboardButton(text="📝 Profil yaratiş")],
+        [KeyboardButton(text="🤖 Botda rõyxatdan õtiş"), KeyboardButton(text="📱 Mini App")],
+        [KeyboardButton(text="💬 Fikr / Muammo bildiriş"), KeyboardButton(text="🔙 Asosiy menyu")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
@@ -184,17 +188,17 @@ async def configure_bot_commands_and_menu(target_bot: Bot | None = None) -> None
     """Telegram botning '/' menyu buyruqlarini va chapdagi Mini App tugmasini sozlaydi."""
     b = target_bot or bot
     commands = [
-        BotCommand(command="start", description="Bosh menyu va ilova"),
+        BotCommand(command="start", description="Boş menyu va ilova"),
         BotCommand(command="profil", description="Mening profilim"),
-        BotCommand(command="gol", description="Gol videosini yuborish"),
-        BotCommand(command="reyting", description="Top o'yinchilar reytingi"),
-        BotCommand(command="fikr", description="Fikr yoki muammo bildirish"),
-        BotCommand(command="app", description="Future Mini App'ni ochish"),
+        BotCommand(command="gol", description="Gol videosini yuboriş"),
+        BotCommand(command="reyting", description="Top õyinçilar reytingi"),
+        BotCommand(command="fikr", description="Fikr yoki muammo bildiriş"),
+        BotCommand(command="app", description="Future Mini App'ni oçiş"),
     ]
     try:
         await b.set_my_commands(commands)
     except Exception as e:
-        print(f"Bot buyruqlarini sozlashda ogohlantirish: {e}")
+        print(f"Bot buyruqlarini sozlaşda ogohlantiriş: {e}")
 
     try:
         await b.set_chat_menu_button(
@@ -202,38 +206,54 @@ async def configure_bot_commands_and_menu(target_bot: Bot | None = None) -> None
         )
         print("Telegram Chat Menu tugmasi va '/' buyruqlari sozlandi!")
     except Exception as e:
-        print(f"Chat Menu sozlashda ogohlantirish: {e}")
+        print(f"Chat Menu sozlaşda ogohlantiriş: {e}")
 
 
 def get_registered_profile_menu():
     kb = [
-        [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="📱 Mini App'da profilni ko'rish")],
-        [KeyboardButton(text="⚽ Gol videosini yuborish"), KeyboardButton(text="🔐 Profilga kirish (Web)")],
-        [KeyboardButton(text="💬 Fikr / Muammo bildirish"), KeyboardButton(text="🔙 Asosiy menyu")]
+        [KeyboardButton(text="👤 Profilim"), KeyboardButton(text="📱 Mini App'da profilni kõriş")],
+        [KeyboardButton(text="⚽ Gol videosini yuboriş"), KeyboardButton(text="📷 Profil rasmini yangilaş")],
+        [KeyboardButton(text="🔐 Profilga kiriş (Web)"), KeyboardButton(text="💬 Fikr / Muammo bildiriş")],
+        [KeyboardButton(text="🔙 Asosiy menyu")]
+    ]
+    return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
+
+
+def get_city_kb():
+    kb = [
+        [KeyboardButton(text="Toşkent şahri"), KeyboardButton(text="Toşkent viloyati")],
+        [KeyboardButton(text="Andijon"), KeyboardButton(text="Farğona"), KeyboardButton(text="Namangan")],
+        [KeyboardButton(text="Samarqand"), KeyboardButton(text="Buxoro"), KeyboardButton(text="Jizzax")],
+        [KeyboardButton(text="Sirdaryo"), KeyboardButton(text="Qaşqadaryo"), KeyboardButton(text="Surxondaryo")],
+        [KeyboardButton(text="Navoiy"), KeyboardButton(text="Xorazm"), KeyboardButton(text="Qoraqalpoğiston")],
+        [KeyboardButton(text="❌ Bekor qiliş")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 
 def get_position_kb():
     kb = [
-        [KeyboardButton(text="Hujumchi"), KeyboardButton(text="Yarim himoyachi")],
-        [KeyboardButton(text="Himoyachi"), KeyboardButton(text="Darvozabon")],
-        [KeyboardButton(text="❌ Bekor qilish")]
+        [KeyboardButton(text="Darvozabon (GK)"), KeyboardButton(text="Markaziy himoyaçi (CB)")],
+        [KeyboardButton(text="Õng qanot himoyaçisi (RB)"), KeyboardButton(text="Çap qanot himoyaçisi (LB)")],
+        [KeyboardButton(text="Tayanç yarim himoyaçi (CDM)"), KeyboardButton(text="Markaziy yarim himoyaçi (CM)")],
+        [KeyboardButton(text="Hujumkor yarim himoyaçi (CAM)"), KeyboardButton(text="Õng vinger (RW)")],
+        [KeyboardButton(text="Çap vinger (LW)"), KeyboardButton(text="Markaziy hujumçi (ST)")],
+        [KeyboardButton(text="❌ Bekor qiliş")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 
 def get_foot_kb():
     kb = [
-        [KeyboardButton(text="O'ng"), KeyboardButton(text="Chap"), KeyboardButton(text="Har ikkisi")],
-        [KeyboardButton(text="❌ Bekor qilish")]
+        [KeyboardButton(text="Õng"), KeyboardButton(text="Çap"), KeyboardButton(text="Har ikkisi")],
+        [KeyboardButton(text="❌ Bekor qiliş")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
 
 def get_cancel_kb():
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="❌ Bekor qilish")]],
+        keyboard=[[KeyboardButton(text="❌ Bekor qiliş")]],
         resize_keyboard=True
     )
 
@@ -247,7 +267,7 @@ async def start_handler(message: types.Message, state: FSMContext):
     # Har qanday tiqilib qolgan holatni bir zumda tozalaymiz
     await state.clear()
     user_id = message.from_user.id
-    full_name = message.from_user.full_name or "Futbolchi"
+    full_name = message.from_user.full_name or "Futbolçi"
 
     # Admin xabarnomalari uchun faqat admin chat ID sini ro'yxatga olamiz
     try:
@@ -268,7 +288,7 @@ async def start_handler(message: types.Message, state: FSMContext):
                 if p:
                     return {
                         "full_name": p.full_name,
-                        "position": p.position or "Hujumchi",
+                        "position": p.position or "Hujumçi",
                         "rating": min(99, 82 + (p.goals_verified or 0) * 2),
                         "goals_verified": p.goals_verified or 0
                     }
@@ -280,13 +300,13 @@ async def start_handler(message: types.Message, state: FSMContext):
 
     if current_player:
         safe_player_name = html.escape(current_player["full_name"] or full_name)
-        safe_pos = html.escape(current_player["position"] or "Hujumchi")
+        safe_pos = html.escape(current_player["position"] or "Hujumçi")
         await message.answer(
             f"Assalomu alaykum, <b>{safe_player_name}</b>! 👋⚽️\n\n"
             f"🎯 <b>Pozitsiya:</b> {safe_pos}\n"
             f"🏆 <b>OVR Reyting:</b> {current_player['rating']}\n"
             f"⚽️ <b>Tasdiqlangan gollar:</b> {current_player['goals_verified']} ta\n\n"
-            "Pastdagi bosh menyu tugmalari orqali platformadan to'liq foydalanishingiz mumkin:",
+            "Pastdagi boş menyu tugmalari orqali platformadan tõliq foydalanişingiz mumkin:",
             parse_mode="HTML",
             reply_markup=get_main_menu()
         )
@@ -294,15 +314,15 @@ async def start_handler(message: types.Message, state: FSMContext):
         safe_full_name = html.escape(full_name)
         await message.answer(
             f"Assalomu alaykum, <b>{safe_full_name}</b>! ⚽️\n\n"
-            "<b>Future — O'zbekiston Futbol Iqtidorlari Ekotizimi</b>ga xush kelibsiz!\n\n"
-            "Bu yerda siz o'z gollaringiz va mahoratingiz videosini yuborishingiz, milliy reytingda ko'tarilishingiz va professional skautlar e'tiboriga tushishingiz mumkin.\n\n"
-            "👇 <i>Pastdagi bosh menyu tugmalaridan birini tanlang:</i>",
+            "<b>Future — Õzbekiston Futbol Iqtidorlari Ekotizimi</b>ga xuş kelibsiz!\n\n"
+            "Bu yerda siz õz gollaringiz va mahoratingiz videosini yuborişingiz, milliy reytingda kõtarilişingiz va professional skautlar e'tiboriga tuşişingiz mumkin.\n\n"
+            "👇 <i>Pastdagi boş menyu tugmalaridan birini tanlang:</i>",
             parse_mode="HTML",
             reply_markup=get_main_menu()
         )
 
     await message.answer(
-        "📱 <b>Future Ilovasi (Mini App)</b>ni to'g'ridan-to'g'ri Telegram ichida ochish uchun bosing:",
+        "📱 <b>Future Ilovasi (Mini App)</b>ni tõğridan-tõğri Telegram içida oçiş uçun bosing:",
         parse_mode="HTML",
         reply_markup=get_webapp_inline_kb()
     )
@@ -313,8 +333,9 @@ async def start_handler(message: types.Message, state: FSMContext):
 @dp.message(Command("bekor", "cancel", "menu", "menyu"), StateFilter("*"))
 @dp.message(
     F.text.casefold().in_([
-        "bekor", "bekor qilish", "/bekor", "/cancel", "отмена", "orqaga", 
-        "❌ bekor qilish", "bosh menyu", "menyu", "🔙 asosiy menyu", "asosiy menyu", "chiqish"
+        "bekor", "bekor qiliş", "bekor qilish", "/bekor", "/cancel", "отмена", "orqaga",
+        "❌ bekor qiliş", "❌ bekor qilish",
+        "boş menyu", "bosh menyu", "menyu", "🔙 asosiy menyu", "asosiy menyu", "çiqiş", "chiqish"
     ]),
     StateFilter("*")
 )
@@ -350,10 +371,10 @@ async def _begin_bot_registration(target_msg: types.Message, state: FSMContext, 
         with SessionLocal() as db:
             p = _find_player_by_tg(db, tg_user_id)
             if p:
-                safe_name = html.escape(p.full_name or "Futbolchi")
+                safe_name = html.escape(p.full_name or "Futbolçi")
                 await target_msg.answer(
-                    f"Siz allaqachon <b>{safe_name}</b> nomi bilan ro'yxatdan o'tgansiz! ⚽\n\n"
-                    "Profilingizni ko'rish uchun <b>👤 Profilim</b> tugmasini bosing.",
+                    f"Siz allaqaçon <b>{safe_name}</b> nomi bilan rõyxatdan õtgansiz! ⚽\n\n"
+                    "Profilingizni kõriş uçun <b>👤 Profilim</b> tugmasini bosing.",
                     parse_mode="HTML",
                     reply_markup=get_registered_profile_menu()
                 )
@@ -361,17 +382,17 @@ async def _begin_bot_registration(target_msg: types.Message, state: FSMContext, 
     except Exception:
         pass
 
-    default_name = raw_full_name or "Futbolchi"
+    default_name = raw_full_name or "Futbolçi"
     await state.set_state(RegistrationState.full_name)
     name_kb = ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text=default_name)],
-            [KeyboardButton(text="❌ Bekor qilish")]
+            [KeyboardButton(text="❌ Bekor qiliş")]
         ],
         resize_keyboard=True
     )
     await target_msg.answer(
-        "📝 <b>Profil yaratish — 1/5 bosqich:</b>\n\n"
+        "📝 <b>Profil yaratiş — 1/5 bosqiç:</b>\n\n"
         "Ism va familiyangizni yozing:\n"
         f"(Yoki pastdagi <b>'{html.escape(default_name)}'</b> tugmasini bosing)",
         parse_mode="HTML",
@@ -380,7 +401,11 @@ async def _begin_bot_registration(target_msg: types.Message, state: FSMContext, 
 
 
 @dp.message(
-    F.text.in_(["📝 Profil yaratish", "Profil yaratish", "/register", "Ro'yxatdan o'tish"]),
+    F.text.in_([
+        "📝 Profil yaratiş", "📝 Profil yaratish",
+        "Profil yaratiş", "Profil yaratish",
+        "/register", "Rõyxatdan õtiş", "Ro'yxatdan o'tish"
+    ]),
     StateFilter("*")
 )
 async def create_profile_menu_handler(message: types.Message, state: FSMContext):
@@ -390,10 +415,10 @@ async def create_profile_menu_handler(message: types.Message, state: FSMContext)
         with SessionLocal() as db:
             p = _find_player_by_tg(db, message.from_user.id)
             if p:
-                safe_name = html.escape(p.full_name or "Futbolchi")
+                safe_name = html.escape(p.full_name or "Futbolçi")
                 await message.answer(
-                    f"Siz allaqachon <b>{safe_name}</b> nomi bilan ro'yxatdan o'tgansiz! ⚽\n\n"
-                    "Profilingizni ko'rish uchun <b>👤 Profilim</b> tugmasini bosing.",
+                    f"Siz allaqaçon <b>{safe_name}</b> nomi bilan rõyxatdan õtgansiz! ⚽\n\n"
+                    "Profilingizni kõriş uçun <b>👤 Profilim</b> tugmasini bosing.",
                     parse_mode="HTML",
                     reply_markup=get_registered_profile_menu()
                 )
@@ -403,20 +428,20 @@ async def create_profile_menu_handler(message: types.Message, state: FSMContext)
 
     register_url = f"{WEBAPP_URL.rstrip('/')}/register"
     ikb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📝 Mini App'da profil yaratish", web_app=WebAppInfo(url=register_url))],
-        [InlineKeyboardButton(text="🌐 Brauzerda ochish", url=register_url)],
-        [InlineKeyboardButton(text="🤖 Botda ro'yxatdan o'tish", callback_data="start_bot_reg")]
+        [InlineKeyboardButton(text="📝 Mini App'da profil yaratiş", web_app=WebAppInfo(url=register_url))],
+        [InlineKeyboardButton(text="🌐 Brauzerda oçiş", url=register_url)],
+        [InlineKeyboardButton(text="🤖 Botda rõyxatdan õtiş", callback_data="start_bot_reg")]
     ])
     await message.answer(
-        "📝 <b>Yangi profil yaratish:</b>\n\n"
-        "O'zingizga qulay usulni tanlang:\n"
-        "• <b>Mini App / Sayt</b> orqali to'liq profil yaratish\n"
-        "• Yoki <b>🤖 Botda ro'yxatdan o'tish</b> tugmasini bosib shu yerning o'zida 1 daqiqada ro'yxatdan o'tish",
+        "📝 <b>Yangi profil yaratiş:</b>\n\n"
+        "Õzingizga qulay usulni tanlang:\n"
+        "• <b>Mini App / Sayt</b> orqali tõliq profil yaratiş\n"
+        "• Yoki <b>🤖 Botda rõyxatdan õtiş</b> tugmasini bosib şu yerning õzida 1 daqiqada rõyxatdan õtiş",
         parse_mode="HTML",
         reply_markup=get_guest_profile_menu()
     )
     await message.answer(
-        "👇 <b>Ro'yxatdan o'tish usulini tanlang:</b>",
+        "👇 <b>Rõyxatdan õtiş usulini tanlang:</b>",
         parse_mode="HTML",
         reply_markup=ikb
     )
@@ -424,8 +449,10 @@ async def create_profile_menu_handler(message: types.Message, state: FSMContext)
 
 @dp.message(
     F.text.in_([
-        "🤖 Botda ro'yxatdan o'tish", "Botda ro'yxatdan o'tish",
-        "📝 Botda profil yaratish", "Botda profil yaratish"
+        "🤖 Botda rõyxatdan õtiş", "🤖 Botda ro'yxatdan o'tish",
+        "Botda rõyxatdan õtiş", "Botda ro'yxatdan o'tish",
+        "📝 Botda profil yaratiş", "📝 Botda profil yaratish",
+        "Botda profil yaratiş", "Botda profil yaratish"
     ]),
     StateFilter("*")
 )
@@ -444,20 +471,20 @@ async def start_bot_reg_callback(query: types.CallbackQuery, state: FSMContext):
 async def process_name(message: types.Message, state: FSMContext):
     name = message.text.strip()
     if len(name) < 2:
-        await message.answer("Iltimos, ism va familiyangizni to'liqroq kiriting (kamida 2 ta harf):")
+        await message.answer("Iltimos, ism va familiyangizni tõliqroq kiriting (kamida 2 ta harf):")
         return
     await state.update_data(full_name=name)
     age_kb = ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="15"), KeyboardButton(text="16"), KeyboardButton(text="17")],
             [KeyboardButton(text="18"), KeyboardButton(text="19"), KeyboardButton(text="20")],
-            [KeyboardButton(text="❌ Bekor qilish")]
+            [KeyboardButton(text="❌ Bekor qiliş")]
         ],
         resize_keyboard=True
     )
     await message.answer(
         f"Ajoyib, <b>{name}</b>! 👍\n\n"
-        "2/5. Yoshingiz nechida? (Tugmalardan tanlang yoki yozing):",
+        "2/5. Yoşingiz neçida? (Tugmalardan tanlang yoki yozing):",
         parse_mode="HTML",
         reply_markup=age_kb
     )
@@ -468,27 +495,18 @@ async def process_name(message: types.Message, state: FSMContext):
 async def process_age(message: types.Message, state: FSMContext):
     raw_age = message.text.strip()
     if not raw_age.isdigit():
-        await message.answer("Iltimos, yoshingizni faqat raqamlarda kiriting (masalan: 17):")
+        await message.answer("Iltimos, yoşingizni faqat raqamlarda kiriting (masalan: 17):")
         return
 
     age_val = int(raw_age)
     if age_val < 7 or age_val > 55:
-        await message.answer("Iltimos, to'g'ri yoshingizni kiriting (7 dan 55 gacha):")
+        await message.answer("Iltimos, tõğri yoşingizni kiriting (7 dan 55 gaça):")
         return
 
     await state.update_data(age=age_val)
-    city_kb = ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="Toshkent"), KeyboardButton(text="Samarqand")],
-            [KeyboardButton(text="Farg'ona"), KeyboardButton(text="Andijon")],
-            [KeyboardButton(text="Namangan"), KeyboardButton(text="Buxoro")],
-            [KeyboardButton(text="❌ Bekor qilish")]
-        ],
-        resize_keyboard=True
-    )
     await message.answer(
-        "3/5. Qaysi shahar yoki viloyatdansiz? (Tanlang yoki yozing):",
-        reply_markup=city_kb
+        "3/5. Qaysi şahar yoki viloyatdansiz? (Tanlang yoki yozing):",
+        reply_markup=get_city_kb()
     )
     await state.set_state(RegistrationState.city)
 
@@ -497,11 +515,11 @@ async def process_age(message: types.Message, state: FSMContext):
 async def process_city(message: types.Message, state: FSMContext):
     city = message.text.strip()
     if len(city) < 2:
-        await message.answer("Iltimos, shahar yoki viloyat nomini kiriting:")
+        await message.answer("Iltimos, şahar yoki viloyat nomini kiriting:")
         return
     await state.update_data(city=city)
     await message.answer(
-        "4/5. Qaysi pozitsiyada o'ynaysiz?",
+        "4/5. Qaysi pozitsiyada õynaysiz?",
         reply_markup=get_position_kb()
     )
     await state.set_state(RegistrationState.position)
@@ -511,14 +529,27 @@ async def process_city(message: types.Message, state: FSMContext):
 async def process_position(message: types.Message, state: FSMContext):
     pos = message.text.strip()
     if len(pos) < 2:
-        await message.answer("Iltimos, o'yin pozitsiyangizni tanlang:", reply_markup=get_position_kb())
+        await message.answer("Iltimos, õyin pozitsiyangizni tanlang:", reply_markup=get_position_kb())
         return
     await state.update_data(position=pos)
     await message.answer(
-        "5/5. Asosiy zarba oyog'ingiz qaysi?",
+        "5/5. Asosiy zarba oyoğingiz qaysi?",
         reply_markup=get_foot_kb()
     )
     await state.set_state(RegistrationState.preferred_foot)
+
+
+async def _fetch_tg_avatar_url(tg_user_id: int) -> str | None:
+    """Telegram profil rasmidan eng sifatli file_id ni olib media URL yaratadi."""
+    try:
+        photos = await bot.get_user_profile_photos(tg_user_id, limit=1)
+        if photos and photos.photos and photos.photos[0]:
+            best = photos.photos[0][-1]
+            if getattr(best, "file_id", None):
+                return f"/api/media/telegram-image/{best.file_id}"
+    except Exception:
+        pass
+    return None
 
 
 @dp.message(RegistrationState.preferred_foot, F.text)
@@ -527,11 +558,12 @@ async def process_foot(message: types.Message, state: FSMContext):
     await state.update_data(preferred_foot=foot)
     data = await state.get_data()
 
-    full_name = data.get("full_name") or message.from_user.full_name or "Futbolchi"
+    full_name = data.get("full_name") or message.from_user.full_name or "Futbolçi"
     age = data.get("age", 18)
-    city = data.get("city", "Toshkent")
-    position = data.get("position", "Hujumchi")
+    city = data.get("city", "Toşkent şahri")
+    position = data.get("position", "Markaziy hujumçi (ST)")
     preferred_foot = foot
+    tg_photo_url = await _fetch_tg_avatar_url(message.from_user.id)
 
     # 1. Bevosita lokal DB ga saqlaymiz (0 millisekund, 100% kafolatli)
     db_saved = False
@@ -541,6 +573,8 @@ async def process_foot(message: types.Message, state: FSMContext):
         with SessionLocal() as db:
             p = _find_player_by_tg(db, message.from_user.id)
             linked_user = db.query(User).filter(User.telegram_id == message.from_user.id).first()
+            if linked_user and tg_photo_url and not linked_user.profile_image:
+                linked_user.profile_image = tg_photo_url
             if not p:
                 p = Player(
                     telegram_id=message.from_user.id,
@@ -550,6 +584,7 @@ async def process_foot(message: types.Message, state: FSMContext):
                     city=city,
                     position=position,
                     preferred_foot=preferred_foot,
+                    photo_url=tg_photo_url or (linked_user.profile_image if linked_user else None),
                     goals_claimed=0,
                     goals_verified=0
                 )
@@ -561,6 +596,8 @@ async def process_foot(message: types.Message, state: FSMContext):
                 p.city = city
                 p.position = position
                 p.preferred_foot = preferred_foot
+                if tg_photo_url and not p.photo_url:
+                    p.photo_url = tg_photo_url
             db.commit()
             db_saved = True
     except Exception as e:
@@ -577,6 +614,7 @@ async def process_foot(message: types.Message, state: FSMContext):
                 "city": city,
                 "position": position,
                 "preferred_foot": preferred_foot,
+                "photo_url": tg_photo_url,
                 "goals_claimed": 0
             }
             async with httpx.AsyncClient(timeout=5) as client:
@@ -586,12 +624,12 @@ async def process_foot(message: types.Message, state: FSMContext):
 
     await state.clear()
     await message.answer(
-        f"🎉 <b>Tabriklaymiz, {full_name}!</b>\n\n"
+        f"🎉 <b>Tabriklaymiz, {html.escape(full_name)}!</b>\n\n"
         "Profilingiz muvaffaqiyatli yaratildi va bazaga kiritildi! ⚽\n\n"
-        f"🎯 <b>Pozitsiya:</b> {position}\n"
-        f"📍 <b>Shahar:</b> {city}\n"
-        f"👟 <b>Zarba oyog'i:</b> {preferred_foot}\n\n"
-        "Endi gollaringiz videosini yuborib milliy reytingda ko'tarilishingiz mumkin!",
+        f"🎯 <b>Pozitsiya:</b> {html.escape(position)}\n"
+        f"📍 <b>Hudud:</b> {html.escape(city)}\n"
+        f"👟 <b>Zarba oyoği:</b> {html.escape(preferred_foot)}\n\n"
+        "Endi gollaringiz videosini yuborib milliy reytingda kõtarilişingiz mumkin!",
         parse_mode="HTML",
         reply_markup=get_main_menu()
     )
@@ -605,7 +643,7 @@ async def process_foot(message: types.Message, state: FSMContext):
     RegistrationState.preferred_foot,
 ))
 async def registration_non_text_fallback(message: types.Message):
-    await message.answer("Iltimos, matn ko'rinishida javob yozing yoki tugmalardan tanlang (bekor qilish: /bekor).")
+    await message.answer("Iltimos, matn kõrinişida javob yozing yoki tugmalardan tanlang (bekor qiliş: /bekor).")
 
 
 # --- PROFILNI KO'RISH ---
@@ -623,9 +661,9 @@ async def show_profile(message: types.Message, state: FSMContext):
                 user = {
                     "full_name": p.full_name,
                     "age": p.age or "18",
-                    "city": p.city or "Toshkent",
-                    "position": p.position or "Hujumchi",
-                    "preferred_foot": p.preferred_foot or "O'ng",
+                    "city": p.city or "Toşkent",
+                    "position": p.position or "Hujumçi",
+                    "preferred_foot": p.preferred_foot or "Õng",
                     "goals_verified": p.goals_verified or 0,
                     "goals_claimed": p.goals_claimed or 0,
                     "rating": min(99, 82 + (p.goals_verified or 0) * 2)
@@ -643,9 +681,9 @@ async def show_profile(message: types.Message, state: FSMContext):
                     user = {
                         "full_name": p_data.get("full_name"),
                         "age": p_data.get("age", "18"),
-                        "city": p_data.get("city", "Toshkent"),
-                        "position": p_data.get("position", "Hujumchi"),
-                        "preferred_foot": p_data.get("preferred_foot", "O'ng"),
+                        "city": p_data.get("city", "Toşkent"),
+                        "position": p_data.get("position", "Hujumçi"),
+                        "preferred_foot": p_data.get("preferred_foot", "Õng"),
                         "goals_verified": p_data.get("goals_verified", 0),
                         "goals_claimed": p_data.get("goals_claimed", 0),
                         "rating": p_data.get("rating", 85)
@@ -658,36 +696,36 @@ async def show_profile(message: types.Message, state: FSMContext):
         login_url = f"{base_url}/login"
         register_url = f"{base_url}/register"
         ikb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🔐 Profilga kirish (Login)", web_app=WebAppInfo(url=login_url))],
-            [InlineKeyboardButton(text="📝 Yangi profil yaratish", web_app=WebAppInfo(url=register_url))],
-            [InlineKeyboardButton(text="🤖 Botda ro'yxatdan o'tish", callback_data="start_bot_reg")],
-            [InlineKeyboardButton(text="⚡ Future Mini App (Bosh sahifa)", web_app=WebAppInfo(url=base_url))],
-            [InlineKeyboardButton(text="🌐 Brauzerda ochish", url=base_url)]
+            [InlineKeyboardButton(text="🔐 Profilga kiriş (Login)", web_app=WebAppInfo(url=login_url))],
+            [InlineKeyboardButton(text="📝 Yangi profil yaratiş", web_app=WebAppInfo(url=register_url))],
+            [InlineKeyboardButton(text="🤖 Botda rõyxatdan õtiş", callback_data="start_bot_reg")],
+            [InlineKeyboardButton(text="⚡ Future Mini App (Boş sahifa)", web_app=WebAppInfo(url=base_url))],
+            [InlineKeyboardButton(text="🌐 Brauzerda oçiş", url=base_url)]
         ])
-        safe_name = html.escape(message.from_user.full_name or "Futbolchi")
+        safe_name = html.escape(message.from_user.full_name or "Futbolçi")
         await message.answer(
             f"Salom, <b>{safe_name}</b>! 👋\n\n"
             "⚠️ <b>Profilingiz hali bazada mavjud emas yoki tizimga kirmagansiz.</b>\n\n"
-            "• Agar profilingiz bo'lsa: <b>🔐 Profilga kirish</b> tugmasini bosing\n"
-            "• Yangi profil ochish uchun: <b>📝 Profil yaratish</b> yoki <b>🤖 Botda ro'yxatdan o'tish</b> ni bosing\n\n"
-            "👇 <i>Pastdagi menyudan kerakli bo'limni tanlang:</i>",
+            "• Agar profilingiz bõlsa: <b>🔐 Profilga kiriş</b> tugmasini bosing\n"
+            "• Yangi profil oçiş uçun: <b>📝 Profil yaratiş</b> yoki <b>🤖 Botda rõyxatdan õtiş</b> ni bosing\n\n"
+            "👇 <i>Pastdagi menyudan kerakli bõlimni tanlang:</i>",
             parse_mode="HTML",
             reply_markup=get_guest_profile_menu()
         )
         await message.answer(
-            "👇 <b>Tezkor kirish yoki yangi profil yaratish:</b>",
+            "👇 <b>Tezkor kiriş yoki yangi profil yaratiş:</b>",
             parse_mode="HTML",
             reply_markup=ikb
         )
         return
 
     profile_text = (
-        f"📋 <b>Futbolchi Profili</b>\n\n"
-        f"👤 <b>Ism:</b> {html.escape(str(user['full_name'] or 'Futbolchi'))}\n"
-        f"🎂 <b>Yosh:</b> {html.escape(str(user['age']))}\n"
-        f"📍 <b>Shahar:</b> {html.escape(str(user['city']))}\n"
+        f"📋 <b>Futbolçi Profili</b>\n\n"
+        f"👤 <b>Ism:</b> {html.escape(str(user['full_name'] or 'Futbolçi'))}\n"
+        f"🎂 <b>Yoş:</b> {html.escape(str(user['age']))}\n"
+        f"📍 <b>Şahar:</b> {html.escape(str(user['city']))}\n"
         f"⚡ <b>Pozitsiya:</b> {html.escape(str(user['position']))}\n"
-        f"👟 <b>Zarba oyog'i:</b> {html.escape(str(user['preferred_foot']))}\n"
+        f"👟 <b>Zarba oyoği:</b> {html.escape(str(user['preferred_foot']))}\n"
         f"🏆 <b>OVR Reyting:</b> {user.get('rating', 85)}\n\n"
         f"✅ <b>Tasdiqlangan gollar:</b> {user.get('goals_verified', 0)} ta\n"
         f"📊 <b>Kutilayotgan gollar:</b> {user.get('goals_claimed', 0)} ta\n\n"
@@ -703,6 +741,7 @@ async def show_profile(message: types.Message, state: FSMContext):
         "📱 Mini App",
         "Mini App",
         "📱 Future Ilovasi (Mini App)",
+        "📱 Mini App (Boş sahifa)",
         "📱 Mini App (Bosh sahifa)",
         "/app",
         "/webapp",
@@ -713,8 +752,8 @@ async def open_webapp_handler(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
         "📱 <b>Future Mini App:</b>\n\n"
-        "Ilovani Telegram ichida ochish uchun <b>Mini App</b> tugmasini bosing, "
-        "yoki brauzerda ochish uchun pastdagi <b>Brauzerda ochish</b> tugmasidan foydalaning:",
+        "Ilovani Telegram içida oçiş uçun <b>Mini App</b> tugmasini bosing, "
+        "yoki brauzerda oçiş uçun pastdagi <b>Brauzerda oçiş</b> tugmasidan foydalaning:",
         parse_mode="HTML",
         reply_markup=get_webapp_inline_kb(),
     )
@@ -722,7 +761,9 @@ async def open_webapp_handler(message: types.Message, state: FSMContext):
 
 @dp.message(
     F.text.in_([
+        "📱 Mini App'da profilni kõriş",
         "📱 Mini App'da profilni ko'rish",
+        "📱 Profilni Mini App'da oçiş",
         "📱 Profilni Mini App'da ochish",
     ]),
     StateFilter("*"),
@@ -730,40 +771,140 @@ async def open_webapp_handler(message: types.Message, state: FSMContext):
 async def open_profile_webapp_handler(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
-        "👤 <b>Profilingizni Mini App yoki brauzerda oching:</b>\n\n"
+        "👤 <b>Profilingizni Mini App yoki brauzerda oçing:</b>\n\n"
         "Pastdagi tugmalardan birini bosing:",
         parse_mode="HTML",
-        reply_markup=get_webapp_inline_kb("/profile", "👤 Profilni Mini App'da ochish"),
+        reply_markup=get_webapp_inline_kb("/profile", "👤 Profilni Mini App'da oçiş"),
     )
 
 
-@dp.message(F.text.in_(["🔐 Profilga kirish", "Profilga kirish", "/login", "Kirish", "🔐 Profilga kirish (Web)"]), StateFilter("*"))
+@dp.message(
+    F.text.in_([
+        "🔐 Profilga kiriş", "🔐 Profilga kirish",
+        "Profilga kiriş", "Profilga kirish",
+        "/login", "Kiriş", "Kirish",
+        "🔐 Profilga kiriş (Web)", "🔐 Profilga kirish (Web)"
+    ]),
+    StateFilter("*")
+)
 async def login_instruction_handler(message: types.Message, state: FSMContext):
     await state.clear()
     login_url = f"{WEBAPP_URL.rstrip('/')}/login"
     ikb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔐 Future profiliga kirish (Mini App)", web_app=WebAppInfo(url=login_url))],
-        [InlineKeyboardButton(text="🌐 Sayt orqali ochish", url=login_url)]
+        [InlineKeyboardButton(text="🔐 Future profiliga kiriş (Mini App)", web_app=WebAppInfo(url=login_url))],
+        [InlineKeyboardButton(text="🌐 Sayt orqali oçiş", url=login_url)]
     ])
     await message.answer(
-        "🔐 <b>Future Profiliga Kirish:</b>\n\n"
-        "O'z profilingiz, statistikangiz va gollaringizni boshqarish uchun pastdagi tugmani bosing va tizimga kiring:\n\n"
-        "<i>(Ism, familiyangiz va parolingiz orqali yoki Telegram orqali 1 ta bosishda tezkor kirishingiz mumkin)</i>",
+        "🔐 <b>Future Profiliga Kiriş:</b>\n\n"
+        "Õz profilingiz, statistikangiz va gollaringizni boşqariş uçun pastdagi tugmani bosing va tizimga kiring:\n\n"
+        "<i>(Ism, familiyangiz va parolingiz orqali yoki Telegram orqali 1 ta bosişda tezkor kirişingiz mumkin)</i>",
         parse_mode="HTML",
         reply_markup=ikb
     )
 
 
+# --- PROFIL RASMINI YANGILASH ---
+
+async def _save_tg_photo_for_user(tg_user_id: int, photo_url: str) -> bool:
+    try:
+        from app.core.database import SessionLocal
+        from app.models.models import Player, User
+
+        def _sync():
+            with SessionLocal() as db:
+                updated = False
+                p = _find_player_by_tg(db, tg_user_id)
+                if p:
+                    p.photo_url = photo_url
+                    updated = True
+                u = db.query(User).filter(User.telegram_id == tg_user_id).first()
+                if u:
+                    u.profile_image = photo_url
+                    updated = True
+                if updated:
+                    db.commit()
+                return updated
+
+        return await asyncio.to_thread(_sync)
+    except Exception as e:
+        print(f"[Save TG Photo Error]: {e}")
+        return False
+
+
+@dp.message(F.text.in_(["📷 Profil rasmini yangilaş", "📷 Profil rasmini yangilash", "📷 Profil rasmini almaştiriş", "📷 Profil rasmini almashtirish", "/rasm"]), StateFilter("*"))
+async def start_change_photo(message: types.Message, state: FSMContext):
+    await state.clear()
+    await state.set_state(ChangePhotoState.waiting_for_photo)
+    photo_kb = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="🖼 Telegram profil rasmini oliş")],
+            [KeyboardButton(text="❌ Bekor qiliş")]
+        ],
+        resize_keyboard=True
+    )
+    await message.answer(
+        "📷 <b>Profil rasmini yangilaş:</b>\n\n"
+        "Yangi rasmingizni şu yerga yuboring yoki pastdagi <b>🖼 Telegram profil rasmini oliş</b> tugmasini bosing.",
+        parse_mode="HTML",
+        reply_markup=photo_kb
+    )
+
+
+@dp.message(ChangePhotoState.waiting_for_photo, F.photo)
+async def process_change_photo_upload(message: types.Message, state: FSMContext):
+    best_id = message.photo[-1].file_id
+    photo_url = f"/api/media/telegram-image/{best_id}"
+    ok = await _save_tg_photo_for_user(message.from_user.id, photo_url)
+    await state.clear()
+    if ok:
+        await message.answer("✅ <b>Profil rasmingiz yangilandi!</b>", parse_mode="HTML", reply_markup=get_registered_profile_menu())
+    else:
+        await message.answer(
+            "⚠️ Avval profil yaratişingiz kerak. Pastdan rõyxatdan õtişni bosing.",
+            reply_markup=get_guest_profile_menu()
+        )
+
+
+@dp.message(ChangePhotoState.waiting_for_photo, F.text)
+async def process_change_photo_text(message: types.Message, state: FSMContext):
+    tg_photo_url = await _fetch_tg_avatar_url(message.from_user.id)
+    if not tg_photo_url:
+        await state.clear()
+        await message.answer(
+            "⚠️ Telegram akkauntingizda oçiq profil rasmi topilmadi. Oddiy rasm yuborib kõring yoki sayt orqali yuklang.",
+            reply_markup=get_registered_profile_menu()
+        )
+        return
+    ok = await _save_tg_photo_for_user(message.from_user.id, tg_photo_url)
+    await state.clear()
+    if ok:
+        await message.answer("✅ <b>Telegram profil rasmingiz saqlandi!</b>", parse_mode="HTML", reply_markup=get_registered_profile_menu())
+    else:
+        await message.answer("⚠️ Avval rõyxatdan õtişingiz kerak.", reply_markup=get_guest_profile_menu())
+
+
+@dp.message(ChangePhotoState.waiting_for_photo)
+async def process_change_photo_invalid(message: types.Message):
+    await message.answer("Iltimos, rasm yuboring yoki <b>❌ Bekor qiliş</b> tugmasini bosing.", parse_mode="HTML")
+
+
 
 # --- VIDEO YUBORISH JARAYONI ---
 
-@dp.message(F.text.in_(["⚽ Gol videosini yuborish", "Gol videosini yuborish", "/gol", "/video"]), StateFilter("*"))
+@dp.message(
+    F.text.in_([
+        "⚽ Gol videosini yuboriş", "⚽ Gol videosini yuborish",
+        "Gol videosini yuboriş", "Gol videosini yuborish",
+        "/gol", "/video"
+    ]),
+    StateFilter("*")
+)
 async def start_submit_goal(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
         "📹 <b>Gol yoki xavfli vaziyat aks etgan qisqa videoni yuboring:</b>\n"
-        "(Video telegram orqali to'g'ridan-to'g'ri video formatida yuborilishi kerak)\n\n"
-        "Bekor qilish uchun: pastdagi <b>❌ Bekor qilish</b> tugmasini bosing yoki /bekor deb yozing.",
+        "(Video telegram orqali tõğridan-tõğri video formatida yuborilişi kerak)\n\n"
+        "Bekor qiliş uçun: pastdagi <b>❌ Bekor qiliş</b> tugmasini bosing yoki /bekor deb yozing.",
         parse_mode="HTML",
         reply_markup=get_cancel_kb()
     )
@@ -784,14 +925,14 @@ async def process_video(message: types.Message, state: FSMContext):
 
     caption_kb = ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="O'tkazib yuborish")],
-            [KeyboardButton(text="❌ Bekor qilish")]
+            [KeyboardButton(text="Õtkazib yuboriş")],
+            [KeyboardButton(text="❌ Bekor qiliş")]
         ],
         resize_keyboard=True
     )
     await message.answer(
-        "Videoga qisqacha nom yoki tavsif yozing (ixtiyoriy, masalan: <i>'Jarima zarbasi'</i>):\n"
-        "Yoki nom yozmasdan <b>O'tkazib yuborish</b> tugmasini bosing — avtomatik standart nom beriladi.",
+        "Videoga qisqaça nom yoki tavsif yozing (ixtiyoriy, masalan: <i>'Jarima zarbasi'</i>):\n"
+        "Yoki nom yozmasdan <b>Õtkazib yuboriş</b> tugmasini bosing — avtomatik standart nom beriladi.",
         parse_mode="HTML",
         reply_markup=caption_kb
     )
@@ -800,17 +941,17 @@ async def process_video(message: types.Message, state: FSMContext):
 
 # ⚡ ALOHIDA BEKOR: video kutish paytida /bekor yoki tugma bosilsa
 @dp.message(SubmitGoalState.waiting_for_video, Command("bekor", "cancel"))
-@dp.message(SubmitGoalState.waiting_for_video, F.text.casefold().in_(["bekor", "bekor qilish", "❌ bekor qilish", "orqaga", "menyu"]))
+@dp.message(SubmitGoalState.waiting_for_video, F.text.casefold().in_(["bekor", "bekor qiliş", "bekor qilish", "❌ bekor qiliş", "❌ bekor qilish", "orqaga", "menyu"]))
 async def cancel_video_state(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("❌ Amal bekor qilindi.\n\n👇 Bosh menyudan kerakli bo'limni tanlang:", reply_markup=get_main_menu())
+    await message.answer("❌ Amal bekor qilindi.\n\n👇 Boş menyudan kerakli bõlimni tanlang:", reply_markup=get_main_menu())
 
 
 @dp.message(SubmitGoalState.waiting_for_video)
 async def process_video_invalid(message: types.Message):
     await message.answer(
         "Iltimos, faqat <b>video fayl</b> yuboring!\n"
-        "Bekor qilish uchun pastdagi <b>❌ Bekor qilish</b> tugmasini bosing.",
+        "Bekor qiliş uçun pastdagi <b>❌ Bekor qiliş</b> tugmasini bosing.",
         parse_mode="HTML",
         reply_markup=get_cancel_kb()
     )
@@ -818,17 +959,17 @@ async def process_video_invalid(message: types.Message):
 
 # ⚡ ALOHIDA BEKOR: caption kutish paytida
 @dp.message(SubmitGoalState.waiting_for_caption, Command("bekor", "cancel"))
-@dp.message(SubmitGoalState.waiting_for_caption, F.text.casefold().in_(["bekor", "bekor qilish", "❌ bekor qilish", "orqaga", "menyu"]))
+@dp.message(SubmitGoalState.waiting_for_caption, F.text.casefold().in_(["bekor", "bekor qiliş", "bekor qilish", "❌ bekor qiliş", "❌ bekor qilish", "orqaga", "menyu"]))
 async def cancel_caption_state(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("❌ Amal bekor qilindi.\n\n👇 Bosh menyudan kerakli bo'limni tanlang:", reply_markup=get_main_menu())
+    await message.answer("❌ Amal bekor qilindi.\n\n👇 Boş menyudan kerakli bõlimni tanlang:", reply_markup=get_main_menu())
 
 
 @dp.message(SubmitGoalState.waiting_for_caption, F.text)
 async def process_caption(message: types.Message, state: FSMContext):
     from datetime import datetime
     raw_desc = (message.text or "").strip()
-    if not raw_desc or raw_desc.lower() in ("o'tkazib yuborish", "otkazib yuborish", "skip"):
+    if not raw_desc or raw_desc.lower() in ("õtkazib yuboriş", "o'tkazib yuborish", "otkazib yuboriş", "otkazib yuborish", "skip"):
         desc = f"Gol / Mahorat videosi ({datetime.now().strftime('%d.%m.%Y')})"
     else:
         desc = raw_desc
@@ -898,8 +1039,8 @@ async def process_caption(message: types.Message, state: FSMContext):
     await state.clear()
     if no_profile and not saved_ok:
         await message.answer(
-            "⚠️ <b>Video yuklash uchun avval futbolchi profilingizni yarating!</b>\n\n"
-            "Pastdagi <b>🤖 Botda ro'yxatdan o'tish</b> tugmasini bosib 1 daqiqada profil oching.",
+            "⚠️ <b>Video yuklaş uçun avval futbolçi profilingizni yarating!</b>\n\n"
+            "Pastdagi <b>🤖 Botda rõyxatdan õtiş</b> tugmasini bosib 1 daqiqada profil oçing.",
             parse_mode="HTML",
             reply_markup=get_guest_profile_menu()
         )
@@ -907,16 +1048,16 @@ async def process_caption(message: types.Message, state: FSMContext):
 
     if saved_ok:
         await message.answer(
-            "✅ <b>Videongiz qabul qilindi va tekshiruvga yuborildi!</b>\n\n"
+            "✅ <b>Videongiz qabul qilindi va tekşiruvga yuborildi!</b>\n\n"
             f"📌 <b>Nomi:</b> {desc}\n"
-            "Moderatorlar videoni ko'rib chiqib tasdiqlagach, profilingizdagi "
-            "<b>Tasdiqlangan gollar</b> soni oshadi.",
+            "Moderatorlar videoni kõrib çiqib tasdiqlagaç, profilingizdagi "
+            "<b>Tasdiqlangan gollar</b> soni oşadi.",
             parse_mode="HTML",
             reply_markup=get_main_menu()
         )
     else:
         await message.answer(
-            "❌ Video yuklashda texnik xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
+            "❌ Video yuklaşda texnik xatolik yuz berdi. Birozdan sõng qayta urinib kõring.",
             reply_markup=get_main_menu()
         )
 
@@ -924,14 +1065,14 @@ async def process_caption(message: types.Message, state: FSMContext):
 @dp.message(SubmitGoalState.waiting_for_caption)
 async def process_caption_invalid(message: types.Message):
     await message.answer(
-        "Iltimos, matn ko'rinishida nom yozing yoki <b>O'tkazib yuborish</b> tugmasini bosing.",
+        "Iltimos, matn kõrinişida nom yozing yoki <b>Õtkazib yuboriş</b> tugmasini bosing.",
         parse_mode="HTML"
     )
 
 
 # --- TOP O'YINCHILAR REYTINGI ---
 
-@dp.message(F.text.in_(["🏆 Reyting", "🏆 Reyting (Top o'yinchilar)", "Reyting", "/reyting", "/leaderboard"]), StateFilter("*"))
+@dp.message(F.text.in_(["🏆 Reyting", "🏆 Reyting (Top õyinçilar)", "🏆 Reyting (Top o'yinchilar)", "Reyting", "/reyting", "/leaderboard"]), StateFilter("*"))
 async def show_leaderboard(message: types.Message, state: FSMContext):
     await state.clear()
     players = []
@@ -967,13 +1108,13 @@ async def show_leaderboard(message: types.Message, state: FSMContext):
     if not sorted_players:
         await message.answer(
             "🏆 <b>Future Milliy Reytingi</b>\n\n"
-            "Platforma yangi boshlanmoqda. Birinchi bo'lib gol videongizni yuboring va reytingning 1-o'rniga chiqing!",
+            "Platforma yangi boşlanmoqda. Birinçi bõlib gol videongizni yuboring va reytingning 1-õrniga çiqing!",
             parse_mode="HTML",
             reply_markup=get_main_menu()
         )
         return
 
-    text = "🏆 <b>Eng ko'p tasdiqlangan gol urganlar TOP-10:</b>\n\n"
+    text = "🏆 <b>Eng kõp tasdiqlangan gol urganlar TOP-10:</b>\n\n"
     for i, p in enumerate(sorted_players, 1):
         medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else f"{i}."
         text += f"{medal} <b>{p['full_name']}</b> ({p.get('city') or 'Nomaʼlum'}) — <b>{p.get('goals_verified', 0)} ta gol</b>\n"
@@ -991,7 +1132,7 @@ class FeedbackState(StatesGroup):
     waiting_text = State()
 
 
-@dp.message(F.text.in_(["💬 Fikr / Muammo bildirish", "Fikr / Muammo bildirish", "/fikr", "/muammo", "/shikoyat"]), StateFilter("*"))
+@dp.message(F.text.in_(["💬 Fikr / Muammo bildiriş", "💬 Fikr / Muammo bildirish", "Fikr / Muammo bildiriş", "Fikr / Muammo bildirish", "/fikr", "/muammo", "/shikoyat"]), StateFilter("*"))
 @dp.message(Command("fikr"), StateFilter("*"))
 @dp.message(Command("muammo"), StateFilter("*"))
 @dp.message(Command("shikoyat"), StateFilter("*"))
@@ -999,10 +1140,10 @@ async def feedback_start(message: types.Message, state: FSMContext):
     await state.clear()
     await state.set_state(FeedbackState.waiting_text)
     await message.answer(
-        "💬 <b>Fikr, taklif yoki muammo bildirish:</b>\n\n"
-        "Platformada qanday muammo yoki xatolik ko'rdingiz? Nimani to'g'irlashimiz yoki qo'shishimiz kerak?\n\n"
-        "📝 <i>Fikringizni matn ko'rinishida yozing yoki to'g'ridan-to'g'ri skrinshot (rasm) qilib yuboring!</i>\n\n"
-        "Bekor qilish uchun: pastdagi <b>❌ Bekor qilish</b> tugmasini bosing yoki /bekor deb yozing.",
+        "💬 <b>Fikr, taklif yoki muammo bildiriş:</b>\n\n"
+        "Platformada qanday muammo yoki xatolik kõrdingiz? Nimani tõğirlaşimiz yoki qõşişimiz kerak?\n\n"
+        "📝 <i>Fikringizni matn kõrinişida yozing yoki tõğridan-tõğri skrinşot (rasm) qilib yuboring!</i>\n\n"
+        "Bekor qiliş uçun: pastdagi <b>❌ Bekor qiliş</b> tugmasini bosing yoki /bekor deb yozing.",
         parse_mode="HTML",
         reply_markup=get_cancel_kb()
     )
@@ -1053,10 +1194,10 @@ async def _persist_bot_feedback(text: str, user_id: int) -> None:
 
 @dp.message(FeedbackState.waiting_text, F.photo)
 async def feedback_receive_photo(message: types.Message, state: FSMContext):
-    caption = message.caption or "Rasm / Skrinshot orqali muammo yuborildi"
+    caption = message.caption or "Rasm / Skrinşot orqali muammo yuborildi"
     user_id = message.from_user.id
     user_name = message.from_user.full_name
-    username = f"@{message.from_user.username}" if message.from_user.username else "username yo'q"
+    username = f"@{message.from_user.username}" if message.from_user.username else "username yõq"
     photo_id = message.photo[-1].file_id
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan skrinshotni yuboramiz
@@ -1067,8 +1208,8 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
             target_admin,
             photo=photo_id,
             caption=(
-                f"📸 <b>BOTDAN YANGI SKRINSHOT / MUAMMO KELDI!</b>\n\n"
-                f"👤 <b>Kimdan:</b> {html.escape(user_name or 'Foydalanuvchi')} ({html.escape(username)})\n"
+                f"📸 <b>BOTDAN YANGI SKRINŞOT / MUAMMO KELDI!</b>\n\n"
+                f"👤 <b>Kimdan:</b> {html.escape(user_name or 'Foydalanuvçi')} ({html.escape(username)})\n"
                 f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n"
                 f"📝 <b>Izoh / Muammo:</b>\n<i>{html.escape(caption)}</i>"
             ),
@@ -1078,12 +1219,12 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
         print(f"Admin photo alert error: {e}")
 
     # 2. Bazaga / API ga saqlaymiz (BOT_API_KEY bo'lmasa ham ishlaydi)
-    await _persist_bot_feedback(f"[Skrinshot/Rasm]: {caption}", user_id)
+    await _persist_bot_feedback(f"[Skrinşot/Rasm]: {caption}", user_id)
 
     await state.clear()
     await message.answer(
         "✅ <b>Katta rahmat!</b>\n\n"
-        "Skrinshot va xabaringiz to'g'ridan-to'g'ri platforma rahbariga yetkazildi. Tez orada ko'rib chiqiladi!",
+        "Skrinşot va xabaringiz tõğridan-tõğri platforma rahbariga yetkazildi. Tez orada kõrib çiqiladi!",
         parse_mode="HTML",
         reply_markup=get_main_menu()
     )
@@ -1096,16 +1237,16 @@ async def feedback_receive(message: types.Message, state: FSMContext):
         await start_handler(message, state)
         return
     if text.startswith("/"):
-        await message.answer("Fikringizni oddiy matn ko'rinishida yozing yoki /bekor ni bosing.")
+        await message.answer("Fikringizni oddiy matn kõrinişida yozing yoki /bekor ni bosing.")
         return
     if len(text) < 3:
-        await message.answer("Fikr kamida 3 ta belgidan iborat bo'lishi kerak. Qayta yozing yoki /bekor.")
+        await message.answer("Fikr kamida 3 ta belgidan iborat bõlişi kerak. Qayta yozing yoki /bekor.")
         return
 
     import html
     user_id = message.from_user.id
-    user_name = message.from_user.full_name or "Foydalanuvchi"
-    username = f"@{message.from_user.username}" if message.from_user.username else "username yo'q"
+    user_name = message.from_user.full_name or "Foydalanuvçi"
+    username = f"@{message.from_user.username}" if message.from_user.username else "username yõq"
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan xabar yuboramiz
     target_admin = ADMIN_TELEGRAM_ID or "8692713738"
@@ -1127,7 +1268,7 @@ async def feedback_receive(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
         "✅ <b>Rahmat! Fikr-mulohazangiz qabul qilindi.</b>\n"
-        "Xabaringiz to'g'ridan-to'g'ri platforma rahbariga yetkazildi!",
+        "Xabaringiz tõğridan-tõğri platforma rahbariga yetkazildi!",
         parse_mode="HTML",
         reply_markup=get_main_menu()
     )
@@ -1146,11 +1287,11 @@ async def leave_room_handler(message: types.Message):
         peer_id = closed["user2"] if closed["user1"] == user_id else closed["user1"]
         await message.answer("🚪 Siz virtual xonani tark etdingiz. Suhbat yakunlandi.", reply_markup=get_main_menu())
         try:
-            await bot.send_message(peer_id, "🚪 Suhbatdoshingiz xonani tark etdi. Virtual xona yopildi.", reply_markup=get_main_menu())
+            await bot.send_message(peer_id, "🚪 Suhbatdoşingiz xonani tark etdi. Virtual xona yopildi.", reply_markup=get_main_menu())
         except Exception:
             pass
     else:
-        await message.answer("Siz hozirda hech qanday virtual xonada emassiz.")
+        await message.answer("Siz hozirda heç qanday virtual xonada emassiz.")
 
 
 # ==============================================================
@@ -1166,9 +1307,9 @@ async def accept_room_callback(query: types.CallbackQuery):
 
     create_virtual_room(requester_id, requester_name, target_id, target_name)
     await query.message.edit_text(
-        f"🟢 <b>Virtual Xona faollashdi!</b>\n\n"
+        f"🟢 <b>Virtual Xona faollaşdi!</b>\n\n"
         f"Siz hozir <b>{requester_name}</b> bilan maxfiy suhbatdasiz. Yozgan xabarlaringiz bot orqali uzatiladi.\n"
-        f"Xonadan chiqish uchun istalgan vaqt /leave_room buyrug'ini yuboring.",
+        f"Xonadan çiqiş uçun istalgan vaqt /leave_room buyruğini yuboring.",
         parse_mode="HTML"
     )
 
@@ -1176,8 +1317,8 @@ async def accept_room_callback(query: types.CallbackQuery):
         await bot.send_message(
             requester_id,
             f"🟢 <b>{target_name} taklifingizni qabul qildi!</b>\n\n"
-            f"Virtual Xona ochildi. Endi bot orqali xabar yozishingiz mumkin. "
-            f"Chiqish uchun: /leave_room",
+            f"Virtual Xona oçildi. Endi bot orqali xabar yozişingiz mumkin. "
+            f"Çiqiş uçun: /leave_room",
             parse_mode="HTML"
         )
     except Exception:
@@ -1188,11 +1329,11 @@ async def accept_room_callback(query: types.CallbackQuery):
 @dp.callback_query(F.data.startswith("reject_room:"))
 async def reject_room_callback(query: types.CallbackQuery):
     requester_id = int(query.data.split(":")[1])
-    await query.message.edit_text("❌ Xonaga kirish taklifi rad etildi.")
+    await query.message.edit_text("❌ Xonaga kiriş taklifi rad etildi.")
     try:
         await bot.send_message(
             requester_id,
-            "ℹ️ O'yinchi hozirda suhbatlashish imkoniga ega emasligini bildirdi (Taklif rad etildi)."
+            "ℹ️ Õyinçi hozirda suhbatlaşiş imkoniga ega emasligini bildirdi (Taklif rad etildi)."
         )
     except Exception:
         pass
@@ -1225,7 +1366,7 @@ async def admin_reply_feedback_handler(message: types.Message):
                 parse_mode="HTML"
             )
         except Exception as e:
-            await message.reply(f"⚠️ Foydalanuvchiga yuborishda xatolik: {e}")
+            await message.reply(f"⚠️ Foydalanuvçiga yuborişda xatolik: {e}")
 
         # 2. Abdulbosit agenti: Obsidian FAQ bazasiga o'rganish sifatida qo'shish
         save_to_knowledge_base(orig_question, admin_answer)
@@ -1234,7 +1375,7 @@ async def admin_reply_feedback_handler(message: types.Message):
             f"🎉 <b>Muvaffaqiyatli!</b>\n\n"
             f"1. Javob <b>{target_user_name}</b> ga yetkazildi.\n"
             f"2. <b>Agent Abdulbosit:</b> Savol-javob <code>docs/obsidian_sync/Bilimlar_Bazasi_FAQ.md</code> bazasiga saqlandi! "
-            f"Endi bot xuddi shu yoki o'xshash savol berilganda mustaqil javob bera oladi (Continuous Learning).",
+            f"Endi bot xuddi şu yoki õxşaş savol berilganda mustaqil javob bera oladi (Continuous Learning).",
             parse_mode="HTML"
         )
 
@@ -1259,7 +1400,7 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
                 parse_mode="HTML"
             )
         except Exception:
-            await message.answer("⚠️ Suhbatdoshga xabar yetib bormadi (u botni bloklagan bo'lishi mumkin).")
+            await message.answer("⚠️ Suhbatdoşga xabar yetib bormadi (u botni bloklagan bõlişi mumkin).")
         return
 
     # 2. Rustam agenti xabarning niyatini (Intent) tahlil qiladi
@@ -1389,25 +1530,25 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
     elif intent == INTENT_CONNECT_PLAYER:
         await message.answer(
             "🧠 <b>Agent Rustam tahlili:</b>\n"
-            "Sizning o'yinchi bilan bog'lanish bo'yicha so'rovingiz qabul qilindi. "
-            "Ma'lumotlar bazasidan o'yinchi profili tekshirilmoqda...",
+            "Sizning õyinçi bilan boğlaniş bõyiça sõrovingiz qabul qilindi. "
+            "Ma'lumotlar bazasidan õyinçi profili tekşirilmoqda...",
             parse_mode="HTML"
         )
 
         clean_text = text.lower()
-        stopwords = ["bilan", "ko'rishib", "gaplashmoqchiman", "gaplashmoqchidim", "bog'lana", "olmayapman", "aloqa", "topib", "bering", "salom", "iltimos"]
+        stopwords = ["bilan", "kõrişib", "gaplaşmoqçiman", "gaplaşmoqçidim", "boğlana", "olmayapman", "aloqa", "topib", "bering", "salom", "iltimos"]
         words = [w for w in text.split() if w.lower() not in stopwords and len(w) > 2]
         query_player = " ".join(words) if words else text
 
         player = await search_player_by_name(API_BASE_URL, query_player)
         if player and player.get("telegram_id"):
             target_tg_id = player["telegram_id"]
-            player_full_name = player.get("full_name", "Futbolchi")
+            player_full_name = player.get("full_name", "Futbolçi")
 
             invite_kb = InlineKeyboardMarkup(inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="✅ Roziman, xonaga kirish", callback_data=f"accept_room:{user_id}:{user_name[:15]}"),
-                    InlineKeyboardButton(text="❌ Rad etish", callback_data=f"reject_room:{user_id}")
+                    InlineKeyboardButton(text="✅ Roziman, xonaga kiriş", callback_data=f"accept_room:{user_id}:{user_name[:15]}"),
+                    InlineKeyboardButton(text="❌ Rad etiş", callback_data=f"reject_room:{user_id}")
                 ]
             ])
 
@@ -1415,29 +1556,29 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
                 await bot.send_message(
                     target_tg_id,
                     f"⚡️ <b>Hurmatli {player_full_name}!</b>\n\n"
-                    f"Siz bilan <b>{user_name}</b> ({username}) maxsus virtual xonada bog'lanmoqchi va suhbatlashishni so'ramoqda.\n\n"
-                    f"<i>Suhbatga rozimisiz? Ikkala tomon uchun ham shaxsiy raqamlar sir saqlanadi.</i>",
+                    f"Siz bilan <b>{user_name}</b> ({username}) maxsus virtual xonada boğlanmoqçi va suhbatlaşişni sõramoqda.\n\n"
+                    f"<i>Suhbatga rozimisiz? Ikkala tomon uçun ham şaxsiy raqamlar sir saqlanadi.</i>",
                     parse_mode="HTML",
                     reply_markup=invite_kb
                 )
                 await message.answer(
                     f"🎯 <b>{player_full_name}</b> muvaffaqiyatli topildi!\n"
-                    f"Unga maxsus virtual xonaga taklifnoma yuborildi. U tasdiqlashi bilan "
-                    f"ikkalangiz uchun bot ichida anonim suhbat xonasi ochiladi.",
+                    f"Unga maxsus virtual xonaga taklifnoma yuborildi. U tasdiqlaşi bilan "
+                    f"ikkalangiz uçun bot içida anonim suhbat xonasi oçiladi.",
                     parse_mode="HTML"
                 )
             except Exception:
                 await message.answer(
-                    f"🎯 <b>{player_full_name}</b> topildi, lekin u hali botni faollashtirmagan. "
+                    f"🎯 <b>{player_full_name}</b> topildi, lekin u hali botni faollaştirmagan. "
                     f"Murojaatingiz ma'murlar e'tiboriga yetkazildi!",
                     parse_mode="HTML"
                 )
         else:
             await message.answer(
                 "🔍 <b>Rustam Agent xulosasi:</b>\n"
-                "Siz so'ragan futbolchi profil bo'yicha qidirildi. "
-                "Hozirda u bilan to'g'ridan-to'g'ri bog'lanish uchun so'rov tizimga kiritildi. "
-                "Shuningdek, ushbu murojaat platforma rahbariga yetkazildi!",
+                "Siz sõragan futbolçi profil bõyiça qidirildi. "
+                "Hozirda u bilan tõğridan-tõğri boğlaniş uçun sõrov tizimga kiritildi. "
+                "Şuningdek, uşbu murojaat platforma rahbariga yetkazildi!",
                 parse_mode="HTML"
             )
 
@@ -1445,9 +1586,9 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
             try:
                 await bot.send_message(
                     ADMIN_TELEGRAM_ID,
-                    f"🤝 <b>Yangi Aloqa So'rovi (Matchmaking):</b>\n"
+                    f"🤝 <b>Yangi Aloqa Sõrovi (Matchmaking):</b>\n"
                     f"Kimdan: {user_name} ({username})\n"
-                    f"So'rov matni: {text}",
+                    f"Sõrov matni: {text}",
                     parse_mode="HTML"
                 )
             except Exception:
@@ -1460,8 +1601,8 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
             try:
                 await bot.send_message(
                     ADMIN_TELEGRAM_ID,
-                    f"🚨 <b>MUHIM SHAXSIY MUROJAAT:</b>\n\n"
-                    f"👤 <b>Foydalanuvchi:</b> {user_name} ({username})\n"
+                    f"🚨 <b>MUHIM ŞAXSIY MUROJAAT:</b>\n\n"
+                    f"👤 <b>Foydalanuvçi:</b> {user_name} ({username})\n"
                     f"🆔 <b>ID:</b> <code>{user_id}</code>\n"
                     f"📝 <b>Murojaat matni:</b>\n<i>{text}</i>",
                     parse_mode="HTML"
@@ -1470,10 +1611,10 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
                 print(f"Admin alert error: {e}")
 
         await message.answer(
-            "⚡️ <b>Agent Rustam (Boshqaruvchi):</b>\n\n"
-            "Sizning murojaatingiz <b>yuqori ustuvorlikdagi shaxsiy masala</b> sifatida qayd etildi va "
-            "to'g'ridan-to'g'ri platforma rahbariyatiga yetkazildi. "
-            "Tez orada siz bilan shaxsan aloqaga chiqiladi.",
+            "⚡️ <b>Agent Rustam (Boşqaruvçi):</b>\n\n"
+            "Sizning murojaatingiz <b>yuqori ustuvorlikdagi şaxsiy masala</b> sifatida qayd etildi va "
+            "tõğridan-tõğri platforma rahbariyatiga yetkazildi. "
+            "Tez orada siz bilan şaxsan aloqaga çiqiladi.",
             parse_mode="HTML"
         )
         return
@@ -1512,22 +1653,22 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
 
 async def main():
     if not IS_REAL_TOKEN:
-        print("[Telegram Bot] Haqiqiy BOT_TOKEN kiritilmagan. Bot sokin kutish rejimida (Graceful Idle).")
-        print("[Eslatma] Botni ishga tushirish uchun .env fayliga BOT_TOKEN=<tokeningiz> ni yozing.")
-        print("[Tizim] Platformaning qolgan barcha qismlari (Backend, Frontend) xatosiz ishlashda davom etmoqda.")
+        print("[Telegram Bot] Haqiqiy BOT_TOKEN kiritilmagan. Bot sokin kutiş rejimida (Graceful Idle).")
+        print("[Eslatma] Botni işga tuşiriş uçun .env fayliga BOT_TOKEN=<tokeningiz> ni yozing.")
+        print("[Tizim] Platformaning qolgan barça qismlari (Backend, Frontend) xatosiz işlaşda davom etmoqda.")
         while True:
             await asyncio.sleep(3600)
         return
 
-    print("[Telegram Bot] Muvaffaqiyatli ishga tushdi...")
+    print("[Telegram Bot] Muvaffaqiyatli işga tuşdi...")
     enable_polling = os.getenv("ENABLE_LOCAL_BOT_POLLING", "").strip().lower() in ("1", "true", "yes")
     try:
         wh = await bot.get_webhook_info()
         if wh.url and not enable_polling:
             print(
-                f"ℹ️ [Telegram Bot] Jonli webhook allaqachon ulangan: {wh.url}\n"
-                "Render webhookini o'chirib yubormaslik uchun lokal polling ishga tushirilmadi.\n"
-                "Lokalda majburiy polling ishlatish uchun: ENABLE_LOCAL_BOT_POLLING=true bilan ishga tushiring."
+                f"ℹ️ [Telegram Bot] Jonli webhook allaqaçon ulangan: {wh.url}\n"
+                "Render webhookini õçirib yubormaslik uçun lokal polling işga tuşirilmadi.\n"
+                "Lokalda majburiy polling işlatiş uçun: ENABLE_LOCAL_BOT_POLLING=true bilan işga tuşiring."
             )
             return
 

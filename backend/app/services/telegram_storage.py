@@ -18,14 +18,16 @@ def get_admin_chat_id() -> str:
     return os.getenv("ADMIN_TELEGRAM_ID", "8692713738").strip()
 
 
-async def backup_video_to_telegram(file_bytes: bytes, filename: str, caption: str = "") -> str | None:
-    """
-    Videoni Telegram bulutiga zaxira (backup) sifatida yuklaydi.
-    Telegram qaytargan permanent 'file_id' ni qaytaradi.
-    """
+async def _backup_bytes_to_telegram(
+    file_bytes: bytes,
+    filename: str,
+    tag: str = "#BACKUP_VIDEO",
+    caption: str = "",
+) -> str | None:
+    """Faylni Telegram bulutiga zaxira sifatida yuklaydi va permanent file_id qaytaradi."""
     bot_token = get_bot_token()
     admin_chat_id = get_admin_chat_id()
-    if not bot_token or not admin_chat_id:
+    if not bot_token or not admin_chat_id or not file_bytes:
         return None
 
     try:
@@ -36,15 +38,17 @@ async def backup_video_to_telegram(file_bytes: bytes, filename: str, caption: st
             }
             data = {
                 "chat_id": admin_chat_id,
-                "caption": f"💾 #BACKUP_VIDEO: {caption or filename}"
+                "caption": f"💾 {tag}: {caption or filename}"
             }
             res = await client.post(url, data=data, files=files)
             if res.status_code == 200:
                 result = res.json().get("result", {})
                 doc = result.get("document") or result.get("video")
+                if not doc and result.get("photo"):
+                    doc = result["photo"][-1]
                 if doc and "file_id" in doc:
                     file_id = doc["file_id"]
-                    print(f"✅ [Telegram Cloud Storage] Video zaxiraga olindi! file_id: {file_id[:20]}...")
+                    print(f"✅ [Telegram Cloud Storage] Zaxiraga olindi! file_id: {file_id[:20]}...")
                     return file_id
             else:
                 print(f"⚠️ [Telegram Cloud Storage] Telegramga yuklashda xatolik: {res.text}")
@@ -54,9 +58,19 @@ async def backup_video_to_telegram(file_bytes: bytes, filename: str, caption: st
     return None
 
 
+async def backup_video_to_telegram(file_bytes: bytes, filename: str, caption: str = "") -> str | None:
+    """Videoni Telegram bulutiga zaxira (backup) sifatida yuklaydi."""
+    return await _backup_bytes_to_telegram(file_bytes, filename, tag="#BACKUP_VIDEO", caption=caption)
+
+
+async def backup_image_to_telegram(file_bytes: bytes, filename: str, caption: str = "") -> str | None:
+    """Profil rasmini Telegram bulutiga zaxira (backup) sifatida yuklaydi."""
+    return await _backup_bytes_to_telegram(file_bytes, filename, tag="#BACKUP_AVATAR", caption=caption)
+
+
 async def restore_video_from_telegram(file_id: str, target_path: str) -> bool:
     """
-    Telegram bulutidan videoni `file_id` orqali yuklab olib `target_path` ga saqlaydi.
+    Telegram bulutidan faylni (video yoki rasm) `file_id` orqali yuklab olib `target_path` ga saqlaydi.
     """
     bot_token = get_bot_token()
     if not bot_token or not file_id:
@@ -81,7 +95,7 @@ async def restore_video_from_telegram(file_id: str, target_path: str) -> bool:
                 target_file.parent.mkdir(parents=True, exist_ok=True)
                 with open(target_file, "wb") as f:
                     f.write(file_res.content)
-                print(f"🎉 [Telegram Restore] Video diskka yuklandi: {target_path}")
+                print(f"🎉 [Telegram Restore] Fayl diskka yuklandi: {target_path}")
                 return True
     except Exception as e:
         print(f"⚠️ [Telegram Restore Error]: {e}")

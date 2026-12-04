@@ -110,7 +110,7 @@ class OrderItemSchema(BaseModel):
 class OrderCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=200)
     customer_phone: str = Field(min_length=7, max_length=30)
-    shipping_city: str = "Toshkent"
+    shipping_city: str = "Toşkent"
     shipping_address: str | None = None
     payment_method: str = "click"
     items: list[OrderItemSchema]
@@ -155,7 +155,7 @@ class NotifyOut(BaseModel):
 DEFAULT_PRODUCTS = [
     {
         "name": "FootballRise Smart Ball Pro",
-        "description": "IoT sensori bilan jihozlangan aqlli to'p. Shot power, Spin, va Ball trajectory real-vaqtda tahlil qilinadi.",
+        "description": "IoT sensori bilan jihozlangan aqlli tõp. Shot power, Spin, va Ball trajectory real-vaqtda tahlil qilinadi.",
         "price": 890000,
         "category": "smart",
         "badge": "AI",
@@ -164,7 +164,7 @@ DEFAULT_PRODUCTS = [
     },
     {
         "name": "FRC-7 AI Kamera",
-        "description": "240fps gacha yozib, avtomatik highlight video tayyorlaydi. Skautlar diqqatini jalb qiluvchi professional yozib olish.",
+        "description": "240fps gaça yozib, avtomatik highlight video tayyorlaydi. Skautlar diqqatini jalb qiluvçi professional yozib oliş.",
         "price": 1490000,
         "category": "smart",
         "badge": "Pro",
@@ -172,8 +172,8 @@ DEFAULT_PRODUCTS = [
         "stock": 8,
     },
     {
-        "name": "Elite Futbol To'pi (FIFA Approved)",
-        "description": "FIFA Quality Pro sertifikatiga ega, barcha ob-havo sharoitida professional o'yin uchun.",
+        "name": "Elite Futbol Tõpi (FIFA Approved)",
+        "description": "FIFA Quality Pro sertifikatiga ega, barça ob-havo şaroitida professional õyin uçun.",
         "price": 320000,
         "category": "equip",
         "badge": None,
@@ -191,7 +191,7 @@ DEFAULT_PRODUCTS = [
     },
     {
         "name": "Nike Mercurial Vapor 16 (Futsal)",
-        "description": "Yengil va tezkor futsal butsasi. Dar maydonlarda maksimal nazorat uchun.",
+        "description": "Yengil va tezkor futsal butsasi. Dar maydonlarda maksimal nazorat uçun.",
         "price": 650000,
         "category": "boots",
         "badge": None,
@@ -345,7 +345,7 @@ def shop_notify(data: NotifyCreate, db: Session = Depends(get_db)):
     req = ShopNotifyRequest(phone=data.phone, product_id=data.product_id)
     db.add(req)
     db.commit()
-    return {"ok": True, "message": "Telefon raqamingiz saqlandi. Mahsulot qo'lga tegishi bilan xabar beramiz!"}
+    return {"ok": True, "message": "Telefon raqamingiz saqlandi. Mahsulot qõlga tegişi bilan xabar beramiz!"}
 
 
 @router.get("/api/admin/shop-notify",

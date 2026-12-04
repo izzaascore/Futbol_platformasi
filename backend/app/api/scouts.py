@@ -36,7 +36,7 @@ from app.schemas import ScoutReportCreate, ScoutReportOut
 def create_scout_report(scout_id: int, report_data: ScoutReportCreate, db: Session = Depends(get_db)):
     scout = db.query(Scout).filter(Scout.id == scout_id).first()
     if not scout or not scout.is_pro:
-        raise HTTPException(status_code=403, detail="Faqat PRO skautlar hisobot yozishi mumkin")
+        raise HTTPException(status_code=403, detail="Faqat PRO skautlar hisobot yozişi mumkin")
     
     report = ScoutReport(scout_id=scout_id, **report_data.model_dump())
     db.add(report)
@@ -62,7 +62,7 @@ def create_scout_invitation(
 ):
     player = db.query(Player).filter(Player.id == data.player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
 
     invitation = ScoutInvitation(
         scout_id=current_user.id,
@@ -103,7 +103,7 @@ def respond_to_invitation(
     check_ownership(invited_player.user_id if invited_player else None, current_user, "taklifnoma")
     status = data.get("status")
     if status not in ["qabul_qilindi", "rad_etildi"]:
-        raise HTTPException(status_code=400, detail="Noto'g'ri holat")
+        raise HTTPException(status_code=400, detail="Notõğri holat")
     inv.status = status
     db.commit()
     db.refresh(inv)
@@ -127,7 +127,7 @@ def get_admin_scouts(db: Session = Depends(get_db)):
             "id": s.id,
             "user_id": s.user_id,
             "full_name": s.full_name or (f"{u.first_name} {u.last_name}" if u else "Noma'lum"),
-            "organization": s.organization or "Ko'rsatilmagan",
+            "organization": s.organization or "Kõrsatilmagan",
             "contact_info": s.contact_info or (u.email if u else None),
             "is_pro": s.is_pro,
             "status": status_val,
@@ -146,7 +146,7 @@ def get_admin_scouts(db: Session = Depends(get_db)):
                 "id": None,
                 "user_id": u.id,
                 "full_name": f"{u.first_name} {u.last_name}",
-                "organization": "Ko'rsatilmagan",
+                "organization": "Kõrsatilmagan",
                 "contact_info": u.email,
                 "is_pro": False,
                 "status": status_val,
@@ -161,7 +161,7 @@ def get_admin_scouts(db: Session = Depends(get_db)):
 def approve_scout(user_id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     
     user.status = UserStatus.ACTIVE
     scout = db.query(Scout).filter(Scout.user_id == user.id).first()
@@ -183,7 +183,7 @@ def approve_scout(user_id: int, db: Session = Depends(get_db)):
             user.telegram_id,
             f"🎉 <b>Tabriklaymiz, {user.first_name}!</b>\n\n"
             f"Sizning Future <b>Scout PRO</b> akkreditatsiyangiz ma'muriyat tomonidan tasdiqlandi! ✅\n\n"
-            f"Endi siz platformadagi barcha yosh iqtidorlar statistikasi, tahlillari va ularni ko'rikka taklif qilish imkoniyatiga to'liq egasiz.\n\n"
+            f"Endi siz platformadagi barça yoş iqtidorlar statistikasi, tahlillari va ularni kõrikka taklif qiliş imkoniyatiga tõliq egasiz.\n\n"
             f"🌐 Havola: {webapp_url}/scouts"
         )
     return {"message": "Skaut muvaffaqiyatli tasdiqlandi", "user_id": user.id, "status": "active"}
@@ -192,7 +192,7 @@ def approve_scout(user_id: int, db: Session = Depends(get_db)):
 def reject_scout(user_id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     
     user.status = UserStatus.BANNED
     scout = db.query(Scout).filter(Scout.user_id == user.id).first()
@@ -204,8 +204,8 @@ def reject_scout(user_id: int, db: Session = Depends(get_db)):
         notify_telegram_user(
             user.telegram_id,
             f"⚠️ <b>Hurmatli {user.first_name}!</b>\n\n"
-            f"Afsuski, sizning skautlik arizangiz ma'lumotlar yetarli bo'lmagani yoki tasdiqlanmagani sababli rad etildi.\n"
-            f"Qo'shimcha savollar bo'lsa, @FutureAdminBot ga murojaat qilishingiz mumkin."
+            f"Afsuski, sizning skautlik arizangiz ma'lumotlar yetarli bõlmagani yoki tasdiqlanmagani sababli rad etildi.\n"
+            f"Qõşimça savollar bõlsa, @FutureAdminBot ga murojaat qilişingiz mumkin."
         )
     return {"message": "Skaut arizasi rad etildi", "user_id": user.id, "status": "banned"}
 

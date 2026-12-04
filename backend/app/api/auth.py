@@ -82,6 +82,9 @@ def _build_user_dict(user: User, db: Session) -> dict:
             user_dict["player_id"] = player.id
             user_dict["team"] = player.team
             user_dict["position"] = player.position
+            user_dict["photo_url"] = player.photo_url or user.profile_image
+            if not user_dict.get("profile_image") and player.photo_url:
+                user_dict["profile_image"] = player.photo_url
     return user_dict
 
 
@@ -95,14 +98,14 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
         if not tg_data.init_data or not verify_telegram_init_data(tg_data.init_data, bot_token):
             raise HTTPException(
                 status_code=401,
-                detail="Xavfsizlik xatosi: Telegram haqiqiylik imzosi (HMAC) tasdiqlanmadi yoki ma'lumotlar soxtalashtirilgan!"
+                detail="Xavfsizlik xatosi: Telegram haqiqiylik imzosi (HMAC) tasdiqlanmadi yoki ma'lumotlar soxtalaştirilgan!"
             )
 
     elif IS_PRODUCTION:
         # Productionda BOT_TOKEN bo'lmasa, imzo tekshirilmay qolmasligi kerak
         raise HTTPException(status_code=503, detail="Telegram autentifikatsiyasi sozlanmagan")
 
-    clean_first = (tg_data.first_name or "Futbolchi").strip() or "Futbolchi"
+    clean_first = (tg_data.first_name or "Futbolçi").strip() or "Futbolçi"
     clean_last = (tg_data.last_name or "").strip()
 
     # 2. Telegram foydalanuvchisi mavjudligini tekshirish
@@ -137,6 +140,8 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
             db.commit()
         else:
             player.user_id = user.id
+            if not user.profile_image and player.photo_url:
+                user.profile_image = player.photo_url
             db.commit()
     else:
         changed = False
@@ -174,19 +179,22 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
     # Mijoz o'zini admin qilib ro'yxatdan o'ta olmaydi
     if user_data.role not in (UserRole.PLAYER, UserRole.SCOUT):
-        raise HTTPException(status_code=403, detail="Bu rolni tanlash mumkin emas")
+        raise HTTPException(status_code=403, detail="Bu rolni tanlaş mumkin emas")
     if user_data.email:
         existing_email = db.query(User).filter(User.email == user_data.email).first()
         if existing_email:
-            raise HTTPException(status_code=400, detail="Email allaqachon ro'yxatdan o'tgan")
+            raise HTTPException(status_code=400, detail="Email allaqaçon rõyxatdan õtgan")
     
     user_dict = user_data.model_dump()
     user_dict["first_name"] = " ".join((user_dict.get("first_name") or "").strip().split())
     user_dict["last_name"] = " ".join((user_dict.get("last_name") or "").strip().split())
     password = user_dict.pop("password")
     
-    player_fields = {k: user_dict.pop(k, None) for k in ["position", "height", "weight", "preferred_foot", "team", "video_link"]}
+    player_fields = {k: user_dict.pop(k, None) for k in ["city", "position", "height", "weight", "preferred_foot", "team", "video_link"]}
     scout_fields = {k: user_dict.pop(k, None) for k in ["organization", "license_url"]}
+
+    if player_fields.get("city") and not (user_dict.get("address") or "").strip():
+        user_dict["address"] = player_fields["city"]
     
     user_dict["password_hash"] = get_password_hash(password)
     
@@ -202,12 +210,14 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     
     if user.role == UserRole.PLAYER:
         player_name = f"{user.first_name} {user.last_name}".strip()
+        resolved_city = player_fields.get("city") or user.address
         existing_p = db.query(Player).filter(
             (Player.user_id == user.id) | (Player.full_name == player_name)
         ).first()
         if existing_p:
             existing_p.user_id = user.id
             existing_p.age = user.age
+            existing_p.city = resolved_city
             existing_p.position = player_fields["position"]
             existing_p.height = player_fields["height"]
             existing_p.weight = player_fields["weight"]
@@ -220,6 +230,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
                 user_id=user.id,
                 full_name=player_name,
                 age=user.age,
+                city=resolved_city,
                 position=player_fields["position"],
                 height=player_fields["height"],
                 weight=player_fields["weight"],
@@ -234,7 +245,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             submission = GoalSubmission(
                 player_id=player.id,
                 video_url=player_fields["video_link"],
-                description="Ro'yxatdan o'tishdagi video"
+                description="Rõyxatdan õtişdagi video"
             )
             db.add(submission)
             db.commit()
@@ -254,9 +265,9 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         org_name = scout_fields.get("organization") or "Korsatilmagan"
         lic_url = scout_fields.get("license_url") or "Yuklanmagan"
         notify_admin_bot(
-            f"🎯 <b>Yangi Skaut Ro'yxatdan O'tdi!</b>\n\n"
+            f"🎯 <b>Yangi Skaut Rõyxatdan Õtdi!</b>\n\n"
             f"👤 <b>Skaut:</b> {user.first_name} {user.last_name}\n"
-            f"🏢 <b>Tashkilot/Klub:</b> {org_name}\n"
+            f"🏢 <b>Taşkilot/Klub:</b> {org_name}\n"
             f"📄 <b>Litsenziya:</b> {lic_url}\n"
             f"🆔 <b>User ID:</b> <code>{user.id}</code>\n"
             f"Holat: <b>Kutilmoqda (Pending)</b>"
@@ -334,9 +345,9 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
         if has_telegram_account:
             raise HTTPException(
                 status_code=401,
-                detail="Ushbu hisob Telegram orqali parolsiz ochilgan bo'lishi mumkin. Kirish uchun 'Telegram orqali 1-bosqichda kirish' tugmasini bosing."
+                detail="Uşbu hisob Telegram orqali parolsiz oçilgan bõlişi mumkin. Kiriş uçun 'Telegram orqali 1-bosqiçda kiriş' tugmasini bosing."
             )
-        raise HTTPException(status_code=401, detail="Ism, familiya yoki parol noto'g'ri")
+        raise HTTPException(status_code=401, detail="Ism, familiya yoki parol notõğri")
 
     access_token = create_access_token(data={"sub": str(matched_user.id)})
     user_dict = _build_user_dict(matched_user, db)
@@ -371,7 +382,7 @@ def logout(request: Request, db: Session = Depends(get_db)):
                 db.commit()
         except Exception:
             pass
-    return {"message": "Tizimdan muvaffaqiyatli chiqildi (Logged out)"}
+    return {"message": "Tizimdan muvaffaqiyatli çiqildi (Logged out)"}
 
 @router.patch("/users/{user_id}/profile-image", response_model=UserOut)
 def update_profile_image(
@@ -382,29 +393,78 @@ def update_profile_image(
 ):
     # Faqat o'z profilini yoki admin o'zgartira oladi
     if current_user.id != user_id and current_user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Faqat o'z profilingizni o'zgartira olasiz!")
+        raise HTTPException(status_code=403, detail="Faqat õz profilingizni õzgartira olasiz!")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     user.profile_image = image_data.profile_image
+    player = db.query(Player).filter(Player.user_id == user.id).first()
+    if player:
+        player.photo_url = image_data.profile_image
     db.commit()
     db.refresh(user)
     return user
 
 @router.post("/api/auth/upload-avatar")
 async def upload_avatar(file: UploadFile = File(...)):
+    import hashlib
     from app.core.database import ROOT_DIR
+    from app.services.telegram_storage import backup_image_to_telegram
+
     allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
     suffix = pathlib.Path(file.filename or "avatar.jpg").suffix.lower()
     if suffix not in allowed_extensions:
         suffix = ".jpg"
+
+    contents = await file.read()
+    safe_name = f"avatar_{uuid.uuid4().hex}{suffix}"
+
+    cloudinary_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "").strip()
+    cloudinary_key = (os.getenv("CLOUDINARY_API_KEY") or "").strip()
+    cloudinary_secret = (os.getenv("CLOUDINARY_API_SECRET") or "").strip()
+    use_cloudinary = bool(
+        cloudinary_name and cloudinary_key and cloudinary_secret and cloudinary_name != "your_cloud_name"
+    )
+
+    if use_cloudinary:
+        try:
+            import cloudinary
+            import cloudinary.uploader
+            cloudinary.config(
+                cloud_name=cloudinary_name,
+                api_key=cloudinary_key,
+                api_secret=cloudinary_secret,
+                secure=True,
+            )
+            upload_res = cloudinary.uploader.upload(
+                contents,
+                resource_type="image",
+                folder="future_avatars",
+            )
+            cloud_url = upload_res.get("secure_url") or upload_res.get("url")
+            if cloud_url:
+                return {"url": cloud_url, "avatar_url": cloud_url}
+        except Exception as cloud_err:
+            print(f"[Cloudinary Avatar Upload Notice]: {cloud_err}")
+
     avatars_dir = ROOT_DIR / "uploads" / "avatars"
     avatars_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = f"avatar_{uuid.uuid4().hex}{suffix}"
     file_path = avatars_dir / safe_name
-    contents = await file.read()
     with open(file_path, "wb") as buffer:
         buffer.write(contents)
+
+    tg_file_id = await backup_image_to_telegram(contents, safe_name, caption=f"Avatar: {safe_name}")
+    if tg_file_id:
+        file_hash = hashlib.sha256(tg_file_id.encode("utf-8")).hexdigest()[:24]
+        tg_cache_path = avatars_dir / f"tg_img_{file_hash}{suffix}"
+        try:
+            with open(tg_cache_path, "wb") as cache_f:
+                cache_f.write(contents)
+        except Exception:
+            pass
+        tg_url = f"/api/media/telegram-image/{tg_file_id}"
+        return {"url": tg_url, "avatar_url": tg_url, "telegram_file_id": tg_file_id}
+
     public_url = f"/uploads/avatars/{safe_name}"
     return {"url": public_url, "avatar_url": public_url}
 
@@ -421,10 +481,10 @@ async def upload_user_video(
 ):
     # Faqat o'z videosini yuklaydi yoki admin
     if current_user.id != user_id and current_user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Faqat o'z profilingizga video yuklay olasiz!")
+        raise HTTPException(status_code=403, detail="Faqat õz profilingizga video yuklay olasiz!")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     
     import pathlib
     import re
@@ -481,7 +541,7 @@ async def upload_user_video(
             )
             video_url = result.get("secure_url", "")
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Cloudinary yuklashda xatolik: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Cloudinary yuklaşda xatolik: {str(e)}")
     else:
         # Cloudinary sozlanmagan — lokal saqlash + Telegram Cloud zaxirasi
         import uuid
@@ -493,13 +553,13 @@ async def upload_user_video(
         file_path = videos_dir / safe_name
         contents = await file.read()
         if not contents:
-            raise HTTPException(status_code=400, detail="Yuklangan video fayli bo'sh")
+            raise HTTPException(status_code=400, detail="Yuklangan video fayli bõş")
         with open(file_path, "wb") as buffer:
             buffer.write(contents)
         video_url = f"/uploads/videos/{safe_name}"
 
         # Telegram bulutiga zaxira yuklash (Render diskni tozalab yuborganda avtomatik qaytarish uchun)
-        tg_file_id = await backup_video_to_telegram(contents, safe_name, caption=f"{video_title} (Foydalanuvchi: {user_id})")
+        tg_file_id = await backup_video_to_telegram(contents, safe_name, caption=f"{video_title} (Foydalanuvçi: {user_id})")
 
     user_video = UserVideo(
         user_id=user_id,
@@ -542,7 +602,7 @@ def delete_user_video(
     
     # Faqat video egasi yoki admin o'chira oladi
     if video.user_id != current_user.id and current_user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Bu videoni o'chirish uchun ruxsatingiz yo'q!")
+        raise HTTPException(status_code=403, detail="Bu videoni õçiriş uçun ruxsatingiz yõq!")
     
     # Cloudinary dan ham o'chirish
     try:
@@ -570,7 +630,7 @@ def delete_user_video(
 
     db.delete(video)
     db.commit()
-    return {"message": "Video muvaffaqiyatli o'chirildi"}
+    return {"message": "Video muvaffaqiyatli õçirildi"}
 
 
 
@@ -611,7 +671,7 @@ def admin_get_users(db: Session = Depends(get_db)):
             "full_name": f"{u.first_name} {u.last_name}",
             "role": u.role.value if hasattr(u.role, "value") else str(u.role),
             "status": u.status.value if hasattr(u.status, "value") else str(u.status),
-            "city": u.address or "O'zbekiston",
+            "city": u.address or "Õzbekiston",
             "email": u.email,
             "kyc_document_url": u.kyc_document_url,
             "created_at": u.created_at.isoformat() if u.created_at else None
@@ -626,12 +686,12 @@ def admin_toggle_user_status(
     db: Session = Depends(get_db)
 ):
     if current_user.id == user_id:
-        raise HTTPException(status_code=400, detail="O'zingizning admin hisobingizni bloklay olmaysiz!")
+        raise HTTPException(status_code=400, detail="Õzingizning admin hisobingizni bloklay olmaysiz!")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     if user.role == UserRole.ADMIN:
-        raise HTTPException(status_code=400, detail="Boshqa admin hisobini bloklash mumkin emas")
+        raise HTTPException(status_code=400, detail="Boşqa admin hisobini bloklaş mumkin emas")
     user.status = UserStatus.ACTIVE if user.status == UserStatus.BANNED else UserStatus.BANNED
     db.commit()
     return {

@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { resolveMediaUrl } from '../utils/videoUtils';
 
 // Telegram-style color gradients based on name hash
 const TELEGRAM_GRADIENTS = [
@@ -39,7 +41,7 @@ export function getNameGradient(name) {
  * Otherwise, renders a Telegram-style circle with the user's initials & vibrant gradient.
  */
 export default function UserAvatar({
-  name = 'Foydalanuvchi',
+  name = 'Foydalanuvçi',
   src = null,
   size = 'md', // 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   className = '',
@@ -48,11 +50,17 @@ export default function UserAvatar({
 }) {
   const [imageError, setImageError] = useState(false);
 
+  const resolvedSrc = resolveMediaUrl(src, API_URL);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [resolvedSrc]);
+
   // Check if src is valid and not a placeholder dummy image
-  const isDummyPlaceholder = !src || 
-    src === '/images/player.jpg' || 
-    src.includes('default_player') ||
-    src.includes('mixkit-');
+  const isDummyPlaceholder = !resolvedSrc || 
+    resolvedSrc === '/images/player.jpg' || 
+    resolvedSrc.includes('default_player') ||
+    resolvedSrc.includes('mixkit-');
     
   const showImage = !isDummyPlaceholder && !imageError;
 
@@ -80,7 +88,7 @@ export default function UserAvatar({
     return (
       <div className={`relative overflow-hidden shrink-0 border border-white/15 bg-stone-900 ${currentSizeClass} ${currentRounded} ${className}`}>
         <img
-          src={src}
+          src={resolvedSrc}
           alt={name}
           onError={() => setImageError(true)}
           className="w-full h-full object-cover"

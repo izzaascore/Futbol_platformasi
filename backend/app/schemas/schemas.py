@@ -25,6 +25,7 @@ class UserCreate(UserBase):
     kyc_document_url: str | None = None
     profile_image: str | None = None
     # Player fields
+    city: str | None = None
     position: str | None = None
     height: int | None = None
     weight: int | None = None

@@ -28,9 +28,9 @@ import { API_URL } from '../config';
 
 // Uzbekistan Regions & Center Coordinates
 const REGIONS = [
-  { id: "ALL", name: "Barchasi", lat: 41.2995, lon: 69.2401, zoom: 11, arenas: "Barcha arenalar" },
-  { id: "Toshkent", name: "Toshkent", lat: 41.2995, lon: 69.2401, zoom: 12, arenas: "3 ta arena" },
-  { id: "Farg'ona", name: "Farg'ona", lat: 40.3864, lon: 71.7843, zoom: 13, arenas: "4 ta arena" },
+  { id: "ALL", name: "Barçasi", lat: 41.2995, lon: 69.2401, zoom: 11, arenas: "Barça arenalar" },
+  { id: "Toşkent", name: "Toşkent", lat: 41.2995, lon: 69.2401, zoom: 12, arenas: "3 ta arena" },
+  { id: "Farğona", name: "Farğona", lat: 40.3864, lon: 71.7843, zoom: 13, arenas: "4 ta arena" },
   { id: "Andijon", name: "Andijon", lat: 40.7821, lon: 72.3442, zoom: 13, arenas: "1 ta arena" },
   { id: "Namangan", name: "Namangan", lat: 41.0058, lon: 71.6436, zoom: 13, arenas: "1 ta arena" },
   { id: "Samarqand", name: "Samarqand", lat: 39.6542, lon: 66.9597, zoom: 13, arenas: "1 ta arena" }
@@ -63,7 +63,7 @@ export default function StadiumsPage() {
   const [userCoords, setUserCoords] = useState(null);
   const [accuracyRadius, setAccuracyRadius] = useState(null);
   const [geoLocating, setGeoLocating] = useState(false);
-  const [geoStatus, setGeoStatus] = useState("Qurilma joylashuvi aniqlanmoqda...");
+  const [geoStatus, setGeoStatus] = useState("Qurilma joylaşuvi aniqlanmoqda...");
   const [locationSource, setLocationSource] = useState(''); // 'gps' | 'ip'
 
   // Leaflet Map Refs
@@ -96,7 +96,7 @@ export default function StadiumsPage() {
         if (data && data.latitude && data.longitude) {
           const lat = parseFloat(data.latitude);
           const lon = parseFloat(data.longitude);
-          const city = data.city || data.region || "Toshkent";
+          const city = data.city || data.region || "Toşkent";
           
           setUserCoords({ lat, lon });
           setAccuracyRadius(500);
@@ -161,7 +161,7 @@ export default function StadiumsPage() {
         const fallbackSuccess = await fetchIPLocationFallback();
         setGeoLocating(false);
         if (!fallbackSuccess) {
-          setGeoStatus("Joylashuv aniqlanmadi (Brauzerda ruxsat bering)");
+          setGeoStatus("Joylaşuv aniqlanmadi (Brauzerda ruxsat bering)");
         }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -173,7 +173,7 @@ export default function StadiumsPage() {
     manualRegionClickRef.current = false;
     if (userCoords && mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([userCoords.lat, userCoords.lon], 16, { duration: 1.2 });
-      setGeoStatus("📍 Qurilmangiz markazlashtirildi");
+      setGeoStatus("📍 Qurilmangiz markazlaştirildi");
     } else {
       detectDeviceLocation();
     }
@@ -187,7 +187,7 @@ export default function StadiumsPage() {
   const fetchStadiums = async () => {
     setLoading(true);
     try {
-      const regionParam = selectedRegion === "ALL" ? "barchasi" : selectedRegion;
+      const regionParam = selectedRegion === "ALL" ? "barçasi" : selectedRegion;
       const res = await fetch(`${API_URL}/api/stadiums?region=${encodeURIComponent(regionParam)}`);
       if (res.ok) {
         let data = await res.json();
@@ -467,7 +467,7 @@ export default function StadiumsPage() {
             {/* User GPS button */}
             <button
               onClick={handleCenterOnUser}
-              title="Mening aniq qurilma koordinatamga borish"
+              title="Mening aniq qurilma koordinatamga boriş"
               className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider border flex items-center gap-2 transition-all duration-300 shadow-md ${
                 userCoords
                   ? 'bg-white text-black border-white shadow-glow'
@@ -476,7 +476,7 @@ export default function StadiumsPage() {
             >
               <Target className={`w-3.5 h-3.5 ${geoLocating ? 'animate-spin' : ''}`} />
               <span>
-                {geoLocating ? "Aniqlanmoqda..." : userCoords ? "Aniq Joyim" : "Joyimni Topish"}
+                {geoLocating ? "Aniqlanmoqda..." : userCoords ? "Aniq Joyim" : "Joyimni Topiş"}
               </span>
             </button>
 
@@ -488,7 +488,7 @@ export default function StadiumsPage() {
                   mapTheme === 'dark' ? 'bg-white text-black font-black shadow-glow' : 'text-stone-400 hover:text-white'
                 }`}
               >
-                🌙 Qorong'u
+                🌙 Qoronğu
               </button>
               <button
                 onClick={() => setMapTheme('street')}
@@ -496,7 +496,7 @@ export default function StadiumsPage() {
                   mapTheme === 'street' ? 'bg-white text-black font-black shadow-glow' : 'text-stone-400 hover:text-white'
                 }`}
               >
-                ☀️ Ko'cha
+                ☀️ Kõça
               </button>
               <button
                 onClick={() => setMapTheme('satellite')}
@@ -504,7 +504,7 @@ export default function StadiumsPage() {
                   mapTheme === 'satellite' ? 'bg-white text-black font-black shadow-glow' : 'text-stone-400 hover:text-white'
                 }`}
               >
-                🛰️ Yo'ldosh
+                🛰️ Yõldoş
               </button>
             </div>
           </div>
@@ -589,7 +589,7 @@ export default function StadiumsPage() {
                     <span className="text-2xl font-heading font-black text-white">
                       {selectedStadium.price_per_hour.toLocaleString('uz-UZ')}
                     </span>
-                    <span className="text-[10px] text-stone-300 font-bold uppercase ml-1.5">so'm / soat</span>
+                    <span className="text-[10px] text-stone-300 font-bold uppercase ml-1.5">sõm / soat</span>
                   </div>
 
                   {/* Rating Badge */}
@@ -616,7 +616,7 @@ export default function StadiumsPage() {
                   </span>
                   {selectedStadium.has_lights && (
                     <span className="px-2.5 py-1 rounded-lg bg-white/10 text-stone-200 border border-white/20 flex items-center gap-1">
-                      <Moon className="w-3 h-3" /> Yoritgichlar bor
+                      <Moon className="w-3 h-3" /> Yoritgiçlar bor
                     </span>
                   )}
                   <span className="px-2 py-1 rounded-lg bg-white/5 text-stone-200 border border-white/15">
@@ -634,7 +634,7 @@ export default function StadiumsPage() {
                     className="min-h-[46px] px-3 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/20 text-white text-xs font-heading font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-colors"
                   >
                     <Navigation className="w-4 h-4 text-white" />
-                    <span>Yo'nalish</span>
+                    <span>Yõnaliş</span>
                   </motion.button>
 
                   {/* 2. BAND QILISH (Direct Phone Call) */}
@@ -644,7 +644,7 @@ export default function StadiumsPage() {
                     className="min-h-[46px] px-3 py-2.5 rounded-2xl bg-white hover:bg-stone-200 text-black text-xs font-heading font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-glow transition-all"
                   >
                     <Phone className="w-4 h-4 fill-black" />
-                    <span>Band Qilish</span>
+                    <span>Band Qiliş</span>
                   </motion.button>
 
                 </div>
@@ -684,7 +684,7 @@ export default function StadiumsPage() {
                     </h4>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className={`text-[10px] font-black ${isSelected ? 'text-black' : 'text-stone-300'}`}>
-                        {s.price_per_hour.toLocaleString('uz-UZ')} so'm
+                        {s.price_per_hour.toLocaleString('uz-UZ')} sõm
                       </span>
                       {s.distanceKm && (
                         <span className={`text-[9px] font-black ${isSelected ? 'text-black/80' : 'text-stone-300'}`}>
@@ -720,7 +720,7 @@ export default function StadiumsPage() {
 
                 <div className="flex items-center gap-2 mb-2 text-white text-xs font-heading font-black uppercase tracking-wider">
                   <Navigation className="w-4 h-4 text-white" />
-                  <span>Marshrut & Navigatsiya</span>
+                  <span>Marşrut & Navigatsiya</span>
                 </div>
 
                 <h3 className="text-lg font-black uppercase tracking-tight text-white mb-1">
@@ -728,7 +728,7 @@ export default function StadiumsPage() {
                 </h3>
                 
                 <p className="text-xs text-stone-400 mb-6 font-medium">
-                  {userCoords ? "📍 Sizning joyingizdan to'g'ridan-to'g'ri marshrut:" : "Qaysi xaritada yo'l ko'rsatilsin?"}
+                  {userCoords ? "📍 Sizning joyingizdan tõğridan-tõğri marşrut:" : "Qaysi xaritada yõl kõrsatilsin?"}
                 </p>
 
                 <div className="space-y-3">

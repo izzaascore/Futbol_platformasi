@@ -31,6 +31,30 @@ export function getVideoDuration(file) {
 }
 
 /**
+ * Resolves any image/avatar/media path into a browser-loadable URL using API_URL for /uploads or /api paths,
+ * while preserving Vercel public static paths (/images/, /assets/) and external URLs.
+ */
+export function resolveMediaUrl(url, apiUrl = '') {
+  if (!url) return '';
+  const trimmed = String(url).trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/images/') || trimmed.startsWith('/assets/')) {
+    return trimmed;
+  }
+  const base = String(apiUrl || '').replace(/\/+$/, '');
+  if (!base) return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${base}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+}
+
+/**
  * Resolves any video URL (Cloudinary, local /uploads, /api/media/telegram, or legacy raw Telegram file_id)
  * into a playable URL for <video>.
  */
@@ -45,7 +69,7 @@ export function resolveVideoUrl(url, apiUrl) {
   if (!trimmed.includes('/') && !trimmed.includes('.') && trimmed.length >= 15) {
     return `${apiUrl}/api/media/telegram/${trimmed}`;
   }
-  return `${apiUrl}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+  return resolveMediaUrl(trimmed, apiUrl);
 }
 
 /**

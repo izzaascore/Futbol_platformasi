@@ -8,7 +8,15 @@ import {
 } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import UserAvatar from '../components/UserAvatar';
+import VideoWorkspacePlayer from '../components/VideoWorkspacePlayer';
 import { API_URL } from '../config';
+import { resolveMediaUrl } from '../utils/videoUtils';
+import {
+  UZ_REGIONS,
+  foldUzbekText,
+  matchesPositionCategory,
+  formatPositionLabel,
+} from '../utils/footballOptions';
 
 const TiltCard = ({ children, className, onClick }) => {
   const x = useMotionValue(0);
@@ -58,8 +66,34 @@ const PlayersPage = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [ageFilter, setAgeFilter] = useState('all');
+  const [regionFilter, setRegionFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlayer, setSelectedPlayer] = useState(null);
+  const [playerVideos, setPlayerVideos] = useState([]);
+  const [loadingPlayerVideos, setLoadingPlayerVideos] = useState(false);
+
+  useEffect(() => {
+    if (!selectedPlayer?.id) {
+      setPlayerVideos([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingPlayerVideos(true);
+    fetch(`${API_URL}/api/players/${selectedPlayer.id}/videos`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!cancelled) setPlayerVideos(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setPlayerVideos([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPlayerVideos(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlayer?.id]);
 
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isScoutPro, setIsScoutPro] = useState(false);
@@ -111,7 +145,7 @@ const PlayersPage = () => {
       {
         id: 1,
         sender: 'them',
-        text: `Assalomu alaykum! Men ${p.full_name} (${p.club}). Future platformasida mashg'ulotlarim va natijalarimni kuzatib borishingiz mumkin. Qanday savolingiz yoki taklifingiz bor?`,
+        text: `Assalomu alaykum! Men ${p.full_name} (${p.club}). Future platformasida maşğulotlarim va natijalarimni kuzatib borişingiz mumkin. Qanday savolingiz yoki taklifingiz bor?`,
         time: 'Hozir'
       }
     ];
@@ -141,8 +175,8 @@ const PlayersPage = () => {
       setIsTyping(false);
       const responses = [
         "Rahmat xabaringiz uchun! Murabbiyim bilan maslahatlashib, albatta ko'rib chiqamiz ⚽️",
-        "Taklifingiz uchun tashakkur! Agar klub nomidan bo'lsa, platformadagi rasmiy ko'rik taklifnomasini ham yuborishingiz mumkin.",
-        "Qiziqish bildirganingiz uchun rahmat! Mashg'ulot videolarim va statistika tahlillarim doimiy yangilanib boradi."
+        "Taklifingiz uçun taşakkur! Agar klub nomidan bõlsa, platformadagi rasmiy kõrik taklifnomasini ham yuborişingiz mumkin.",
+        "Qiziqiş bildirganingiz uçun rahmat! Maşğulot videolarim va statistika tahlillarim doimiy yangilanib boradi."
       ];
       const replyText = responses[Math.floor(Math.random() * responses.length)];
       const replyMsg = {
@@ -243,14 +277,14 @@ const PlayersPage = () => {
             registered.push({
               ...p,
               id: p.id || idx + 100,
-              full_name: fullName || 'Futbolchi',
+              full_name: fullName || 'Futbolçi',
               position: (p.position || 'hujumchi').toLowerCase(),
               rating: p.rating || 85,
               age: p.age || 18,
-              club: p.team || p.club || "Mustaqil Futbolchi",
-              city: p.city || 'Toshkent',
+              club: p.team || p.club || "Mustaqil Futbolçi",
+              city: p.city || 'Toşkent',
               market_value: p.market_value || '—',
-              image: p.photo_url || p.avatar_url || p.profile_image || null,
+              image: resolveMediaUrl(p.photo_url || p.avatar_url || p.profile_image, API_URL) || null,
               stats: p.stats || { pac: 82, sho: 78, pas: 80, dri: 82, def: 58, phy: 76 },
               is_real_registered: true
             });
@@ -272,7 +306,7 @@ const PlayersPage = () => {
                   // Foydalanuvchi allaqachon ro'yxatda bor - uni yangilab, boshiga PIN qilamiz
                   const existing = registered[existingIdx];
                   existing.is_pinned = true;
-                  if (u.profile_image) existing.image = u.profile_image;
+                  if (u.profile_image) existing.image = resolveMediaUrl(u.profile_image, API_URL);
                   registered.splice(existingIdx, 1);
                   registered.unshift(existing);
                 } else if (myName) {
@@ -285,7 +319,7 @@ const PlayersPage = () => {
                     rating: u.rating || 88,
                     age: u.age || 19,
                     club: u.team || "Mening Profilim",
-                    city: u.address || 'Toshkent',
+                    city: u.address || 'Toşkent',
                     market_value: u.market_value || '—',
                     image: u.profile_image || null,
                     stats: { pac: 88, sho: 85, pas: 86, dri: 89, def: 65, phy: 80 },
@@ -316,11 +350,19 @@ const PlayersPage = () => {
     if (filter === 'registered') {
       return p.is_pinned === true;
     }
-    const pos = (p.position || '').toLowerCase();
-    const matchPos = filter === 'all' || pos === filter || (filter === 'hujumchi' && pos.includes('hujum')) || (filter === 'yarimhimoyachi' && (pos.includes('yarim') || pos.includes('midfield'))) || (filter === 'himoyachi' && pos.includes('himoya')) || (filter === 'darvozabon' && pos.includes('darvoza'));
-    const name = (p.full_name || '').toLowerCase();
-    const matchSearch = !searchQuery || name.includes(searchQuery.toLowerCase()) || (p.club || '').toLowerCase().includes(searchQuery.toLowerCase());
-    
+    const matchPos = matchesPositionCategory(p.position, filter);
+    const name = foldUzbekText(p.full_name || '');
+    const q = foldUzbekText(searchQuery);
+    const matchSearch = !q || name.includes(q) || foldUzbekText(p.club || '').includes(q) || foldUzbekText(p.city || '').includes(q);
+    const playerCity = foldUzbekText(p.city || p.address || '');
+    const targetRegion = foldUzbekText(
+      regionFilter
+        .replace(/ shahri$/i, '')
+        .replace(/ viloyati$/i, '')
+        .replace(/ Respublikasi$/i, '')
+    );
+    const matchRegion = regionFilter === 'all' || playerCity.includes(targetRegion);
+
     let matchAge = true;
     const age = Number(p.age) || 18;
     if (ageFilter === 'u16') matchAge = age <= 16;
@@ -328,7 +370,7 @@ const PlayersPage = () => {
     else if (ageFilter === 'u21') matchAge = age > 18 && age <= 21;
     else if (ageFilter === 'senior') matchAge = age > 21;
 
-    return matchPos && matchSearch && matchAge;
+    return matchPos && matchSearch && matchRegion && matchAge;
   }).sort((a, b) => {
     // PIN qilingan (tizimga kirgan foydalanuvchi) doimo eng birinchi
     if (a.is_pinned && !b.is_pinned) return -1;
@@ -359,7 +401,7 @@ const PlayersPage = () => {
                 IQTIDORLAR <span className="text-gradient">BAZASI</span>
               </h1>
               <p className="text-stone-300 font-normal max-w-xl text-sm leading-relaxed">
-                Markaziy Osiyoning eng istiqbolli yosh futbolchilari. Rasmiy reytinglar, tahlillar va to'g'ridan-to'g'ri skauting aloqalari.
+                Markaziy Osiyoning eng istiqbolli yoş futbolçilari. Rasmiy reytinglar, tahlillar va tõğridan-tõğri skauting aloqalari.
               </p>
             </motion.div>
 
@@ -373,7 +415,7 @@ const PlayersPage = () => {
               <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
               <input 
                 type="text" 
-                placeholder="Futbolchi ismi yoki klubini qidiring..."
+                placeholder="Futbolçi ismi yoki klubini qidiring..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white/[0.04] border border-white/15 text-white placeholder-stone-500 text-xs focus:outline-none focus:border-white transition shadow-sm backdrop-blur-md"
@@ -391,11 +433,11 @@ const PlayersPage = () => {
             {/* Position Pills */}
             <div className="w-full lg:w-auto overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/10 touch-pan-x overscroll-x-contain">
               {[
-                { id: 'all', label: 'Barchasi' },
+                { id: 'all', label: 'Barçasi' },
                 { id: 'registered', label: '📌 Mening Profilim' },
-                { id: 'hujumchi', label: 'Hujumchi' },
+                { id: 'hujumchi', label: 'Hujumçi' },
                 { id: 'yarimhimoyachi', label: 'Yarim himoya' },
-                { id: 'himoyachi', label: 'Himoyachi' },
+                { id: 'himoyachi', label: 'Himoyaçi' },
                 { id: 'darvozabon', label: 'Darvozabon' }
               ].map(tab => (
                 <button
@@ -415,7 +457,7 @@ const PlayersPage = () => {
             {/* Age Filter */}
             <div className="w-full lg:w-auto overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/10 touch-pan-x overscroll-x-contain">
               {[
-                { id: 'all', label: 'Barcha yoshlar' },
+                { id: 'all', label: 'Barça yoşlar' },
                 { id: 'u16', label: 'U-16' },
                 { id: 'u18', label: 'U-18' },
                 { id: 'u21', label: 'U-21' },
@@ -433,6 +475,21 @@ const PlayersPage = () => {
                   {ag.label}
                 </button>
               ))}
+            </div>
+
+            {/* Region Filter */}
+            <div className="w-full lg:w-auto flex-shrink-0">
+              <select
+                value={regionFilter}
+                onChange={(e) => setRegionFilter(e.target.value)}
+                aria-label="Hudud bõyiça filtrlaş"
+                className="w-full lg:w-52 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/15 text-xs font-bold text-white focus:outline-none focus:border-white cursor-pointer"
+              >
+                <option value="all" className="bg-stone-900">Barça hududlar (14)</option>
+                {UZ_REGIONS.map((reg) => (
+                  <option key={reg} value={reg} className="bg-stone-900">{reg}</option>
+                ))}
+              </select>
             </div>
 
             {/* Scout Pro Mode Toggle */}
@@ -459,12 +516,12 @@ const PlayersPage = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
-                    📌 Ochiq Ro'yxat
+                    📌 Oçiq Rõyxat
                   </span>
-                  <span className="text-[11px] text-stone-400">Haqiqiy futbolchilar</span>
+                  <span className="text-[11px] text-stone-400">Haqiqiy futbolçilar</span>
                 </div>
                 <p className="text-white text-xs font-bold mt-0.5">
-                  Siz ham futbolchimisiz? O'z profilingizni bazaga qo'shing va birinchi o'ringa PIN qiling!
+                  Siz ham futbolçimisiz? Õz profilingizni bazaga qõşing va birinçi õringa PIN qiling!
                 </p>
               </div>
             </div>
@@ -473,7 +530,7 @@ const PlayersPage = () => {
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-heading font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 flex-shrink-0 transition active:scale-95 shadow-lg shadow-emerald-500/20"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              + Ro'yxatdan O'tish
+              + Rõyxatdan Õtiş
             </Link>
           </div>
 
@@ -484,9 +541,9 @@ const PlayersPage = () => {
                 <UserPlus className="w-9 h-9 text-stone-400" />
               </div>
               <div>
-                <h3 className="font-heading font-black text-2xl uppercase text-white mb-2">Hali Hech Kim Yo'q</h3>
+                <h3 className="font-heading font-black text-2xl uppercase text-white mb-2">Hali Heç Kim Yõq</h3>
                 <p className="text-stone-400 text-sm max-w-sm mx-auto leading-relaxed">
-                  Bu platforma yangi boshlanyapti. Birinchi bo'lib ro'yxatdan o'ting va profilingiz bazaning <span className="text-white font-bold">birinchi o'rnida</span> turadi!
+                  Bu platforma yangi boşlanyapti. Birinçi bõlib rõyxatdan õting va profilingiz bazaning <span className="text-white font-bold">birinçi õrnida</span> turadi!
                 </p>
               </div>
               <Link
@@ -494,7 +551,7 @@ const PlayersPage = () => {
                 className="px-8 py-3.5 rounded-xl bg-white text-black font-heading font-black text-xs uppercase tracking-wider shadow-glow hover:bg-stone-200 transition flex items-center gap-2"
               >
                 <UserPlus className="w-4 h-4" />
-                Ro'yxatdan O'tish — Bepul
+                Rõyxatdan Õtiş — Bepul
               </Link>
             </div>
           )}
@@ -511,7 +568,7 @@ const PlayersPage = () => {
                 <div className="relative aspect-[4/5] w-full overflow-hidden bg-stone-900 flex items-center justify-center">
                   {player.image && !player.image.includes('player.jpg') ? (
                     <img
-                      src={player.image}
+                      src={resolveMediaUrl(player.image, API_URL)}
                       alt={player.full_name}
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="w-full h-full object-cover object-top filter brightness-95 group-hover:scale-105 transition-transform duration-500"
@@ -528,14 +585,7 @@ const PlayersPage = () => {
                   <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-10 gap-2">
                     <div className="flex flex-col gap-1 items-start">
                       <span className="px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/20 text-[9px] font-heading font-black uppercase text-white tracking-wider">
-                        {(() => {
-                          const pos = (player.position || '').toLowerCase();
-                          if (pos.includes('hujum') || pos === 'fw') return 'Hujumchi';
-                          if (pos.includes('yarim') || pos === 'mf') return 'Yarim Himoya';
-                          if (pos.includes('himoya') || pos === 'df') return 'Himoyachi';
-                          if (pos.includes('darvoza') || pos === 'gk') return 'Darvozabon';
-                          return player.position || 'Hujumchi';
-                        })()}
+                        {formatPositionLabel(player.position)}
                       </span>
                       {player.is_real_registered || player.is_pinned ? (
                         <span className="px-2 py-0.5 rounded-md bg-emerald-500 text-stone-950 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 shadow-md shadow-emerald-500/30">
@@ -560,7 +610,7 @@ const PlayersPage = () => {
                     <div className="flex items-center gap-2 text-xs text-stone-300 mt-1">
                       <span>{player.city}</span>
                       <span className="w-1 h-1 rounded-full bg-stone-500"></span>
-                      <span>{player.age} yosh</span>
+                      <span>{player.age} yoş</span>
                     </div>
                   </div>
                 </div>
@@ -605,7 +655,7 @@ const PlayersPage = () => {
                           e.stopPropagation();
                           setChatPlayer(player);
                         }}
-                        title="Xabar yozish (Chat)"
+                        title="Xabar yoziş (Chat)"
                         className="p-2 rounded-lg bg-blue-600/15 hover:bg-blue-600/30 text-blue-400 hover:text-blue-300 border border-blue-500/20 transition flex items-center justify-center"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
@@ -629,12 +679,12 @@ const PlayersPage = () => {
           {filteredPlayers.length === 0 && (
             <div className="py-20 text-center rounded-2xl bg-white/[0.02] border border-white/10 border-dashed my-8">
               <Search className="w-10 h-10 mx-auto text-stone-500 mb-3" />
-              <p className="text-stone-400 font-medium text-sm">Ushbu parametrlar bo'yicha futbolchi topilmadi.</p>
+              <p className="text-stone-400 font-medium text-sm">Uşbu parametrlar bõyiça futbolçi topilmadi.</p>
               <button
                 onClick={() => { setFilter('all'); setAgeFilter('all'); setSearchQuery(''); }}
                 className="mt-4 px-5 py-2.5 rounded-lg bg-white text-black font-bold text-xs uppercase tracking-wider shadow-glow"
               >
-                Filtrlarni tiklash
+                Filtrlarni tiklaş
               </button>
             </div>
           )}
@@ -644,7 +694,7 @@ const PlayersPage = () => {
         {/* Player Detail / Scouting Dossier Modal */}
         {selectedPlayer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl">
-            <div className="relative w-full max-w-2xl rounded-3xl bg-[#030303] border border-white/20 p-6 sm:p-8 overflow-hidden shadow-2xl">
+            <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#030303] border border-white/20 p-6 sm:p-8 shadow-2xl">
               
               <button 
                 onClick={() => setSelectedPlayer(null)}
@@ -656,20 +706,24 @@ const PlayersPage = () => {
               <div className="flex flex-col sm:flex-row gap-6 items-start">
                 <div className="w-full sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden bg-stone-900 border border-white/15 flex-shrink-0 flex items-center justify-center">
                   {selectedPlayer.image && !selectedPlayer.image.includes('player.jpg') ? (
-                    <img src={selectedPlayer.image} alt={selectedPlayer.full_name} className="w-full h-full object-cover object-top" />
+                    <img
+                      src={resolveMediaUrl(selectedPlayer.image, API_URL)}
+                      alt={selectedPlayer.full_name}
+                      className="w-full h-full object-cover object-top"
+                    />
                   ) : (
                     <UserAvatar name={selectedPlayer.full_name} size="2xl" rounded="2xl" className="border-2 border-white/20" />
                   )}
                 </div>
                 <div className="flex-grow">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-heading font-black text-white uppercase tracking-wider mb-2">
-                    {selectedPlayer.position} • REYTING {selectedPlayer.rating || 90}
+                    {formatPositionLabel(selectedPlayer.position)} • REYTING {selectedPlayer.rating || 90}
                   </div>
                   <h3 className="font-heading font-black text-3xl uppercase text-white mb-1">
                     {selectedPlayer.full_name}
                   </h3>
                   <p className="text-stone-400 text-xs mb-4">
-                    {selectedPlayer.club} • {selectedPlayer.city} • {selectedPlayer.age} Yosh
+                    {selectedPlayer.club} • {selectedPlayer.city} • {selectedPlayer.age} Yoş
                   </p>
 
                   <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-white/[0.04] border border-white/10 mb-6 text-xs">
@@ -700,16 +754,35 @@ const PlayersPage = () => {
                       className="flex-grow py-3 rounded-xl bg-white text-black font-heading font-black text-xs uppercase tracking-wider shadow-glow hover:bg-stone-200 transition flex items-center justify-center gap-2"
                     >
                       <Send className="w-4 h-4" />
-                      Klubga Ko'rikka Taklif Qilish
+                      Klubga Kõrikka Taklif Qiliş
                     </button>
                     <button
                       onClick={() => setSelectedPlayer(null)}
                       className="px-4 py-3 rounded-xl bg-white/10 text-white font-bold text-xs uppercase tracking-wider hover:bg-white/20 border border-white/15"
                     >
-                      Yopish
+                      Yopiş
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* Player Videos Section (Mohirdev Praktikum Style) */}
+              <div className="mt-6 pt-6 border-t border-white/10">
+                <h4 className="font-heading font-black text-sm uppercase tracking-wider text-white mb-3">
+                  Õyinçi videolari
+                </h4>
+                {loadingPlayerVideos ? (
+                  <div className="py-8 flex items-center justify-center text-stone-400 text-xs gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Videolar yuklanmoqda...
+                  </div>
+                ) : (
+                  <VideoWorkspacePlayer
+                    items={playerVideos}
+                    playlistTitle="Õyinçi videolari"
+                    emptyTitle="Hozirça video yuklanmagan"
+                    emptySubtitle="Uşbu futbolçi hali gol yoki maşğulot videosi yuklamagan."
+                  />
+                )}
               </div>
 
             </div>
@@ -728,17 +801,17 @@ const PlayersPage = () => {
               </button>
 
               <h3 className="font-heading font-black text-2xl uppercase text-white mb-1">
-                Rasmiy Ko'rik Taklifnomasi
+                Rasmiy Kõrik Taklifnomasi
               </h3>
               <p className="text-stone-400 text-xs mb-6">
-                {selectedPlayer.full_name} ga klubingiz nomidan rasmiy taklifnoma yuborish.
+                {selectedPlayer.full_name} ga klubingiz nomidan rasmiy taklifnoma yuboriş.
               </p>
 
               {inviteSuccess ? (
                 <div className="py-8 text-center">
                   <CheckCircle2 className="w-14 h-14 text-emerald-400 mx-auto mb-3" />
                   <h4 className="font-heading font-black text-xl text-white uppercase">Taklifnoma Muvaffaqiyatli Yuborildi!</h4>
-                  <p className="text-stone-400 text-xs mt-1">Futbolchi profilingiz orqali aloqaga chiqadi.</p>
+                  <p className="text-stone-400 text-xs mt-1">Futbolçi profilingiz orqali aloqaga çiqadi.</p>
                 </div>
               ) : (
                 <form onSubmit={handleSendInvitation} className="flex flex-col gap-3.5 text-xs">
@@ -754,7 +827,7 @@ const PlayersPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Ko'rik Sanasi va Joyi:</label>
+                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Kõrik Sanasi va Joyi:</label>
                     <input 
                       type="text" 
                       required
@@ -765,7 +838,7 @@ const PlayersPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Aloqa Uchun Telefon / Telegram:</label>
+                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Aloqa Uçun Telefon / Telegram:</label>
                     <input 
                       type="text" 
                       required
@@ -776,10 +849,10 @@ const PlayersPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Qo'shimcha Xabar:</label>
+                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Qõşimça Xabar:</label>
                     <textarea 
                       rows={3}
-                      placeholder="Futbolchiga taklif tafsilotlari..."
+                      placeholder="Futbolçiga taklif tafsilotlari..."
                       value={inviteForm.message}
                       onChange={(e) => setInviteForm({ ...inviteForm, message: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/15 text-white placeholder-stone-500 focus:outline-none focus:border-white resize-none"
@@ -791,7 +864,7 @@ const PlayersPage = () => {
                     disabled={isSendingInvite}
                     className="w-full mt-2 py-3.5 rounded-xl bg-white text-black font-heading font-black text-xs uppercase tracking-wider shadow-glow hover:bg-stone-200 transition"
                   >
-                    {isSendingInvite ? "Yuborilmoqda..." : "Taklifnomani Yuborish"}
+                    {isSendingInvite ? "Yuborilmoqda..." : "Taklifnomani Yuboriş"}
                   </button>
                 </form>
               )}
@@ -839,7 +912,7 @@ const PlayersPage = () => {
               <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#030303]/40">
                 <div className="text-center my-2">
                   <span className="px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[10px] text-stone-400 font-mono">
-                    Future Shaxsiy Chat (Telegram/Instagram uslubida)
+                    Future Şaxsiy Chat (Telegram/Instagram uslubida)
                   </span>
                 </div>
 

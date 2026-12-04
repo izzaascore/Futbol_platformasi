@@ -8,6 +8,7 @@ import {
 import { Link } from 'react-router-dom';
 import PageTransition from '../components/PageTransition';
 import { API_URL } from '../config';
+import { resolveMediaUrl } from '../utils/videoUtils';
 
 // Dynamic SVG Radar Chart component
 const RadarChart = ({ stats = { pac: 85, sho: 78, pas: 82, dri: 84, def: 65, phy: 72 } }) => {
@@ -217,13 +218,13 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
             Future <span className="text-amber-500">ScoutPRO</span> Kabineti
           </h1>
           <p className="text-sm text-stone-400 max-w-lg mb-6 leading-relaxed">
-            O'zbekiston bo'ylab yosh iqtidorlar bazasi, rasmiy ko'rik sinovlari, professional AI tahlillari va klublar uchun markazlashgan skauting tizimi.
+            Õzbekiston bõylab yoş iqtidorlar bazasi, rasmiy kõrik sinovlari, professional AI tahlillari va klublar uçun markazlaşgan skauting tizimi.
           </p>
 
           <div className="max-w-md bg-stone-900/60 border border-amber-500/20 rounded-2xl p-4 mb-8 text-left flex items-start gap-3 backdrop-blur-md">
             <Lock className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
             <p className="text-xs text-stone-300 leading-relaxed">
-              Yosh futbolchilarning xavfsizligi va shaxsiy ma'lumotlarini himoya qilish maqsadida, Scout PRO tizimi faqat tasdiqlangan skautlar, klublar va murabbiylar uchun ochiq.
+              Yoş futbolçilarning xavfsizligi va şaxsiy ma'lumotlarini himoya qiliş maqsadida, Scout PRO tizimi faqat tasdiqlangan skautlar, klublar va murabbiylar uçun oçiq.
             </p>
           </div>
 
@@ -232,13 +233,13 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
               to="/login" 
               className="flex-1 py-3.5 px-6 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-[0_0_20px_rgba(217,119,6,0.4)] text-center"
             >
-              Tizimga Kirish
+              Tizimga Kiriş
             </Link>
             <Link 
               to="/register" 
               className="flex-1 py-3.5 px-6 bg-stone-900 hover:bg-stone-800 border border-white/10 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all text-center"
             >
-              Skaut Ro'yxatdan O'tish
+              Skaut Rõyxatdan Õtiş
             </Link>
           </div>
         </div>
@@ -256,19 +257,19 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
           <div className="w-16 h-16 bg-blue-500/10 border border-blue-500/30 rounded-2xl flex items-center justify-center mb-6 text-blue-500">
             <AlertCircle className="w-8 h-8" />
           </div>
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-blue-400 mb-2">Futbolchi Hisobi</span>
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-blue-400 mb-2">Futbolçi Hisobi</span>
           <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight max-w-md mb-3">
-            ScoutPRO Faqat Skaut va Murabbiylar Uchun
+            ScoutPRO Faqat Skaut va Murabbiylar Uçun
           </h2>
           <p className="text-sm text-stone-400 max-w-md mb-8 leading-relaxed">
-            Hurmatli <strong className="text-white">{user.first_name}</strong>, siz tizimga futbolchi sifatida kirgansiz. O'z statistikangizni va video gollaringizni profil sahifangizda boshqarishingiz mumkin.
+            Hurmatli <strong className="text-white">{user.first_name}</strong>, siz tizimga futbolçi sifatida kirgansiz. Õz statistikangizni va video gollaringizni profil sahifangizda boşqarişingiz mumkin.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
             <Link 
               to="/profile" 
               className="flex-1 py-3 px-6 bg-amber-500 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-amber-400 transition-all text-center"
             >
-              Profilimga O'tish
+              Profilimga Õtiş
             </Link>
           </div>
         </div>
@@ -298,10 +299,10 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 ⏳ Akkreditatsiya Kutilmoqda (Pending Approval)
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
-                Profilingiz Tekshiruvda
+                Profilingiz Tekşiruvda
               </h2>
               <p className="text-xs text-stone-400 mt-2 max-w-md">
-                Hurmatli <strong className="text-white">{user.first_name} {user.last_name}</strong>, skautlik arizangiz Future ma'muriyati (admin) tomonidan ko'rib chiqilmoqda.
+                Hurmatli <strong className="text-white">{user.first_name} {user.last_name}</strong>, skautlik arizangiz Future ma'muriyati (admin) tomonidan kõrib çiqilmoqda.
               </p>
             </div>
 
@@ -312,7 +313,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 <span className="text-white font-bold">{user.first_name} {user.last_name}</span>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-white/5">
-                <span className="text-stone-400">Tashkilot / Klub:</span>
+                <span className="text-stone-400">Taşkilot / Klub:</span>
                 <span className="text-amber-400 font-bold">{user.organization || "Mustaqil Skaut"}</span>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-white/5">
@@ -329,7 +330,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 <span className="text-stone-400">Holat:</span>
                 <span className="text-amber-400 font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 bg-amber-400 rounded-full animate-ping"></span>
-                  Moderator tekshiruvida
+                  Moderator tekşiruvida
                 </span>
               </div>
             </div>
@@ -339,7 +340,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
               <ShieldAlert className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
               <div className="text-[11px] text-stone-300 leading-relaxed">
                 <strong className="text-amber-400 block mb-1">Xavfsizlik va ma'lumotlar himoyasi:</strong>
-                Future platformasida yosh iqtidorlar shug'ullanadi. Begona yoki tasdiqlanmagan shaxslar bolalarning shaxsiy kontaktlari va joylashuvini ko'ra olmasligi uchun barcha yangi skautlar qat'iy tekshiruvdan o'tkaziladi. Admin tasdiqlashi bilan to'liq Scout PRO paneli ochiladi.
+                Future platformasida yoş iqtidorlar şuğullanadi. Begona yoki tasdiqlanmagan şaxslar bolalarning şaxsiy kontaktlari va joylaşuvini kõra olmasligi uçun barça yangi skautlar qat'iy tekşiruvdan õtkaziladi. Admin tasdiqlaşi bilan tõliq Scout PRO paneli oçiladi.
               </div>
             </div>
 
@@ -351,7 +352,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 className="flex-1 py-3 px-4 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-[0_0_20px_rgba(217,119,6,0.3)] flex items-center justify-center gap-2"
               >
                 <RefreshCw className={`w-4 h-4 ${checkingAuth ? 'animate-spin' : ''}`} />
-                {checkingAuth ? "Tekshirilmoqda..." : "Holatni Qayta Tekshirish"}
+                {checkingAuth ? "Tekşirilmoqda..." : "Holatni Qayta Tekşiriş"}
               </button>
 
               <a 
@@ -360,7 +361,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 rel="noreferrer"
                 className="py-3 px-5 bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-colors border border-white/10 text-center"
               >
-                Admin Bilan Bog'lanish
+                Admin Bilan Boğlaniş
               </a>
             </div>
 
@@ -374,7 +375,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 }}
                 className="text-[11px] text-stone-500 hover:text-stone-300 uppercase tracking-widest font-bold transition-colors"
               >
-                Boshqa hisobga o'tish (Chiqish)
+                Boşqa hisobga õtiş (Çiqiş)
               </button>
             </div>
           </div>
@@ -415,13 +416,13 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
             
             <div className="flex gap-2">
               <Link to="/players" className="hidden md:flex px-4 py-2 bg-stone-900 border border-white/10 rounded-md text-xs font-bold uppercase text-white items-center gap-2 hover:border-amber-500 transition-colors">
-                <Search className="w-4 h-4 text-stone-400"/> O'yinchilarni Qidirish
+                <Search className="w-4 h-4 text-stone-400"/> Õyinçilarni Qidiriş
               </Link>
               <button 
                 onClick={() => window.print()}
                 className="px-4 py-2 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 rounded-md text-xs font-black uppercase text-stone-950 shadow-[0_0_15px_rgba(217,119,6,0.4)] transition-all"
               >
-                Hisobot Chop Etish
+                Hisobot Çop Etiş
               </button>
             </div>
           </div>
@@ -432,7 +433,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
           {/* Sidebar */}
           <div className="w-full md:w-64 flex flex-col gap-2">
             {[
-              { id: 'dashboard', label: 'Bosh Panel', icon: <Target className="w-4 h-4"/> },
+              { id: 'dashboard', label: 'Boş Panel', icon: <Target className="w-4 h-4"/> },
               { id: 'bookmarks', label: `Kuzatuv (${shortlist.length})`, icon: <BookMarked className="w-4 h-4"/> },
               { id: 'reports', label: 'AI Analizlar', icon: <FileText className="w-4 h-4"/> },
               { id: 'offers', label: `Taklifnomalar (${invitations.length})`, icon: <Mail className="w-4 h-4"/> }
@@ -460,7 +461,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 {/* Stats Row */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {[
-                    { label: "Kuzatuvdagi O'yinchilar", val: shortlist.length, icon: <Eye className="text-blue-500"/>, color: 'blue' },
+                    { label: "Kuzatuvdagi Õyinçilar", val: shortlist.length, icon: <Eye className="text-blue-500"/>, color: 'blue' },
                     { label: "Yuborilgan Takliflar", val: invitations.length, icon: <Mail className="text-amber-500"/>, color: 'amber' },
                     { label: "Bazada Mavjud Iqtidorlar", val: players.length, icon: <Zap className="text-purple-500"/>, color: 'purple' }
                   ].map((stat, i) => (
@@ -489,14 +490,15 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                        <div className="relative w-40 h-40 mb-4">
                           <div className="absolute inset-0 bg-amber-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
                           <img 
-                            src={topPlayer.photo_url || "/images/future_crest.jpg"} 
+                            src={resolveMediaUrl(topPlayer.photo_url, API_URL) || "/images/future_crest.jpg"} 
+                            onError={(e) => { e.currentTarget.src = "/images/future_crest.jpg"; }}
                             className="w-full h-full rounded-full object-cover border-4 border-white/10 relative z-10" 
                             alt={topPlayer.full_name} 
                           />
                        </div>
                        <h2 className="text-2xl font-black text-white uppercase tracking-tight">{topPlayer.full_name}</h2>
                        <p className="text-amber-500 font-bold text-xs uppercase tracking-widest mt-1">
-                         {topPlayer.team || "Erkin Agent"} • {topPlayer.position || "Hujumchi"}
+                         {topPlayer.team || "Erkin Agent"} • {topPlayer.position || "Hujumçi"}
                        </p>
                        <div className="mt-3 flex items-center gap-2">
                          <span className="px-3 py-1 bg-[#030303] border border-white/10 rounded-full text-xs font-mono font-bold text-white">
@@ -515,7 +517,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                           <Zap className="w-3.5 h-3.5 text-amber-500"/> AI Skaut Xulosasi
                         </div>
                         <p className="text-xs text-stone-300 font-light leading-relaxed">
-                          Maydonda to'p bilan ishlash aniqligi ({topPlayer.pass_accuracy || 80}%) va tezkor qaror qabul qilishi yuqori. Oxirgi ko'rik va video tahlillarga ko'ra jismoniy chidamliligi o'z toifasida eng yaxshilardan biri.
+                          Maydonda tõp bilan işlaş aniqligi ({topPlayer.pass_accuracy || 80}%) va tezkor qaror qabul qilişi yuqori. Oxirgi kõrik va video tahlillarga kõra jismoniy çidamliligi õz toifasida eng yaxşilardan biri.
                         </p>
                       </div>
 
@@ -527,14 +529,14 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                             : 'bg-amber-600 hover:bg-amber-500 text-white'
                         }`}
                       >
-                        {shortlist.some(p => p.id === topPlayer.id) ? "✓ Kuzatuvga Saqlangan" : "+ Kuzatuvga Qo'shish"}
+                        {shortlist.some(p => p.id === topPlayer.id) ? "✓ Kuzatuvga Saqlangan" : "+ Kuzatuvga Qõşiş"}
                       </button>
 
                       <Link 
                         to="/players"
                         className="w-full py-3 bg-stone-800 hover:bg-stone-700 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-colors border border-white/20 text-center"
                       >
-                        Barcha Iqtidorlarni Ko'rish
+                        Barça Iqtidorlarni Kõriş
                       </Link>
                     </div>
                   </div>
@@ -542,7 +544,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                   <div className="bg-stone-900/30 border border-white/10 rounded-2xl p-12 text-center">
                     <Target className="w-8 h-8 text-stone-600 mx-auto mb-3" />
                     <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-1">Iqtidorlar bazasi yuklanmoqda</h4>
-                    <p className="text-stone-400 text-xs">Platformaga yangi futbolchilar qo'shilishi bilan haftaning eng kuchli iqtidori bu yerda ko'rsatiladi.</p>
+                    <p className="text-stone-400 text-xs">Platformaga yangi futbolçilar qõşilişi bilan haftaning eng kuçli iqtidori bu yerda kõrsatiladi.</p>
                   </div>
                 )}
 
@@ -555,15 +557,15 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 <div className="flex justify-between items-center mb-6">
                   <div>
                     <h3 className="text-lg font-black text-white uppercase tracking-widest flex items-center gap-2">
-                      <BookMarked className="text-amber-500 w-5 h-5"/> Kuzatuv Ro'yxati (Shortlist)
+                      <BookMarked className="text-amber-500 w-5 h-5"/> Kuzatuv Rõyxati (Shortlist)
                     </h3>
-                    <p className="text-xs text-stone-400">Siz shaxsan kuzatib borayotgan yosh futbolchilar</p>
+                    <p className="text-xs text-stone-400">Siz şaxsan kuzatib borayotgan yoş futbolçilar</p>
                   </div>
                   <Link 
                     to="/players" 
                     className="px-4 py-2 bg-stone-900 border border-white/10 rounded-md text-xs font-bold uppercase text-amber-400 hover:border-amber-500 flex items-center gap-2 transition-colors"
                   >
-                    + Yangi O'yinchi Topish
+                    + Yangi Õyinçi Topiş
                   </Link>
                 </div>
                 
@@ -572,7 +574,8 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                     {shortlist.map((player) => (
                       <div key={player.id} className="flex bg-stone-900/50 border border-white/10 rounded-2xl p-4 gap-4 items-center hover:border-amber-500/50 transition-colors group">
                         <img 
-                          src={player.photo_url || "/images/future_crest.jpg"} 
+                          src={resolveMediaUrl(player.photo_url, API_URL) || "/images/future_crest.jpg"} 
+                          onError={(e) => { e.currentTarget.src = "/images/future_crest.jpg"; }}
                           className="w-20 h-20 rounded-xl object-cover grayscale group-hover:grayscale-0 transition-all border border-white/10" 
                           alt={player.full_name} 
                         />
@@ -581,7 +584,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                             <div>
                               <h4 className="font-black text-white uppercase tracking-tight text-lg">{player.full_name}</h4>
                               <span className="text-[10px] text-amber-500 font-bold uppercase tracking-widest">
-                                {player.position || "Futbolchi"} • {player.team || "Erkin agent"}
+                                {player.position || "Futbolçi"} • {player.team || "Erkin agent"}
                               </span>
                             </div>
                             <div className="bg-[#030303] px-2.5 py-1 rounded border border-white/10 text-sm font-black text-white">
@@ -597,7 +600,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                               onClick={() => toggleShortlist(player)}
                               className="text-[10px] font-bold text-rose-400 hover:text-rose-300 uppercase tracking-widest flex items-center gap-1"
                             >
-                              <Trash2 className="w-3 h-3"/> Kuzatuvdan O'chirish
+                              <Trash2 className="w-3 h-3"/> Kuzatuvdan Õçiriş
                             </button>
                           </div>
                         </div>
@@ -607,12 +610,12 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 ) : (
                   <div className="bg-stone-900/30 border border-white/10 rounded-2xl p-12 text-center">
                     <BookMarked className="w-8 h-8 text-stone-600 mx-auto mb-3" />
-                    <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-1">Kuzatuv ro'yxatingiz bo'sh</h4>
+                    <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-1">Kuzatuv rõyxatingiz bõş</h4>
                     <p className="text-stone-400 text-xs mb-4 max-w-sm mx-auto">
-                      O'yinchilar katalogidan iqtidorlarni ko'rib chiqib, ularni shaxsiy ro'yxatingizga qo'shishingiz mumkin.
+                      Õyinçilar katalogidan iqtidorlarni kõrib çiqib, ularni şaxsiy rõyxatingizga qõşişingiz mumkin.
                     </p>
                     <Link to="/players" className="inline-block px-5 py-2.5 bg-amber-500 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-amber-400 transition-colors">
-                      O'yinchilar Katalogini Ochish
+                      Õyinçilar Katalogini Oçiş
                     </Link>
                   </div>
                 )}
@@ -627,7 +630,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                     <h3 className="text-lg font-black text-white uppercase tracking-widest flex items-center gap-2">
                       <Zap className="text-amber-500 w-5 h-5"/> AI Skaut Tahlil Xulosalari
                     </h3>
-                    <p className="text-xs text-stone-400">Platformadagi iqtidorlar bo'yicha sun'iy intellekt tahlillari</p>
+                    <p className="text-xs text-stone-400">Platformadagi iqtidorlar bõyiça sun'iy intellekt tahlillari</p>
                   </div>
                 </div>
 
@@ -638,7 +641,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                         <div>
                           <h4 className="font-black text-white uppercase tracking-tight text-base">{p.full_name}</h4>
                           <span className="text-[10px] text-amber-500 font-bold uppercase tracking-widest">
-                            {p.team || "Erkin agent"} • {p.position || "Hujumchi"}
+                            {p.team || "Erkin agent"} • {p.position || "Hujumçi"}
                           </span>
                         </div>
                         <span className="px-2.5 py-1 text-[10px] font-black uppercase rounded bg-emerald-950/60 text-emerald-400 border border-emerald-900">
@@ -646,14 +649,14 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                         </span>
                       </div>
                       <p className="text-stone-300 text-sm leading-relaxed mb-4">
-                        Maydonda to'pni qabul qilish tezligi va zarbalar aniqligi yuqori. Pas aniqligi {p.pass_accuracy || 82}%. Professional klublar akademiyasi uchun tavsiya etiladi.
+                        Maydonda tõpni qabul qiliş tezligi va zarbalar aniqligi yuqori. Pas aniqligi {p.pass_accuracy || 82}%. Professional klublar akademiyasi uçun tavsiya etiladi.
                       </p>
                       <div className="flex gap-2">
                         <button 
                           onClick={() => toggleShortlist(p)}
                           className="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-white rounded-lg text-xs font-bold"
                         >
-                          {shortlist.some(s => s.id === p.id) ? "✓ Ro'yxatda" : "+ Kuzatuvga Olish"}
+                          {shortlist.some(s => s.id === p.id) ? "✓ Rõyxatda" : "+ Kuzatuvga Oliş"}
                         </button>
                       </div>
                     </div>
@@ -661,7 +664,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
 
                   {players.length === 0 && (
                     <div className="bg-stone-900/30 border border-white/10 rounded-2xl p-12 text-center text-stone-500 text-xs uppercase tracking-widest">
-                      Hozircha tahlillar tayyorlanmoqda...
+                      Hozirça tahlillar tayyorlanmoqda...
                     </div>
                   )}
                 </div>
@@ -674,9 +677,9 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                 <div className="flex justify-between items-center mb-4">
                   <div>
                     <h3 className="text-lg font-black text-white uppercase tracking-widest flex items-center gap-2">
-                      <Mail className="text-amber-500 w-5 h-5"/> Yuborilgan Ko'rik Taklifnomalari
+                      <Mail className="text-amber-500 w-5 h-5"/> Yuborilgan Kõrik Taklifnomalari
                     </h3>
-                    <p className="text-xs text-stone-400">O'yinchilarga jo'natilgan rasmiy sinov va ko'rik mashg'ulotlari</p>
+                    <p className="text-xs text-stone-400">Õyinçilarga jõnatilgan rasmiy sinov va kõrik maşğulotlari</p>
                   </div>
                   <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono font-bold rounded-lg">
                     {invitations.length} ta Taklifnoma
@@ -702,9 +705,9 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                               inv.status === 'rad_etildi' ? 'bg-rose-950/70 text-rose-400 border-rose-800' :
                               'bg-amber-950/70 text-amber-400 border-amber-800 animate-pulse'
                             }`}>
-                              {inv.status === 'qabul_qilindi' ? '✓ O\'yinchi Qabul Qildi' :
+                              {inv.status === 'qabul_qilindi' ? '✓ O\'yinçi Qabul Qildi' :
                                inv.status === 'rad_etildi' ? '✕ Rad Etildi' :
-                               '⏳ Kutilmoqda (O\'yinchi ko\'rishi kutilmoqda)'}
+                               '⏳ Kutilmoqda (O\'yinçi ko\'rişi kutilmoqda)'}
                             </span>
                           </div>
                         </div>
@@ -735,10 +738,10 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                     {invitations.length === 0 && (
                       <div className="bg-stone-900/30 border border-white/10 rounded-2xl p-12 text-center">
                         <Mail className="w-8 h-8 text-stone-600 mx-auto mb-3" />
-                        <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-1">Hozircha taklifnomalar yuborilmagan</h4>
-                        <p className="text-stone-400 text-xs mb-4">Iqtidorli futbolchilar ro'yxatidan o'yinchi tanlab, ko'rikka taklif yuborishingiz mumkin.</p>
+                        <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-1">Hozirça taklifnomalar yuborilmagan</h4>
+                        <p className="text-stone-400 text-xs mb-4">Iqtidorli futbolçilar rõyxatidan õyinçi tanlab, kõrikka taklif yuborişingiz mumkin.</p>
                         <Link to="/players" className="inline-block px-5 py-2.5 bg-amber-500 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl hover:bg-amber-400 transition-colors">
-                          O'yinchilarni Ko'rish
+                          Õyinçilarni Kõriş
                         </Link>
                       </div>
                     )}

@@ -84,10 +84,10 @@ def admin_update_tournament(t_id: int, data: dict, db: Session = Depends(get_db)
     # Check frozen
     if t.status in ["completed", "yakunlangan", "Aktiv emas"]:
         if not data.get("emergency_reason"):
-            raise HTTPException(status_code=400, detail="Muzlatilgan (yakunlangan) turnirni faqat 'emergency_reason' ko'rsatib o'zgartirish mumkin!")
+            raise HTTPException(status_code=400, detail="Muzlatilgan (yakunlangan) turnirni faqat 'emergency_reason' kõrsatib õzgartiriş mumkin!")
         log = AuditLog(
             admin_id=current_user.id,
-            action=f"Muzlatilgan turnir o'zgartirildi. Sabab: {data['emergency_reason']}",
+            action=f"Muzlatilgan turnir õzgartirildi. Sabab: {data['emergency_reason']}",
             target_entity=f"Tournament_{t_id}"
         )
         db.add(log)
@@ -145,7 +145,7 @@ def join_tournament(tournament_id: int, participant_data: TournamentParticipantC
     # Check player exists
     player = db.query(Player).filter(Player.id == participant_data.player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
     
     participant = TournamentParticipant(
         tournament_id=tournament_id,

@@ -56,7 +56,7 @@ const TournamentsPage = () => {
                 TURNIRLAR VA <span className="text-gradient">KUBOKLAR</span>
               </h1>
               <p className="text-stone-300 font-normal text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-                Tarix aynan shu yerda, rasmiy chempionatlarda yoziladi. G'alaba qozoning, xalqaro skautlar e'tiboriga tushing va professional klublarga yo'l oling.
+                Tarix aynan şu yerda, rasmiy çempionatlarda yoziladi. Ğalaba qozoning, xalqaro skautlar e'tiboriga tuşing va professional klublarga yõl oling.
               </p>
             </motion.div>
           </div>
@@ -76,10 +76,10 @@ const TournamentsPage = () => {
                 <Trophy className="w-8 h-8" />
               </div>
               <h3 className="font-heading font-black text-2xl uppercase text-white mb-2">
-                Hozircha rasmiy turnirlar yo'q
+                Hozirça rasmiy turnirlar yõq
               </h3>
               <p className="text-stone-400 text-sm max-w-md mx-auto leading-relaxed">
-                Yaqin orada yangi turnirlar, kuboklar va skautlar ko'rigi e'lon qilinadi. Yangiliklarni kuzatib boring!
+                Yaqin orada yangi turnirlar, kuboklar va skautlar kõrigi e'lon qilinadi. Yangiliklarni kuzatib boring!
               </p>
             </div>
           ) : (
@@ -141,17 +141,17 @@ const TournamentsPage = () => {
                           <div className="text-[10px] text-stone-400 uppercase tracking-widest font-bold mb-1 flex items-center">
                             <MapPin className="w-3 h-3 mr-1 text-stone-400" /> Manzil
                           </div>
-                          <div className="text-sm text-white font-bold">{tournament.location || "Toshkent"}</div>
+                          <div className="text-sm text-white font-bold">{tournament.location || "Toşkent"}</div>
                         </div>
                         <div>
                           <div className="text-[10px] text-stone-400 uppercase tracking-widest font-bold mb-1 flex items-center">
-                            <Calendar className="w-3 h-3 mr-1 text-stone-400" /> Boshlanish Sanasi
+                            <Calendar className="w-3 h-3 mr-1 text-stone-400" /> Boşlaniş Sanasi
                           </div>
                           <div className="text-sm text-white font-bold">{tournament.start_date || "Tez kunda"}</div>
                         </div>
                         <div>
                           <div className="text-[10px] text-stone-400 uppercase tracking-widest font-bold mb-1 flex items-center">
-                            <Users className="w-3 h-3 mr-1 text-stone-400" /> Ishtirokchilar
+                            <Users className="w-3 h-3 mr-1 text-stone-400" /> Iştirokçilar
                           </div>
                           <div className="text-sm text-white font-bold">{tournament.teams_count || 16} Jamoa</div>
                         </div>
@@ -159,7 +159,7 @@ const TournamentsPage = () => {
                           <div className="text-[10px] text-stone-400 uppercase tracking-widest font-bold mb-1 flex items-center">
                             <Trophy className="w-3 h-3 mr-1 text-white" /> Mukofot
                           </div>
-                          <div className="text-sm text-white font-heading font-black">{tournament.prize || "Shartnoma"}</div>
+                          <div className="text-sm text-white font-heading font-black">{tournament.prize || "Şartnoma"}</div>
                         </div>
                       </div>
                     </div>
@@ -169,7 +169,7 @@ const TournamentsPage = () => {
                         onClick={() => { setSelectedTournament(tournament); setShowRegModal(true); }}
                         className="flex-1 bg-white hover:bg-stone-200 text-black font-heading font-black text-xs uppercase tracking-widest py-3.5 rounded-xl transition duration-300 shadow-glow flex items-center justify-center gap-2"
                       >
-                        <Users className="w-4 h-4" /> Jamoa Bilan Qatnashish
+                        <Users className="w-4 h-4" /> Jamoa Bilan Qatnaşiş
                       </button>
                     </div>
 
@@ -193,17 +193,17 @@ const TournamentsPage = () => {
               </button>
 
               <h3 className="font-heading font-black text-2xl uppercase text-white mb-1">
-                Turnirga Ro'yxatdan O'tish
+                Turnirga Rõyxatdan Õtiş
               </h3>
               <p className="text-stone-400 text-xs mb-6">
-                {selectedTournament.name} musobaqasida ishtirok etish uchun jamoangiz anketasini yuboring.
+                {selectedTournament.name} musobaqasida iştirok etiş uçun jamoangiz anketasini yuboring.
               </p>
 
               {successMsg ? (
                 <div className="py-8 text-center">
                   <CheckCircle2 className="w-14 h-14 text-emerald-400 mx-auto mb-3" />
                   <h4 className="font-heading font-black text-xl text-white uppercase">Ariza Qabul Qilindi!</h4>
-                  <p className="text-stone-400 text-xs mt-1">Tashkiliy qo'mita siz bilan 24 soat ichida bog'lanadi.</p>
+                  <p className="text-stone-400 text-xs mt-1">Taşkiliy qõmita siz bilan 24 soat içida boğlanadi.</p>
                 </div>
               ) : (
                 <form onSubmit={handleRegister} className="flex flex-col gap-3.5 text-xs">
@@ -217,7 +217,7 @@ const TournamentsPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Murabbiy / Mas'ul Shaxs:</label>
+                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Murabbiy / Mas'ul Şaxs:</label>
                     <input 
                       type="text" 
                       required
@@ -226,7 +226,7 @@ const TournamentsPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Aloqa Uchun Telefon:</label>
+                    <label className="text-stone-400 font-bold uppercase text-[10px] block mb-1">Aloqa Uçun Telefon:</label>
                     <input 
                       type="text" 
                       required
@@ -240,7 +240,7 @@ const TournamentsPage = () => {
                     disabled={isSubmitting}
                     className="w-full mt-2 py-3.5 rounded-xl bg-white text-black font-heading font-black text-xs uppercase tracking-wider shadow-glow hover:bg-stone-200 transition"
                   >
-                    {isSubmitting ? "Yuborilmoqda..." : "Arizani Yuborish"}
+                    {isSubmitting ? "Yuborilmoqda..." : "Arizani Yuboriş"}
                   </button>
                 </form>
               )}

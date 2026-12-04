@@ -1,24 +1,50 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mail, Calendar, MapPin, CheckCircle, XCircle, Shield, Award, PlaySquare, Video, ArrowUpRight, Play, Film, Loader2, X } from 'lucide-react';
-import { getVideoDuration, resolveVideoUrl, buildVideoTitle } from '../../utils/videoUtils';
+import { Mail, Calendar, MapPin, CheckCircle, XCircle, Shield, Award, PlaySquare, Video, ArrowUpRight, Film, Loader2, Camera } from 'lucide-react';
+import UserAvatar from '../../components/UserAvatar';
+import VideoWorkspacePlayer from '../../components/VideoWorkspacePlayer';
+import { getVideoDuration, buildVideoTitle } from '../../utils/videoUtils';
 import { API_URL } from '../../config';
 
 const PlayerDashboard = () => {
-  const userStr = localStorage.getItem('talaqCurrentUser');
-  const user = userStr ? JSON.parse(userStr) : null;
+  const [user, setUser] = useState(() => {
+    try {
+      const s = localStorage.getItem('talaqCurrentUser');
+      return s ? JSON.parse(s) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const syncAuth = () => {
+      try {
+        const s = localStorage.getItem('talaqCurrentUser');
+        setUser(s ? JSON.parse(s) : null);
+      } catch {
+        setUser(null);
+      }
+    };
+    window.addEventListener('futuro-auth-changed', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('futuro-auth-changed', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
 
   const [invitations, setInvitations] = useState([]);
   const [loadingInvites, setLoadingInvites] = useState(true);
   const [actionMessage, setActionMessage] = useState('');
 
   const [videoList, setVideoList] = useState([]);
-  const [playingVideo, setPlayingVideo] = useState(null);
-  const [videoPlaybackError, setVideoPlaybackError] = useState(false);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
   const [videoTitleInput, setVideoTitleInput] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState('');
   const [uploadError, setUploadError] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const videoInputRef = useRef(null);
+  const avatarInputRef = useRef(null);
 
   const playerId = user?.player_id || user?.id || 1;
   const videoUserId = user?.id || playerId;
@@ -40,12 +66,52 @@ const PlayerDashboard = () => {
             duration: v.duration || "00:15",
             date: "Saqlangan",
             views: 1,
+            status: v.status || "pending",
             url: v.video_url || v.file_path
           })));
         }
       }
     } catch (e) {
       // ignore
+    }
+  };
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !user?.id) return;
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    if (!token) {
+      setActionMessage("Rasm yuklaş uçun qayta tizimga kiring.");
+      return;
+    }
+    setAvatarUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const upRes = await fetch(`${API_URL}/api/auth/upload-avatar`, { method: 'POST', body: fd });
+      if (!upRes.ok) throw new Error("Rasm yuklanmadi");
+      const upData = await upRes.json();
+      const newUrl = upData.url || upData.avatar_url;
+      if (!newUrl) throw new Error("Rasm manzili topilmadi");
+
+      const patchRes = await fetch(`${API_URL}/users/${user.id}/profile-image`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ profile_image: newUrl }),
+      });
+      if (!patchRes.ok) throw new Error("Profil rasmi saqlanmadi");
+
+      const updatedUser = { ...user, profile_image: newUrl, photo_url: newUrl };
+      setUser(updatedUser);
+      localStorage.setItem('talaqCurrentUser', JSON.stringify(updatedUser));
+      window.dispatchEvent(new Event('futuro-auth-changed'));
+      setActionMessage("Profil rasmingiz yangilandi!");
+      setTimeout(() => setActionMessage(''), 4000);
+    } catch (err) {
+      setActionMessage(err.message || "Profil rasmini yangilaşda xatolik yuz berdi.");
+    } finally {
+      setAvatarUploading(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
     }
   };
 
@@ -62,10 +128,10 @@ const PlayerDashboard = () => {
           {
             id: 101,
             club_name: 'FC Pakhtakor U-19',
-            title: "Rasmiy Ko'rikka Taklifnoma",
+            title: "Rasmiy Kõrikka Taklifnoma",
             tryout_date: '2026-11-05 10:00',
-            location: 'Jar Arena, Toshkent',
-            message: "Hurmatli futbolchi! Sizning platformadagi dribling va tezlik ko'rsatkichlaringiz mutaxassislarimizda katta qiziqish uyg'otdi. Sizni klubimiz akademiyasi asosiy ko'rigiga taklif qilamiz.",
+            location: 'Jar Arena, Toşkent',
+            message: "Hurmatli futbolçi! Sizning platformadagi dribling va tezlik kõrsatkiçlaringiz mutaxassislarimizda katta qiziqiş uyğotdi. Sizni klubimiz akademiyasi asosiy kõrigiga taklif qilamiz.",
             contact_phone: '+998 90 123 45 67',
             status: 'kutilmoqda',
             created_at: new Date().toISOString()
@@ -77,10 +143,10 @@ const PlayerDashboard = () => {
         {
           id: 101,
           club_name: 'FC Pakhtakor U-19',
-          title: "Rasmiy Ko'rikka Taklifnoma",
+          title: "Rasmiy Kõrikka Taklifnoma",
           tryout_date: '2026-11-05 10:00',
-          location: 'Jar Arena, Toshkent',
-          message: "Hurmatli futbolchi! Sizning platformadagi dribling va tezlik ko'rsatkichlaringiz mutaxassislarimizda katta qiziqish uyg'otdi. Sizni klubimiz akademiyasi asosiy ko'rigiga taklif qilamiz.",
+          location: 'Jar Arena, Toşkent',
+          message: "Hurmatli futbolçi! Sizning platformadagi dribling va tezlik kõrsatkiçlaringiz mutaxassislarimizda katta qiziqiş uyğotdi. Sizni klubimiz akademiyasi asosiy kõrigiga taklif qilamiz.",
           contact_phone: '+998 90 123 45 67',
           status: 'kutilmoqda',
           created_at: new Date().toISOString()
@@ -109,7 +175,7 @@ const PlayerDashboard = () => {
         // Local update
         setInvitations(prev => prev.map(inv => inv.id === inviteId ? { ...inv, status: newStatus } : inv));
       }
-      setActionMessage(newStatus === 'qabul_qilindi' ? "Taklifnoma qabul qilindi! Skaut siz bilan bog'lanadi." : "Taklifnoma rad etildi.");
+      setActionMessage(newStatus === 'qabul_qilindi' ? "Taklifnoma qabul qilindi! Skaut siz bilan boğlanadi." : "Taklifnoma rad etildi.");
       setTimeout(() => setActionMessage(''), 4000);
     } catch (err) {
       setInvitations(prev => prev.map(inv => inv.id === inviteId ? { ...inv, status: newStatus } : inv));
@@ -161,23 +227,25 @@ const PlayerDashboard = () => {
             duration: newVid.duration || realDuration,
             date: "Hozir",
             views: 1,
+            status: newVid.status || "pending",
             url: newVid.video_url || newVid.file_path,
             localUrl: localBlobUrl
           },
           ...prev
         ]);
+        setActiveVideoIdx(0);
         setUploadError(false);
-        setUploadMsg("Video muvaffaqiyatli yuklandi va saqlandi! Ko'rish uchun ustiga bosing.");
+        setUploadMsg("Video muvaffaqiyatli yuklandi va saqlandi! Kõriş uçun ustiga bosing.");
       } else {
         const errData = await res.json().catch(() => ({}));
         URL.revokeObjectURL(localBlobUrl);
         setUploadError(true);
-        setUploadMsg(errData.detail || "Video yuklashda xatolik yuz berdi. Profilingizga qaytadan kiring.");
+        setUploadMsg(errData.detail || "Video yuklaşda xatolik yuz berdi. Profilingizga qaytadan kiring.");
       }
     } catch (err) {
       URL.revokeObjectURL(localBlobUrl);
       setUploadError(true);
-      setUploadMsg("Server bilan aloqa o'rnatilmadi. Internetni tekshiring.");
+      setUploadMsg("Server bilan aloqa õrnatilmadi. Internetni tekşiring.");
     } finally {
       setIsUploading(false);
       if (videoInputRef.current) videoInputRef.current.value = '';
@@ -190,11 +258,47 @@ const PlayerDashboard = () => {
       
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-white/10">
-        <div>
-          <span className="text-amber-500 font-mono text-xs uppercase tracking-widest font-bold">Futbolchi Shaxsiy Kabineti</span>
-          <h2 className="text-3xl font-black text-white uppercase tracking-tight mt-1">
-            {user?.first_name ? `${user.first_name} ${user.last_name || ''}` : "Mening Profilim"}
-          </h2>
+        <div className="flex items-center gap-4">
+          <div className="relative group">
+            <input
+              type="file"
+              ref={avatarInputRef}
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => !avatarUploading && avatarInputRef.current?.click()}
+              title="Profil rasmini yangilaş"
+              className="relative rounded-2xl overflow-hidden block focus:outline-none"
+            >
+              <UserAvatar
+                name={user?.first_name ? `${user.first_name} ${user.last_name || ''}` : "Futbolçi"}
+                src={user?.profile_image || user?.photo_url}
+                size="lg"
+                rounded="2xl"
+                className="border-2 border-amber-500/40 shadow-lg"
+              />
+              <span className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                {avatarUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
+              </span>
+            </button>
+          </div>
+          <div>
+            <span className="text-amber-500 font-mono text-xs uppercase tracking-widest font-bold">Futbolçi Şaxsiy Kabineti</span>
+            <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight mt-1">
+              {user?.first_name ? `${user.first_name} ${user.last_name || ''}` : "Mening Profilim"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => !avatarUploading && avatarInputRef.current?.click()}
+              className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-stone-400 hover:text-amber-400 transition"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              {avatarUploading ? "Rasm yuklanmoqda..." : "Profil rasmini yangilaş"}
+            </button>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <span className="px-3 py-1.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase rounded-lg flex items-center gap-1.5">
@@ -239,10 +343,10 @@ const PlayerDashboard = () => {
           <div>
             <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
               <Mail className="w-5 h-5 text-amber-500" />
-              Skautlardan Menga Kelgan Ko'rik Taklifnomalari
+              Skautlardan Menga Kelgan Kõrik Taklifnomalari
             </h3>
             <p className="text-xs text-stone-400 mt-1">
-              Rasmiy professional klublar va skautlardan kelgan ko'rik sinovlari. 1-bosishda qabul qiling yoki rad eting.
+              Rasmiy professional klublar va skautlardan kelgan kõrik sinovlari. 1-bosişda qabul qiling yoki rad eting.
             </p>
           </div>
           <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono font-bold rounded-lg self-start sm:self-auto">
@@ -252,7 +356,7 @@ const PlayerDashboard = () => {
 
         {loadingInvites ? (
           <div className="py-12 text-center text-stone-500 text-xs font-bold uppercase tracking-widest animate-pulse">
-            Taklifnomalar tekshirilmoqda...
+            Taklifnomalar tekşirilmoqda...
           </div>
         ) : (
           <div className="space-y-4">
@@ -284,7 +388,7 @@ const PlayerDashboard = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4">
                   <div className="flex items-center gap-2 text-stone-300">
                     <Calendar className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                    <span>Ko'rik Sanasi: <strong className="text-white">{inv.tryout_date}</strong></span>
+                    <span>Kõrik Sanasi: <strong className="text-white">{inv.tryout_date}</strong></span>
                   </div>
                   <div className="flex items-center gap-2 text-stone-300">
                     <MapPin className="w-4 h-4 text-amber-500 flex-shrink-0" />
@@ -308,20 +412,20 @@ const PlayerDashboard = () => {
                         onClick={() => respondToInvite(inv.id, 'qabul_qilindi')}
                         className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
                       >
-                        <CheckCircle className="w-3.5 h-3.5" /> Qabul Qilish
+                        <CheckCircle className="w-3.5 h-3.5" /> Qabul Qiliş
                       </button>
                       <button
                         onClick={() => respondToInvite(inv.id, 'rad_etildi')}
                         className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-white border border-white/10 text-xs font-bold uppercase tracking-widest rounded-xl transition-colors"
                       >
-                        Rad Etish
+                        Rad Etiş
                       </button>
                     </div>
                   )}
 
                   {inv.status === 'qabul_qilindi' && (
                     <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
-                      <CheckCircle className="w-4 h-4" /> Ko'rikka borish tasdiqlangan
+                      <CheckCircle className="w-4 h-4" /> Kõrikka boriş tasdiqlangan
                     </span>
                   )}
                   {inv.status === 'rad_etildi' && (
@@ -335,7 +439,7 @@ const PlayerDashboard = () => {
 
             {invitations.length === 0 && (
               <div className="py-12 text-center text-stone-500 text-xs font-bold uppercase tracking-widest">
-                Hozircha sizga skautlardan ko'rik taklifnomalari kelmagan.
+                Hozirça sizga skautlardan kõrik taklifnomalari kelmagan.
               </div>
             )}
           </div>
@@ -347,7 +451,7 @@ const PlayerDashboard = () => {
         <Video className="w-10 h-10 text-amber-500 mx-auto mb-3" />
         <h3 className="text-lg font-black text-white uppercase tracking-tight mb-2">Mening Videolarim va Driblinglarim</h3>
         <p className="text-stone-400 text-xs max-w-md mx-auto mb-6">
-          O'z o'yinlaringiz va eng chiroyli gollaringizni yuklang. Skautlar videolar orqali sizga ko'rik taklifnomalarini yuboradi.
+          Õz õyinlaringiz va eng çiroyli gollaringizni yuklang. Skautlar videolar orqali sizga kõrik taklifnomalarini yuboradi.
         </p>
 
         <input
@@ -363,7 +467,7 @@ const PlayerDashboard = () => {
             type="text"
             value={videoTitleInput}
             onChange={(e) => setVideoTitleInput(e.target.value)}
-            placeholder="Video nomi (ixtiyoriy, bo'sh qoldirsa avtomatik)"
+            placeholder="Video nomi (ixtiyoriy, bõş qoldirsa avtomatik)"
             className="w-full sm:flex-1 bg-[#030303] border border-white/15 rounded-xl px-4 py-3 text-xs text-white placeholder-stone-500 focus:outline-none focus:border-amber-500"
           />
           <button
@@ -379,7 +483,7 @@ const PlayerDashboard = () => {
             ) : (
               <>
                 <Film className="w-4 h-4" />
-                + Yangi Video Yuklash
+                + Yangi Video Yuklaş
               </>
             )}
           </button>
@@ -401,89 +505,20 @@ const PlayerDashboard = () => {
         )}
 
         {/* Video List */}
-        {videoList.length === 0 ? (
-          <div className="py-12 px-4 bg-white/[0.02] border border-white/10 border-dashed rounded-2xl text-center mt-6">
-            <Video className="w-8 h-8 text-stone-500 mx-auto mb-2" />
-            <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-1">Hozircha videolar yo'q</h4>
-            <p className="text-stone-400 text-[11px] max-w-xs mx-auto">
-              Yuqoridagi tugma orqali mashg'ulot yoki o'yin videolaringizni yuklang.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left mt-6">
-            {videoList.map((vid) => (
-              <button
-                key={vid.id}
-                type="button"
-                onClick={() => { setPlayingVideo(vid); setVideoPlaybackError(false); }}
-                className="w-full text-left p-4 bg-stone-950/60 border border-white/10 rounded-2xl flex items-center gap-4 hover:border-amber-500/40 hover:bg-stone-900/80 active:scale-[0.99] transition group cursor-pointer"
-              >
-                <div className="w-14 h-14 rounded-xl bg-stone-800 flex items-center justify-center flex-shrink-0 group-hover:bg-amber-500/20 transition">
-                  <Play className="w-6 h-6 text-amber-500 fill-amber-500/30" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-white text-xs font-bold truncate group-hover:text-amber-400 transition">{vid.title}</h4>
-                  <div className="flex items-center gap-2 mt-1 text-[10px] text-stone-400 font-mono">
-                    <span>⏱ {vid.duration}</span>
-                    <span>•</span>
-                    <span>👁 {vid.views} ko'rish</span>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Video Player Modal */}
-      {playingVideo && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl"
-          onClick={() => setPlayingVideo(null)}
-        >
-          <div
-            className="relative w-full max-w-3xl bg-[#080808] border border-white/20 rounded-2xl overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-4 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h4 className="font-heading font-black text-white text-sm sm:text-base uppercase tracking-tight truncate">
-                  {playingVideo.title}
-                </h4>
-                <span className="text-[11px] text-amber-500 font-mono">Davomiyligi: {playingVideo.duration}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPlayingVideo(null)}
-                aria-label="Yopish"
-                className="p-2 rounded-xl bg-white/10 text-stone-400 hover:text-white transition flex-shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="aspect-video w-full bg-black flex items-center justify-center">
-              {!videoPlaybackError && (resolveVideoUrl(playingVideo.url, API_URL) || playingVideo.localUrl) ? (
-                <video
-                  src={resolveVideoUrl(playingVideo.url, API_URL) || playingVideo.localUrl}
-                  controls
-                  autoPlay
-                  playsInline
-                  onError={() => setVideoPlaybackError(true)}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <div className="text-center p-8 text-stone-400 text-xs">
-                  <Video className="w-12 h-12 mx-auto mb-2 text-stone-600" />
-                  <p>Video fayli topilmadi yoki server qayta yuklangan.</p>
-                </div>
-              )}
-            </div>
-          </div>
+        <div className="mt-6">
+          <VideoWorkspacePlayer
+            items={videoList}
+            activeIndex={activeVideoIdx}
+            onSelectIndex={setActiveVideoIdx}
+            playlistTitle="Mening videolarim"
+            emptyTitle="Hozirça videolar yõq"
+            emptySubtitle="Yuqoridagi tugma orqali maşğulot yoki õyin videolaringizni yuklang."
+          />
         </div>
-      )}
+      </div>
 
     </div>
   );
 };
 
-export default PlayerDashboard;
+export default PlayerDaşboard;

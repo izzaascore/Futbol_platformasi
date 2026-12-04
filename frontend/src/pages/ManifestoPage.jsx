@@ -9,53 +9,53 @@ import PageTransition from '../components/PageTransition';
 
 const rules = [
   {
-    title: "Kuchlilar emas, o'ziga ishonib tinimsiz mehnat qilganlar g'olib bo'ladi",
-    desc: "Futbolda faqat tug'ma iste'dod yoki pul hal qiladi degan tushunchani unut. Maydonda qimmat kiyim yoki tanishlar emas, tinimsiz qilingan mehnat va xarakter yutadi. Kuchsiz ko'ringanlar ham o'z irodasi bilan cho'qqiga chiqishi mumkin.",
+    title: "Kuçlilar emas, õziga işonib tinimsiz mehnat qilganlar ğolib bõladi",
+    desc: "Futbolda faqat tuğma iste'dod yoki pul hal qiladi degan tuşunçani unut. Maydonda qimmat kiyim yoki tanişlar emas, tinimsiz qilingan mehnat va xarakter yutadi. Kuçsiz kõringanlar ham õz irodasi bilan çõqqiga çiqişi mumkin.",
     icon: <Dumbbell className="w-5 h-5" />
   },
   {
-    title: "Yutqazish — taslim bo'lish degani emas, bu dars",
-    desc: "Mag'lubiyat yoki tanlovdan o'ta olmagan kun — bu oxiri emas. Haqiqiy g'olib yiqilgandan keyin yig'lab o'tirmaydi, sababini topadi va ikki barobar kuch bilan qaytadi.",
+    title: "Yutqaziş — taslim bõliş degani emas, bu dars",
+    desc: "Mağlubiyat yoki tanlovdan õta olmagan kun — bu oxiri emas. Haqiqiy ğolib yiqilgandan keyin yiğlab õtirmaydi, sababini topadi va ikki barobar kuç bilan qaytadi.",
     icon: <Activity className="w-5 h-5" />
   },
   {
-    title: "Faqat o'zingga ishon, bahona qidirma",
-    desc: "\"Hakam yomon\", \"Sharoitim yo'q\" degan gaplarni yig'ishtir. Agar sen haqiqatan ham kuchli bo'lsang, seni hech kim yashira olmaydi. Bor e'tiboringni faqat o'z mahoratingga qarat.",
+    title: "Faqat õzingga işon, bahona qidirma",
+    desc: "\"Hakam yomon\", \"Şaroitim yõq\" degan gaplarni yiğiştir. Agar sen haqiqatan ham kuçli bõlsang, seni heç kim yaşira olmaydi. Bor e'tiboringni faqat õz mahoratingga qarat.",
     icon: <ShieldCheck className="w-5 h-5" />
   },
   {
-    title: "O'zing haqingda hech qachon yomon gapirma",
-    desc: "O'ziga \"men eplolmayman\" degan odam oldindan yutqazadi. Tilga chiqqan narsa taqdirga aylanadi. G'oliblar o'zi bilan har doim kuchli va to'g'ri tilda gaplashadi.",
+    title: "Õzing haqingda heç qaçon yomon gapirma",
+    desc: "Õziga \"men eplolmayman\" degan odam oldindan yutqazadi. Tilga çiqqan narsa taqdirga aylanadi. Ğoliblar õzi bilan har doim kuçli va tõğri tilda gaplaşadi.",
     icon: <BrainCircuit className="w-5 h-5" />
   },
   {
-    title: "Biz yo'l ko'rsatamiz, qadamni o'zing bosasan",
-    desc: "Biz senga qanday harakat qilish kerakligini, to'g'ri yo'lni ko'rsatib qo'yamiz. Lekin o'sha yo'ldan o'tish, ter to'kish va g'alabani tortib olish faqat sening o'zingga bog'liq.",
+    title: "Biz yõl kõrsatamiz, qadamni õzing bosasan",
+    desc: "Biz senga qanday harakat qiliş kerakligini, tõğri yõlni kõrsatib qõyamiz. Lekin õşa yõldan õtiş, ter tõkiş va ğalabani tortib oliş faqat sening õzingga boğliq.",
     icon: <Target className="w-5 h-5" />
   },
   {
-    title: "Harakat — erkinlik, erinchoqlik — qullik",
-    desc: "Kecha nima qilganingni o'zingga hisobot ber. Hech kim majburlamasa ham, o'z xohishing bilan o'sha mashqni bajarish — bu o'zingni hurmat qilishning eng oliy ko'rinishi.",
+    title: "Harakat — erkinlik, erinçoqlik — qullik",
+    desc: "Keça nima qilganingni õzingga hisobot ber. Heç kim majburlamasa ham, õz xohişing bilan õşa maşqni bajariş — bu õzingni hurmat qilişning eng oliy kõrinişi.",
     icon: <Lock className="w-5 h-5" />
   },
   {
-    title: "Tanish-bilish va pul emas, raqamlar va faktlar gapiradi",
-    desc: "Kimdir \"tanishing bo'lmasa bo'lmaydi\" desa, ishonma. Future platformasida sen o'z natijalaring, videolaring va statistikang bilan gapirasan.",
+    title: "Taniş-biliş va pul emas, raqamlar va faktlar gapiradi",
+    desc: "Kimdir \"tanişing bõlmasa bõlmaydi\" desa, işonma. Future platformasida sen õz natijalaring, videolaring va statistikang bilan gapirasan.",
     icon: <TrendingUp className="w-5 h-5" />
   },
   {
-    title: "Qo'rquvni yengish — erkakning ishi",
-    desc: "Maydonga tushganda yoki sinovdan oldin hayajonlanish tabiiy. Lekin qo'rquvga taslim bo'lish — jang boshlanmasdan turib yutqazish degani. Uni sindirib o't!",
+    title: "Qõrquvni yengiş — erkakning işi",
+    desc: "Maydonga tuşganda yoki sinovdan oldin hayajonlaniş tabiiy. Lekin qõrquvga taslim bõliş — jang boşlanmasdan turib yutqaziş degani. Uni sindirib õt!",
     icon: <ShieldAlert className="w-5 h-5" />
   },
   {
-    title: "Kichik qadamlar katta imperiyani quradi",
-    desc: "Bir kunda yulduz bo'lib qolmaysan. Lekin har kuni bitta kamchilikni to'g'rilash — bir yildan keyin seni boshqalardan osmonqadar oldinga o'tkazib yuboradi.",
+    title: "Kiçik qadamlar katta imperiyani quradi",
+    desc: "Bir kunda yulduz bõlib qolmaysan. Lekin har kuni bitta kamçilikni tõğrilaş — bir yildan keyin seni boşqalardan osmonqadar oldinga õtkazib yuboradi.",
     icon: <TrendingUp className="w-5 h-5" />
   },
   {
-    title: "Sen o'zing o'ylagandan ko'ra kuchlisan",
-    desc: "Charchadim deb o'ylagan paytingda, aslida yana yarim zaxirang qolgan bo'ladi. O'sish faqat qiyinchilik va chidamlilik ichida bo'ladi. O'sha chegaralarni doim kengaytir!",
+    title: "Sen õzing õylagandan kõra kuçlisan",
+    desc: "Çarçadim deb õylagan paytingda, aslida yana yarim zaxirang qolgan bõladi. Õsiş faqat qiyinçilik va çidamlilik içida bõladi. Õşa çegaralarni doim kengaytir!",
     icon: <BatteryCharging className="w-5 h-5" />
   }
 ];
@@ -86,17 +86,17 @@ const ManifestoPage = () => {
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/20 text-stone-200 mb-6 backdrop-blur-md">
               <Flame className="w-3.5 h-3.5 text-white" />
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-stone-200">
-                Faqat kuchlilar uchun
+                Faqat kuçlilar uçun
               </span>
             </div>
 
             <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl font-black text-white uppercase tracking-tight leading-[1.05] mb-6">
               Xarakter, Psixologiya va <br className="hidden md:block"/>
-              <span className="text-gradient">O'zini O'zi Tarbiyalash</span> Manifesti
+              <span className="text-gradient">Õzini Õzi Tarbiyalaş</span> Manifesti
             </h1>
 
             <p className="text-stone-300 text-base md:text-lg font-normal max-w-2xl mx-auto leading-relaxed">
-              Sen xohlagan o'sha badavlat hayot, olqishlar, tribunadagi muxlislar — bularning hammasi shunchaki xohish bo'lib qolaveradi, agar sen hozir, shu soniyada o'zgarishga rozi bo'lmasang.
+              Sen xohlagan õşa badavlat hayot, olqişlar, tribunadagi muxlislar — bularning hammasi şunçaki xohiş bõlib qolaveradi, agar sen hozir, şu soniyada õzgarişga rozi bõlmasang.
             </p>
           </motion.div>
 
@@ -112,48 +112,48 @@ const ManifestoPage = () => {
               <span className="w-12 h-12 rounded-xl bg-white/5 text-white flex items-center justify-center border border-white/15 shrink-0">
                 <AlertTriangle className="w-5 h-5 text-white" />
               </span>
-              Qism 1: O'zingni Aldashni To'xtatadigan Haqiqat
+              Qism 1: Õzingni Aldaşni Tõxtatadigan Haqiqat
             </h2>
             
             <div className="space-y-6 text-stone-300 leading-relaxed font-normal text-base md:text-lg">
               <p className="font-semibold text-white text-xl md:text-2xl border-l-2 border-white pl-5 py-1">
-                To'xtat! Bir minutga to'xtagin-u, o'zingga o'zing savol ber: Shu yashashing, shu harakating bilan ertaga kim bo'lasan?
+                Tõxtat! Bir minutga tõxtagin-u, õzingga õzing savol ber: Şu yaşaşing, şu harakating bilan ertaga kim bõlasan?
               </p>
               
               <p>
-                Hozir ichingda bitta ovoz: <span className="italic text-stone-400">"Menda sharoit yo'q, dadam boy emas, tanishim yo'q, shuning uchun o'xshamayapti"</span>, deb bahona qidiryaptimi? Rostdan ham shundoq deb o'ylaysanmi?
+                Hozir içingda bitta ovoz: <span className="italic text-stone-400">"Menda şaroit yõq, dadam boy emas, tanişim yõq, şuning uçun õxşamayapti"</span>, deb bahona qidiryaptimi? Rostdan ham şundoq deb õylaysanmi?
               </p>
 
               <p>
-                Keling, ochiq gaplashamiz. Bahona topish — bu ojizlarning ishi. Sen o'zingga achinishni bas qilmaguningcha, kimdir kelib sening qo'lingdan tutib, seni yulduz qilib qo'yishini kutib yashayverasanmi? Afsuski, bunday bo'lmaydi. Dunyo shafqatsiz: u yerda faqat kuchlilar, irodasiga tayanib o'rnidan turganlar qoladi.
+                Keling, oçiq gaplaşamiz. Bahona topiş — bu ojizlarning işi. Sen õzingga açinişni bas qilmaguningça, kimdir kelib sening qõlingdan tutib, seni yulduz qilib qõyişini kutib yaşayverasanmi? Afsuski, bunday bõlmaydi. Dunyo şafqatsiz: u yerda faqat kuçlilar, irodasiga tayanib õrnidan turganlar qoladi.
               </p>
 
               <div className="bg-black/60 p-6 md:p-8 rounded-xl border border-white/10 my-8">
                 <h3 className="font-heading text-white font-bold uppercase tracking-widest mb-4 flex items-center gap-2.5">
-                  <Zap className="w-4 h-4 text-white" /> O'zingga tan ol:
+                  <Zap className="w-4 h-4 text-white" /> Õzingga tan ol:
                 </h3>
                 <ul className="space-y-4">
                   <li className="flex gap-3">
                     <ChevronRight className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
-                    <span>Kecha nima qilding? Ertalab yana uyqudan turishga erindingmi?</span>
+                    <span>Keça nima qilding? Ertalab yana uyqudan turişga erindingmi?</span>
                   </li>
                   <li className="flex gap-3">
                     <ChevronRight className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
-                    <span>"Bugun dam olaman, ertadan boshlayman" dedingmi?</span>
+                    <span>"Bugun dam olaman, ertadan boşlayman" dedingmi?</span>
                   </li>
                   <li className="flex gap-3 text-white font-medium">
                     <AlertTriangle className="w-5 h-5 text-white shrink-0 mt-0.5" />
-                    <span>Mana, o'sha "ertang" keldi. Nima o'zgardi? Hech narsa! Chunki sen yana o'sha eski joydasan.</span>
+                    <span>Mana, õşa "ertang" keldi. Nima õzgardi? Heç narsa! Çunki sen yana õşa eski joydasan.</span>
                   </li>
                 </ul>
               </div>
 
               <p>
-                Lekin bitta narsani tushunib ol: <strong className="text-white">Yutqazganing — bu oxiring emas. Taslim bo'lganing — mana bu haqiqiy fojiadir.</strong> Maydonda mag'lub bo'lish uyat emas, lekin harakat qilmasdan turib yutqazishni tan olish — bu o'z-o'ziga qilingan xiyonat.
+                Lekin bitta narsani tuşunib ol: <strong className="text-white">Yutqazganing — bu oxiring emas. Taslim bõlganing — mana bu haqiqiy fojiadir.</strong> Maydonda mağlub bõliş uyat emas, lekin harakat qilmasdan turib yutqazişni tan oliş — bu õz-õziga qilingan xiyonat.
               </p>
 
               <p>
-                Senga hech kim qimmatbaho butsa yoki tayyor yo'l olib kelib bermaydi. Yo'lni o'zing ochasan. Agar bugun ter to'kmasang, ertaga boshqalarning g'alabasini faqat telefonda tomosha qilib o'tirishga majbur bo'lasan.
+                Senga heç kim qimmatbaho butsa yoki tayyor yõl olib kelib bermaydi. Yõlni õzing oçasan. Agar bugun ter tõkmasang, ertaga boşqalarning ğalabasini faqat telefonda tomoşa qilib õtirişga majbur bõlasan.
               </p>
 
               <div className="pt-8 mt-8 border-t border-white/10">
@@ -161,16 +161,16 @@ const ManifestoPage = () => {
                   Ruhni Sindirmaydigan Haqiqat
                 </h3>
                 <p className="mb-4 text-stone-300">
-                  "Mayli, xato qildingmi? 10 marta yutqazdingmi? Yana yiqildingmi? Mayli, turgin! Chunki boshqa hech kim kelib seni o'rnidan turgazib qo'ymaydi. Hayot shafqatsiz – bu yerda senga hech kim yordam bermaydi, birov kelib qo'lingdan tutmaydi. Hamma o'zi uchun kurashadi.
+                  "Mayli, xato qildingmi? 10 marta yutqazdingmi? Yana yiqildingmi? Mayli, turgin! Çunki boşqa heç kim kelib seni õrnidan turgazib qõymaydi. Hayot şafqatsiz – bu yerda senga heç kim yordam bermaydi, birov kelib qõlingdan tutmaydi. Hamma õzi uçun kuraşadi.
                 </p>
                 <p className="mb-6 text-stone-300">
-                  Endi o'zingga o'zing savol ber: Shunday yotib qolasanmi yoki turgirib, yana urishni boshlaysanmi? Taslim bo'lish – bu o'z qo'ling bilan o'z o'limingga imzo qo'yish bilan barobar. Mayli, yig'la, charchagin, lekin tur va yana davom et! Sening taqdiring faqat va faqat o'zingning qo'lingda."
+                  Endi õzingga õzing savol ber: Şunday yotib qolasanmi yoki turgirib, yana urişni boşlaysanmi? Taslim bõliş – bu õz qõling bilan õz õlimingga imzo qõyiş bilan barobar. Mayli, yiğla, çarçagin, lekin tur va yana davom et! Sening taqdiring faqat va faqat õzingning qõlingda."
                 </p>
                 
                 <p className="text-xl font-bold text-white mt-8">
-                  Xo'sh, roziemisan? Yana shunday yashashda davom etib, yillar o'tib "Menda imkon bo'lgandi, lekin foydalana olmadim" deb afsuslanib o'tishga roziemisan yoki bugundan boshlab o'zingni tarbiyalashga, haqiqiy erkakdek o'z taqdiringni o'z qo'lingga olishga tayyormisan?
+                  Xõş, roziemisan? Yana şunday yaşaşda davom etib, yillar õtib "Menda imkon bõlgandi, lekin foydalana olmadim" deb afsuslanib õtişga roziemisan yoki bugundan boşlab õzingni tarbiyalaşga, haqiqiy erkakdek õz taqdiringni õz qõlingga olişga tayyormisan?
                 </p>
-                <p className="text-white font-heading font-bold uppercase tracking-widest mt-4">Tanlov har doim o'zingda.</p>
+                <p className="text-white font-heading font-bold uppercase tracking-widest mt-4">Tanlov har doim õzingda.</p>
               </div>
             </div>
           </motion.section>
@@ -184,7 +184,7 @@ const ManifestoPage = () => {
             className="mb-16"
           >
             <h2 className="font-heading text-2xl md:text-3xl font-black text-white uppercase tracking-tight mb-2 text-center">
-              Qism 2: G'olibning 10 Ta Temir Qoidasi
+              Qism 2: Ğolibning 10 Ta Temir Qoidasi
             </h2>
             <p className="text-stone-400 text-xs font-bold uppercase tracking-widest text-center mb-10">Psixologik Poydevor</p>
             
@@ -230,37 +230,37 @@ const ManifestoPage = () => {
             
             <div className="space-y-8 text-stone-300 leading-relaxed font-normal text-base md:text-lg">
               <p>
-                Odamlar kompyuterdan ko'ra ko'proq telefondan foydalanishini inobatga olib, futbolchi mashg'ulot vaqtini aldab o'tib ketolmaydigan, qattiqqo'l mobil ilova mexanizmini yaratamiz:
+                Odamlar kompyuterdan kõra kõproq telefondan foydalanişini inobatga olib, futbolçi maşğulot vaqtini aldab õtib ketolmaydigan, qattiqqõl mobil ilova mexanizmini yaratamiz:
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-black/60 p-6 rounded-xl border border-white/10">
                   <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-3 flex items-center gap-2.5">
-                    <Lock className="w-4 h-4 text-white" /> Vaqti kelganda qulflash
+                    <Lock className="w-4 h-4 text-white" /> Vaqti kelganda qulflaş
                   </h4>
-                  <p className="text-sm text-stone-300 leading-relaxed">Foydalanuvchi mashq uchun belgilangan vaqtni tanlaydi. Vaqt kelganda ilova unga xabar yuboradi. Agar u sababsiz kirmasa yoki boshqa narsa bilan ovvora bo'lib o'tirsa, ilova avtomatik ravishda boshqa ilovalardan chiqarib yuboradi va o'zini to'g'ridan-to'g'ri mashq sahifasiga majburiy kirgizib qo'yadi.</p>
+                  <p className="text-sm text-stone-300 leading-relaxed">Foydalanuvçi maşq uçun belgilangan vaqtni tanlaydi. Vaqt kelganda ilova unga xabar yuboradi. Agar u sababsiz kirmasa yoki boşqa narsa bilan ovvora bõlib õtirsa, ilova avtomatik ravişda boşqa ilovalardan çiqarib yuboradi va õzini tõğridan-tõğri maşq sahifasiga majburiy kirgizib qõyadi.</p>
                 </div>
 
                 <div className="bg-black/60 p-6 rounded-xl border border-white/10">
                   <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-3 flex items-center gap-2.5">
                     <Smartphone className="w-4 h-4 text-white" /> No Exit Zone
                   </h4>
-                  <p className="text-sm text-stone-300 leading-relaxed">Mashq vaqti boshlanganda telefonning pastki qismidagi "Uyga qaytish", "Orqaga" tugmalari va oynalarni almashtirish menyusi butunlay o'chib qoladi (bloklanadi). Foydalanuvchi qochib qutula olmaydi – faqat o'sha mashqni oxirigacha bajarishi shart.</p>
+                  <p className="text-sm text-stone-300 leading-relaxed">Maşq vaqti boşlanganda telefonning pastki qismidagi "Uyga qaytiş", "Orqaga" tugmalari va oynalarni almaştiriş menyusi butunlay õçib qoladi (bloklanadi). Foydalanuvçi qoçib qutula olmaydi – faqat õşa maşqni oxirigaça bajarişi şart.</p>
                 </div>
 
                 <div className="bg-black/60 p-6 rounded-xl border border-white/10 md:col-span-2">
                   <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-3 flex items-center gap-2.5">
                     <Camera className="w-4 h-4 text-white" /> AI Camera Vision
                   </h4>
-                  <p className="text-sm text-stone-300 leading-relaxed">Kimdir "shunchaki taymerni yoqib qo'yib, telefonni chetga tashlab qo'yaman" deb o'ylasa, xato qiladi! Telefonning old kamerasi futbolchini kuzatib turadi. Agar kamera qarshisida hech qanday harakat bo'lmasa, bola o'tirib olib shunchaki kutayotgan bo'lsa, taymer darhol to'xtaydi va ekranga: <strong className="text-white">"O'zingni aldashni to'xtat, mashqni boshla!"</strong> degan qattiq ogohlantirish chiqadi.</p>
+                  <p className="text-sm text-stone-300 leading-relaxed">Kimdir "şunçaki taymerni yoqib qõyib, telefonni çetga taşlab qõyaman" deb õylasa, xato qiladi! Telefonning old kamerasi futbolçini kuzatib turadi. Agar kamera qarşisida heç qanday harakat bõlmasa, bola õtirib olib şunçaki kutayotgan bõlsa, taymer darhol tõxtaydi va ekranga: <strong className="text-white">"Õzingni aldaşni tõxtat, maşqni boşla!"</strong> degan qattiq ogohlantiriş çiqadi.</p>
                 </div>
               </div>
 
               <div className="bg-white/5 border border-white/15 p-6 rounded-xl text-stone-200">
                 <h4 className="font-heading font-bold uppercase tracking-widest mb-2 text-white flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-white" /> Qachon ochiladi?
+                  <ShieldCheck className="w-4 h-4 text-white" /> Qaçon oçiladi?
                 </h4>
-                <p className="text-sm text-stone-300">Faqatgina belgilangan fizika mashqi kamera tomonidan to'liq bajarilgani tasdiqlangandagina taymer tugaydi, barcha cheklovlar olib tashlanadi va ilovadan normal foydalanishga ruxsat beriladi.</p>
+                <p className="text-sm text-stone-300">Faqatgina belgilangan fizika maşqi kamera tomonidan tõliq bajarilgani tasdiqlangandagina taymer tugaydi, barça çeklovlar olib taşlanadi va ilovadan normal foydalanişga ruxsat beriladi.</p>
               </div>
             </div>
           </motion.section>
@@ -277,33 +277,33 @@ const ManifestoPage = () => {
               <span className="w-12 h-12 rounded-xl bg-white/5 text-white flex items-center justify-center border border-white/15 shrink-0">
                 <ShieldCheck className="w-5 h-5 text-white" />
               </span>
-              Qism 4: Shaxsiy Ma'lumotlar va Halollik Tamoyili
+              Qism 4: Şaxsiy Ma'lumotlar va Halollik Tamoyili
             </h2>
             
             <div className="space-y-6 text-stone-300 leading-relaxed font-normal text-base md:text-lg">
               <div className="flex gap-4 items-start bg-black/40 p-5 rounded-xl border border-white/5">
                 <EyeOff className="w-5 h-5 text-stone-400 shrink-0 mt-1" />
                 <div>
-                  <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-1 text-sm md:text-base">Yashirin Kuzatuv Yo'q</h4>
-                  <p className="text-sm text-stone-300 leading-relaxed">Foydalanuvchi ilovada bo'lmagan paytda uning ortidan hech qanday yashirin ma'lumot yig'ilmaydi. Faqatgina o'zi faol bo'lgan paytdagi (mashg'ulotlar, videolar, natijalar) ma'lumotlar uning shaxsiy xronologiyasiga yozib boriladi.</p>
+                  <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-1 text-sm md:text-base">Yaşirin Kuzatuv Yõq</h4>
+                  <p className="text-sm text-stone-300 leading-relaxed">Foydalanuvçi ilovada bõlmagan paytda uning ortidan heç qanday yaşirin ma'lumot yiğilmaydi. Faqatgina õzi faol bõlgan paytdagi (maşğulotlar, videolar, natijalar) ma'lumotlar uning şaxsiy xronologiyasiga yozib boriladi.</p>
                 </div>
               </div>
 
               <div className="flex gap-4 items-start bg-black/40 p-5 rounded-xl border border-white/5">
                 <Trash2 className="w-5 h-5 text-stone-400 shrink-0 mt-1" />
                 <div>
-                  <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-1 text-sm md:text-base">To'liq Nazorat (Delete Anytime)</h4>
-                  <p className="text-sm text-stone-300 leading-relaxed">Foydalanuvchi o'zining xohlagan bitta ma'lumotini, statistikasini yoki butun profilidagi tarixini istalgan soniyada o'chirib yuborish huquqiga ega. "Biz ma'lumotlaringizni o'chirdik" deb aldab, uni serverda saqlab qolish degan jirkanch narsa bizda bo'lmaydi.</p>
+                  <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-1 text-sm md:text-base">Tõliq Nazorat (Delete Anytime)</h4>
+                  <p className="text-sm text-stone-300 leading-relaxed">Foydalanuvçi õzining xohlagan bitta ma'lumotini, statistikasini yoki butun profilidagi tarixini istalgan soniyada õçirib yuboriş huquqiga ega. "Biz ma'lumotlaringizni õçirdik" deb aldab, uni serverda saqlab qoliş degan jirkanç narsa bizda bõlmaydi.</p>
                 </div>
               </div>
 
               <div className="flex gap-4 items-start bg-black/40 p-5 rounded-xl border border-white/5">
                 <AlertTriangle className="w-5 h-5 text-stone-400 shrink-0 mt-1" />
                 <div>
-                  <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-1 text-sm md:text-base">Ilovani O'chirish Oldidan Halol Ogohlantirish</h4>
-                  <p className="text-sm text-stone-300 leading-relaxed">Agar foydalanuvchi ilovani telefonidan o'chirmoqchi bo'lsa, tizim unga zudlik bilan so'rov chiqaradi: <br/><br/>
-                  <span className="italic text-stone-400">"Ilovani o'chirishdan oldin barcha shaxsiy ma'lumotlaringizni tozalab (o'chirib) yubordingizmi? Agar xohlasangiz, hozirning o'zida bazamizdagi barcha izlaringizni butunlay yo'q qilib yuborishimiz mumkin."</span><br/><br/>
-                  Foydalanuvchi xohlasa hamma narsasini o'chirib ketadi, xohlasa o'zida saqlaydi. Tanish-bilishchilik yo'q joyda, ma'lumotlarda ham mutlaq halollik bo'lishi shart!</p>
+                  <h4 className="font-heading text-white font-bold uppercase tracking-widest mb-1 text-sm md:text-base">Ilovani Õçiriş Oldidan Halol Ogohlantiriş</h4>
+                  <p className="text-sm text-stone-300 leading-relaxed">Agar foydalanuvçi ilovani telefonidan õçirmoqçi bõlsa, tizim unga zudlik bilan sõrov çiqaradi: <br/><br/>
+                  <span className="italic text-stone-400">"Ilovani õçirişdan oldin barça şaxsiy ma'lumotlaringizni tozalab (õçirib) yubordingizmi? Agar xohlasangiz, hozirning õzida bazamizdagi barça izlaringizni butunlay yõq qilib yuborişimiz mumkin."</span><br/><br/>
+                  Foydalanuvçi xohlasa hamma narsasini õçirib ketadi, xohlasa õzida saqlaydi. Taniş-bilişçilik yõq joyda, ma'lumotlarda ham mutlaq halollik bõlişi şart!</p>
                 </div>
               </div>
             </div>
@@ -318,20 +318,20 @@ const ManifestoPage = () => {
             className="mb-16 text-center max-w-3xl mx-auto"
           >
             <h2 className="font-heading text-3xl md:text-4xl font-black text-white uppercase tracking-tight mb-6">
-              Ishon, Natijaga Erishtiramiz!
+              Işon, Natijaga Eriştiramiz!
             </h2>
             <p className="text-stone-300 text-base md:text-lg font-normal leading-relaxed mb-4">
-              "Biz bu yerda sen shunchaki vaqt o'tkazishing uchun emas, g'alaba qozonishing uchun turibmiz. Biz sening yutqazishingni, sinishingni yoki o'zingga ishonmay yo'ldan qaytishingni aslo istamaymiz. Biz faqat va faqat SENING YUTISHINGNI xohlaymiz!
+              "Biz bu yerda sen şunçaki vaqt õtkazişing uçun emas, ğalaba qozonişing uçun turibmiz. Biz sening yutqazişingni, sinişingni yoki õzingga işonmay yõldan qaytişingni aslo istamaymiz. Biz faqat va faqat SENING YUTIŞINGNI xohlaymiz!
             </p>
             <p className="text-white text-lg md:text-xl font-bold leading-relaxed mb-4">
-              Lekin bitta shart bor: Seni faqat o'zinggina qutqara olasan.
+              Lekin bitta şart bor: Seni faqat õzinggina qutqara olasan.
             </p>
             <p className="text-stone-300 text-base md:text-lg font-normal leading-relaxed mb-8">
-              Biz senga eng to'g'ri yo'lni ko'rsatamiz, sharoitni yaratamiz, senga kerak bo'lgan hamma narsani beramiz, lekin oxirgi qadamni, o'sha hal qiluvchi zarbani o'zing urasan.
+              Biz senga eng tõğri yõlni kõrsatamiz, şaroitni yaratamiz, senga kerak bõlgan hamma narsani beramiz, lekin oxirgi qadamni, õşa hal qiluvçi zarbani õzing urasan.
             </p>
             <div className="p-8 border border-white/15 bg-white/[0.04] backdrop-blur-xl rounded-2xl shadow-card">
               <p className="text-white font-heading font-bold uppercase tracking-widest text-base sm:text-lg leading-relaxed">
-                Ishon! O'zingga ishon! Agar bugun tishingni tishingga qo'yib chidabsan, ertaga maydonda hamma sening ismingni qichqiradi. Taslim bo'lish yo'q. Orqaga yo'l yo'q. Faqat oldinga, faqat cho'qqiga! Biz bilan birga ekanmisan, oxirigacha.
+                Işon! Õzingga işon! Agar bugun tişingni tişingga qõyib çidabsan, ertaga maydonda hamma sening ismingni qiçqiradi. Taslim bõliş yõq. Orqaga yõl yõq. Faqat oldinga, faqat çõqqiga! Biz bilan birga ekanmisan, oxirigaça.
               </p>
             </div>
           </motion.section>
@@ -348,15 +348,15 @@ const ManifestoPage = () => {
               <div className="bg-[#030303] px-8 py-8 md:py-10 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6 border border-white/10">
                 <div className="text-left">
                   <h4 className="font-heading text-xl md:text-2xl font-black text-white uppercase tracking-tight mb-2">
-                    O'zgarishni hozirdan boshla
+                    Õzgarişni hozirdan boşla
                   </h4>
-                  <p className="text-sm text-stone-400 font-normal">Ertaga emas, dushanbadan emas. Hozir.</p>
+                  <p className="text-sm text-stone-400 font-normal">Ertaga emas, duşanbadan emas. Hozir.</p>
                 </div>
                 <button 
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} 
                   className="px-8 py-4 bg-white hover:bg-stone-200 text-black font-heading font-bold text-xs uppercase tracking-widest transition-all duration-300 rounded-xl shadow-glow flex items-center gap-2.5 shrink-0 transform hover:-translate-y-0.5"
                 >
-                  Tizimga Qaytish <ChevronRight className="w-4 h-4" />
+                  Tizimga Qaytiş <ÇevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>

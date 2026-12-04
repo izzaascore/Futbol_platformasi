@@ -6,18 +6,18 @@ import PageTransition from '../components/PageTransition';
 const NewsPage = () => {
   const featuredArticle = {
     id: 1, 
-    title: "Yangi avlod yulduzlari: O'zbekiston yoshlar terma jamoasi Qatarga yo'l olmoqda",
+    title: "Yangi avlod yulduzlari: Õzbekiston yoşlar terma jamoasi Qatarga yõl olmoqda",
     date: "20 May, 2026",
     category: "Terma Jamoa",
     image: "/images/news/news_1551280857-2b9ebf241.jpg",
-    excerpt: "Osiyo Kubogi arafasida bosh murabbiy jamoa tarkibini e'lon qildi. Tarkibda kutilmagan, ammo iqtidorli yoshlar bor."
+    excerpt: "Osiyo Kubogi arafasida boş murabbiy jamoa tarkibini e'lon qildi. Tarkibda kutilmagan, ammo iqtidorli yoşlar bor."
   };
 
   const news = [
-    { id: 2, title: "Future ekotizimi O'zbekiston PFL bilan rasmiy hamkorlikni boshladi", date: '18 May, 2026', category: 'Platforma', image: '/images/news/news_1518605368461-1eb5d0.jpg', excerpt: "Endilikda rasmiy o'yinlar statistikasi to'g'ridan-to'g'ri profilga ulanadi." },
-    { id: 3, title: "Evropaning top skautlari qanday videolarga ko'proq e'tibor qaratadi?", date: '15 May, 2026', category: 'Scouting Tips', image: '/images/stadiums/stadiums_1522778119026-d647f0.jpg', excerpt: "Uzoq muddatli tahlillar shuni ko'rsatmoqdaki, qaror qabul qilish tezligi eng muhim faktor." },
-    { id: 4, title: 'Yosh iqtidorlarni izlab: "Nasaf" akademiyasi yangi yig\'inga start berdi', date: '12 May, 2026', category: 'Akademiyalar', image: '/images/tournaments/tournaments_1589487391730-58f20e.jpg', excerpt: 'Markaziy hujumchilar va pleymeykerlar uchun ochiq eshiklar kuni e\'lon qilindi.' },
-    { id: 5, title: 'Future Cam taqdimoti: Endi video yozib olish yanada oson', date: '10 May, 2026', category: 'Texnologiya', image: '/images/news/news_1516035069371-29a1b2.jpg', excerpt: 'Avto-sinxronizatsiya funksiyasiga ega birinchi portativ futbol kamerasi namoyish etildi.' },
+    { id: 2, title: "Future ekotizimi Õzbekiston PFL bilan rasmiy hamkorlikni boşladi", date: '18 May, 2026', category: 'Platforma', image: '/images/news/news_1518605368461-1eb5d0.jpg', excerpt: "Endilikda rasmiy õyinlar statistikasi tõğridan-tõğri profilga ulanadi." },
+    { id: 3, title: "Evropaning top skautlari qanday videolarga kõproq e'tibor qaratadi?", date: '15 May, 2026', category: 'Scouting Tips', image: '/images/stadiums/stadiums_1522778119026-d647f0.jpg', excerpt: "Uzoq muddatli tahlillar şuni kõrsatmoqdaki, qaror qabul qiliş tezligi eng muhim faktor." },
+    { id: 4, title: 'Yoş iqtidorlarni izlab: "Nasaf" akademiyasi yangi yig\'inga start berdi', date: '12 May, 2026', category: 'Akademiyalar', image: '/images/tournaments/tournaments_1589487391730-58f20e.jpg', excerpt: 'Markaziy hujumçilar va pleymeykerlar uçun oçiq eşiklar kuni e\'lon qilindi.' },
+    { id: 5, title: 'Future Cam taqdimoti: Endi video yozib oliş yanada oson', date: '10 May, 2026', category: 'Texnologiya', image: '/images/news/news_1516035069371-29a1b2.jpg', excerpt: 'Avto-sinxronizatsiya funksiyasiga ega birinçi portativ futbol kamerasi namoyiş etildi.' },
   ];
 
   return (
@@ -32,7 +32,7 @@ const NewsPage = () => {
                 Future <span className="text-amber-500">Media</span>
               </h1>
               <div className="hidden md:flex gap-6 text-xs font-bold uppercase tracking-widest text-stone-500">
-                <span className="hover:text-amber-500 cursor-pointer transition-colors text-amber-500">Barchasi</span>
+                <span className="hover:text-amber-500 cursor-pointer transition-colors text-amber-500">Barçasi</span>
                 <span className="hover:text-amber-500 cursor-pointer transition-colors">Scouting</span>
                 <span className="hover:text-amber-500 cursor-pointer transition-colors">Texnologiya</span>
                 <span className="hover:text-amber-500 cursor-pointer transition-colors">Intervyu</span>
@@ -67,7 +67,7 @@ const NewsPage = () => {
               </p>
               <div className="flex items-center gap-6 text-xs font-bold uppercase tracking-widest text-stone-400">
                 <span className="flex items-center gap-2"><Calendar className="w-4 h-4 text-amber-500" /> {featuredArticle.date}</span>
-                <span className="flex items-center gap-2"><Eye className="w-4 h-4 text-amber-500" /> 15k O'qish</span>
+                <span className="flex items-center gap-2"><Eye className="w-4 h-4 text-amber-500" /> 15k Õqiş</span>
               </div>
             </div>
           </motion.div>

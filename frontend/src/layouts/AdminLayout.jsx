@@ -7,11 +7,11 @@ import {
 import { API_URL, ADMIN_BASE } from '../config';
 
 export const ADMIN_TABS = [
-  { id: 'users', label: 'Foydalanuvchilar', icon: Users },
-  { id: 'videos', label: 'Video tasdiqlash', icon: Video },
+  { id: 'users', label: 'Foydalanuvçilar', icon: Users },
+  { id: 'videos', label: 'Video tasdiqlaş', icon: Video },
   { id: 'scouts', label: 'Skaut arizalari', icon: BadgeCheck },
   { id: 'feedback', label: 'Fikrlar va Xabarnomalar', icon: MessageSquare },
-  { id: 'shop_orders', label: "Do'kon buyurtmalari", icon: ShoppingBag },
+  { id: 'shop_orders', label: "Dõkon buyurtmalari", icon: ShoppingBag },
   { id: 'tournaments', label: 'Turnirlar', icon: Trophy },
 ];
 
@@ -139,7 +139,7 @@ const AdminLayout = () => {
               <span className="text-sm font-black tracking-wide text-white uppercase leading-none">
                 Future <span className="text-amber-400">Admin</span>
               </span>
-              <span className="text-[11px] text-stone-400 mt-0.5">Boshqaruv paneli</span>
+              <span className="text-[11px] text-stone-400 mt-0.5">Boşqaruv paneli</span>
             </div>
           </Link>
         </div>
@@ -151,14 +151,14 @@ const AdminLayout = () => {
             to="/"
             className="flex items-center gap-3 px-4 py-2.5 min-h-[44px] w-full text-xs font-semibold rounded-xl text-stone-400 hover:text-white hover:bg-white/5 transition-colors"
           >
-            <Home className="w-4 h-4" /> Saytga qaytish
+            <Home className="w-4 h-4" /> Saytga qaytiş
           </Link>
           <button
             type="button"
             onClick={handleLogout}
             className="flex items-center gap-3 px-4 py-2.5 min-h-[44px] w-full text-xs font-bold rounded-xl hover:bg-red-500/10 text-red-400 hover:text-red-300 transition-colors"
           >
-            <LogOut className="w-4 h-4" /> Tizimdan chiqish
+            <LogOut className="w-4 h-4" /> Tizimdan çiqiş
           </button>
         </div>
       </aside>
@@ -191,7 +191,7 @@ const AdminLayout = () => {
               onClick={handleLogout}
               className="lg:hidden px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold flex items-center gap-1.5"
             >
-              <LogOut className="w-3.5 h-3.5" /> Chiqish
+              <LogOut className="w-3.5 h-3.5" /> Çiqiş
             </button>
           </div>
         </header>
@@ -222,7 +222,7 @@ const AdminLayout = () => {
               to="/"
               className="w-full flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl text-sm font-semibold text-stone-400 hover:bg-white/5"
             >
-              <Home className="w-4 h-4" /> Saytga qaytish
+              <Home className="w-4 h-4" /> Saytga qaytiş
             </Link>
           </div>
         )}

@@ -21,7 +21,7 @@ const resolveMediaUrl = (url) => resolveVideoUrl(url, API_URL);
 const ROLE_LABELS = {
   admin: { text: 'Administrator', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
   scout: { text: 'Skaut', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-  player: { text: 'Futbolchi', cls: 'bg-stone-700/40 text-stone-200 border-white/15' },
+  player: { text: 'Futbolçi', cls: 'bg-stone-700/40 text-stone-200 border-white/15' },
 };
 
 const USER_STATUS_LABELS = {
@@ -33,7 +33,7 @@ const USER_STATUS_LABELS = {
 const ORDER_STATUS_LABELS = {
   yangi: { text: 'Yangi', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
   tayyorlanmoqda: { text: 'Tayyorlanmoqda', cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
-  yetkazilmoqda: { text: "Yo'lda", cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+  yetkazilmoqda: { text: "Yõlda", cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
   yetkazildi: { text: 'Yetkazildi', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
   bekor_qilindi: { text: 'Bekor qilindi', cls: 'bg-red-500/15 text-red-400 border-red-500/30' },
 };
@@ -53,7 +53,7 @@ function PanelAlert({ error, isUnauthorized, onRetry, onLogout }) {
             onClick={onRetry}
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
           >
-            Qayta yuklash
+            Qayta yuklaş
           </button>
         )}
         {isUnauthorized && onLogout && (
@@ -62,7 +62,7 @@ function PanelAlert({ error, isUnauthorized, onRetry, onLogout }) {
             onClick={onLogout}
             className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition"
           >
-            Qayta kirish
+            Qayta kiriş
           </button>
         )}
       </div>
@@ -129,10 +129,10 @@ export default function AdminDashboard({ defaultTab }) {
         setLocalAuth(true);
         outletCtx.onAuthSuccess?.();
       } else {
-        setLoginError("Login yoki maxfiy parol noto'g'ri. Qaytadan tekshirib kiriting.");
+        setLoginError("Login yoki maxfiy parol notõğri. Qaytadan tekşirib kiriting.");
       }
     } catch {
-      setLoginError("Server bilan ulanib bo'lmadi. Internet aloqasini tekshiring.");
+      setLoginError("Server bilan ulanib bõlmadi. Internet aloqasini tekşiring.");
     } finally {
       setLoggingIn(false);
     }
@@ -147,8 +147,8 @@ export default function AdminDashboard({ defaultTab }) {
               <ShieldHalf className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-white">Admin Paneliga Kirish</h1>
-              <p className="text-xs text-stone-400">Future platformasini boshqarish bo'limi</p>
+              <h1 className="text-lg font-bold text-white">Admin Paneliga Kiriş</h1>
+              <p className="text-xs text-stone-400">Future platformasini boşqariş bõlimi</p>
             </div>
           </div>
 
@@ -195,7 +195,7 @@ export default function AdminDashboard({ defaultTab }) {
               disabled={loggingIn}
               className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold py-3 rounded-xl text-sm transition-colors mt-2"
             >
-              {loggingIn ? 'Tekshirilmoqda...' : 'Tizimga kirish'}
+              {loggingIn ? 'Tekşirilmoqda...' : 'Tizimga kiriş'}
             </button>
           </form>
         </div>
@@ -239,13 +239,13 @@ function UsersMonitor({ onLogout }) {
         setUsers(Array.isArray(data) ? data : []);
       } else if (res.status === 401 || res.status === 403) {
         setIsUnauthorized(true);
-        setError("Kirish muddati tugagan yoki ruxsat yo'q (401). Iltimos, qaytadan tizimga kiring.");
+        setError("Kiriş muddati tugagan yoki ruxsat yõq (401). Iltimos, qaytadan tizimga kiring.");
         setUsers([]);
       } else {
-        setError(`Foydalanuvchilarni yuklab bo'lmadi (Server kodi: ${res.status}).`);
+        setError(`Foydalanuvçilarni yuklab bõlmadi (Server kodi: ${res.status}).`);
       }
     } catch {
-      setError("Server bilan bog'lanib bo'lmadi. Internetni tekshiring.");
+      setError("Server bilan boğlanib bõlmadi. Internetni tekşiring.");
     } finally {
       setLoading(false);
     }
@@ -259,7 +259,7 @@ function UsersMonitor({ onLogout }) {
     if (!user || user.role === 'admin') return;
     const isCurrentlyBanned = user.status === 'banned';
     const confirmText = isCurrentlyBanned
-      ? `${user.full_name} hisobini qayta faollashtirasizmi?`
+      ? `${user.full_name} hisobini qayta faollaştirasizmi?`
       : `Rostdan ham ${user.full_name} ni bloklaysizmi?`;
     if (!window.confirm(confirmText)) return;
 
@@ -280,10 +280,10 @@ function UsersMonitor({ onLogout }) {
         }
       } else {
         const err = await res.json().catch(() => ({}));
-        setActionNotice(err.detail || "Amalni bajarib bo'lmadi. Server yangilanayotgan bo'lishi mumkin.");
+        setActionNotice(err.detail || "Amalni bajarib bõlmadi. Server yangilanayotgan bõlişi mumkin.");
       }
     } catch {
-      setActionNotice("Tarmoq xatosi: holatni o'zgartirib bo'lmadi.");
+      setActionNotice("Tarmoq xatosi: holatni õzgartirib bõlmadi.");
     } finally {
       setActionLoadingId(null);
     }
@@ -308,13 +308,13 @@ function UsersMonitor({ onLogout }) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-amber-400" /> Foydalanuvchilar
+            <Users className="w-5 h-5 text-amber-400" /> Foydalanuvçilar
             <span className="text-xs font-mono bg-white/10 text-stone-300 px-2.5 py-0.5 rounded-full">
               {users.length}
             </span>
           </h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Platformadan ro'yxatdan o'tgan barcha futbolchi, skaut va adminlarni ko'rish, izlash hamda bloklash bo'limi.
+            Platformadan rõyxatdan õtgan barça futbolçi, skaut va adminlarni kõriş, izlaş hamda bloklaş bõlimi.
           </p>
         </div>
 
@@ -325,7 +325,7 @@ function UsersMonitor({ onLogout }) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ID, ism yoki shahar bo'yicha izlash..."
+              placeholder="ID, ism yoki şahar bõyiça izlaş..."
               className="w-full bg-[#0b0b0c] border border-white/10 rounded-xl text-white pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-amber-500"
             />
           </div>
@@ -333,7 +333,7 @@ function UsersMonitor({ onLogout }) {
             type="button"
             onClick={fetchUsers}
             className="p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-stone-300 hover:text-white hover:bg-white/10 transition"
-            title="Yangilash"
+            title="Yangilaş"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
@@ -356,7 +356,7 @@ function UsersMonitor({ onLogout }) {
           <thead className="bg-white/[0.03] text-[11px] font-bold text-stone-400 uppercase tracking-wider border-b border-white/10">
             <tr>
               <th className="px-5 py-3.5">ID</th>
-              <th className="px-5 py-3.5">Ism Sharifi</th>
+              <th className="px-5 py-3.5">Ism Şarifi</th>
               <th className="px-5 py-3.5">Rol</th>
               <th className="px-5 py-3.5">Hudud</th>
               <th className="px-5 py-3.5 text-center">Holat</th>
@@ -367,28 +367,28 @@ function UsersMonitor({ onLogout }) {
             {loading && (
               <tr>
                 <td colSpan="6" className="px-6 py-10 text-center text-stone-400 text-xs animate-pulse">
-                  Foydalanuvchilar yuklanmoqda...
+                  Foydalanuvçilar yuklanmoqda...
                 </td>
               </tr>
             )}
             {!loading && !error && users.length === 0 && (
               <tr>
                 <td colSpan="6" className="px-6 py-10 text-center text-stone-500 text-xs">
-                  Hozircha platformada ro'yxatdan o'tgan foydalanuvchilar yo'q.
+                  Hozirça platformada rõyxatdan õtgan foydalanuvçilar yõq.
                 </td>
               </tr>
             )}
             {!loading && users.length > 0 && filteredUsers.length === 0 && (
               <tr>
                 <td colSpan="6" className="px-6 py-10 text-center text-stone-500 text-xs">
-                  «{search}» bo'yicha hech qanday foydalanuvchi topilmadi.
+                  «{search}» bõyiça heç qanday foydalanuvçi topilmadi.
                 </td>
               </tr>
             )}
             {!loading &&
               filteredUsers.map((u) => {
                 const roleMeta = ROLE_LABELS[u.role] || {
-                  text: u.role || 'Foydalanuvchi',
+                  text: u.role || 'Foydalanuvçi',
                   cls: 'bg-white/5 text-stone-300 border-white/10',
                 };
                 const statusMeta = USER_STATUS_LABELS[u.status] || {
@@ -413,7 +413,7 @@ function UsersMonitor({ onLogout }) {
                         {roleMeta.text}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-xs text-stone-300">{u.city || "O'zbekiston"}</td>
+                    <td className="px-5 py-4 text-xs text-stone-300">{u.city || "Õzbekiston"}</td>
                     <td className="px-5 py-4 text-center">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusMeta.cls}`}>
                         {statusMeta.text}
@@ -425,7 +425,7 @@ function UsersMonitor({ onLogout }) {
                         onClick={() => setSelectedUser(u)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-stone-200 text-xs font-semibold transition"
                       >
-                        <Eye className="w-3.5 h-3.5" /> Ko'rish
+                        <Eye className="w-3.5 h-3.5" /> Kõriş
                       </button>
                       {!isAdminUser && (
                         <button
@@ -438,7 +438,7 @@ function UsersMonitor({ onLogout }) {
                               : 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20'
                           }`}
                         >
-                          {isActionBusy ? '...' : isBanned ? 'Faollashtirish' : 'Bloklash'}
+                          {isActionBusy ? '...' : isBanned ? 'Faollaştiriş' : 'Bloklaş'}
                         </button>
                       )}
                     </td>
@@ -488,14 +488,14 @@ function UsersMonitor({ onLogout }) {
               </div>
               <div className="flex justify-between py-1.5 border-b border-white/5">
                 <span className="text-stone-400">Manzil / Hudud:</span>
-                <span className="text-stone-200">{selectedUser.city || "Ko'rsatilmagan"}</span>
+                <span className="text-stone-200">{selectedUser.city || "Kõrsatilmagan"}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-white/5">
                 <span className="text-stone-400">Email:</span>
                 <span className="text-stone-200">{selectedUser.email || 'Kiritilmagan'}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-white/5">
-                <span className="text-stone-400">Ro'yxatdan o'tgan:</span>
+                <span className="text-stone-400">Rõyxatdan õtgan:</span>
                 <span className="text-stone-200 font-mono">
                   {selectedUser.created_at ? new Date(selectedUser.created_at).toLocaleString('uz-UZ') : '—'}
                 </span>
@@ -509,7 +509,7 @@ function UsersMonitor({ onLogout }) {
                     rel="noreferrer"
                     className="text-amber-400 hover:underline inline-flex items-center gap-1"
                   >
-                    Hujjatni ochish <ExternalLink className="w-3 h-3" />
+                    Hujjatni oçiş <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               )}
@@ -527,7 +527,7 @@ function UsersMonitor({ onLogout }) {
                       : 'bg-red-600 hover:bg-red-500 text-white'
                   }`}
                 >
-                  {selectedUser.status === 'banned' ? 'Faollashtirish' : 'Bloklash'}
+                  {selectedUser.status === 'banned' ? 'Faollaştiriş' : 'Bloklaş'}
                 </button>
               )}
               <button
@@ -568,13 +568,13 @@ function ModerationQueue({ onLogout }) {
         setSubs(Array.isArray(data) ? data : []);
       } else if (res.status === 401 || res.status === 403) {
         setIsUnauthorized(true);
-        setError("Kirish muddati tugagan (401). Qaytadan tizimga kiring.");
+        setError("Kiriş muddati tugagan (401). Qaytadan tizimga kiring.");
         setSubs([]);
       } else {
-        setError(`Videolarni yuklab bo'lmadi (Server kodi: ${res.status}).`);
+        setError(`Videolarni yuklab bõlmadi (Server kodi: ${res.status}).`);
       }
     } catch {
-      setError("Server bilan aloqa o'rnatilmadi. Internetni tekshiring.");
+      setError("Server bilan aloqa õrnatilmadi. Internetni tekşiring.");
     } finally {
       setLoading(false);
     }
@@ -594,7 +594,7 @@ function ModerationQueue({ onLogout }) {
       if (res.ok) {
         await fetchSubs();
       } else {
-        setError("Videoni tasdiqlash/rad etishda xatolik yuz berdi.");
+        setError("Videoni tasdiqlaş/rad etişda xatolik yuz berdi.");
       }
     } catch {
       setError("Tarmoq xatosi yuz berdi.");
@@ -610,7 +610,7 @@ function ModerationQueue({ onLogout }) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
-            <Video className="w-5 h-5 text-amber-400" /> Video tasdiqlash
+            <Video className="w-5 h-5 text-amber-400" /> Video tasdiqlaş
             {pendingSubs.length > 0 && (
               <span className="bg-amber-500 text-black text-xs font-bold px-2.5 py-0.5 rounded-full">
                 {pendingSubs.length} ta kutilmoqda
@@ -618,14 +618,14 @@ function ModerationQueue({ onLogout }) {
             )}
           </h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            O'yinchilar yuborgan gol va mahorat videolarini ko'rib chiqib, reytingga qo'shish uchun tasdiqlang yoki rad eting.
+            Õyinçilar yuborgan gol va mahorat videolarini kõrib çiqib, reytingga qõşiş uçun tasdiqlang yoki rad eting.
           </p>
         </div>
         <button
           type="button"
           onClick={fetchSubs}
           className="p-2.5 min-h-[40px] min-w-[40px] self-start sm:self-auto flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-stone-300 hover:text-white hover:bg-white/10 transition"
-          title="Yangilash"
+          title="Yangilaş"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
         </button>
@@ -635,12 +635,12 @@ function ModerationQueue({ onLogout }) {
 
       {loading ? (
         <div className="p-12 text-center text-stone-400 text-xs animate-pulse">
-          Videolar ro'yxati yuklanmoqda...
+          Videolar rõyxati yuklanmoqda...
         </div>
       ) : pendingSubs.length === 0 ? (
         <div className="border border-dashed border-white/10 rounded-2xl p-12 text-center text-stone-400 bg-white/[0.02]">
           <CheckCircle className="w-10 h-10 mx-auto mb-3 text-emerald-500/60" />
-          <p className="font-semibold text-sm text-stone-300">Navbat bo'sh — barcha videolar tekshirilgan.</p>
+          <p className="font-semibold text-sm text-stone-300">Navbat bõş — barça videolar tekşirilgan.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -654,7 +654,7 @@ function ModerationQueue({ onLogout }) {
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div>
                     <div className="text-[11px] text-stone-400 font-mono">
-                      {sub.player_name ? `${sub.player_name} (#${sub.player_id})` : `O'yinchi ID: #${sub.player_id}`}
+                      {sub.player_name ? `${sub.player_name} (#${sub.player_id})` : `Õyinçi ID: #${sub.player_id}`}
                     </div>
                     <div className="text-sm font-bold text-white mt-0.5">
                       Yangi {sub.type === 'goal' ? 'Gol' : 'Mahorat'} videosi
@@ -671,26 +671,26 @@ function ModerationQueue({ onLogout }) {
                   ) : isExternal ? (
                     <div className="text-center space-y-2 p-4">
                       <Video className="w-8 h-8 text-amber-400 mx-auto" />
-                      <p className="text-xs text-stone-300">Tashqi havola orqali yuborilgan video</p>
+                      <p className="text-xs text-stone-300">Taşqi havola orqali yuborilgan video</p>
                       <a
                         href={videoSrc}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-black text-xs font-bold hover:bg-amber-400 transition"
                       >
-                        Havolani ochish <ExternalLink className="w-3.5 h-3.5" />
+                        Havolani oçiş <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
                   ) : hasFailed ? (
                     <div className="text-center space-y-2 p-4">
-                      <p className="text-xs text-red-400">Videoni brauzerda ochib bo'lmadi.</p>
+                      <p className="text-xs text-red-400">Videoni brauzerda oçib bõlmadi.</p>
                       <a
                         href={videoSrc}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
                       >
-                        To'g'ridan-to'g'ri ochish <ExternalLink className="w-3.5 h-3.5" />
+                        Tõğridan-tõğri oçiş <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
                   ) : (
@@ -715,7 +715,7 @@ function ModerationQueue({ onLogout }) {
                     onClick={() => handleAction(sub.id, 'approve')}
                     className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-black py-2.5 rounded-xl text-xs font-bold transition disabled:opacity-50"
                   >
-                    <CheckCircle className="w-4 h-4" /> Tasdiqlash
+                    <CheckCircle className="w-4 h-4" /> Tasdiqlaş
                   </button>
                   <button
                     type="button"
@@ -723,7 +723,7 @@ function ModerationQueue({ onLogout }) {
                     onClick={() => handleAction(sub.id, 'reject')}
                     className="flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 py-2.5 rounded-xl text-xs font-bold transition disabled:opacity-50"
                   >
-                    <XCircle className="w-4 h-4" /> Rad etish
+                    <XCircle className="w-4 h-4" /> Rad etiş
                   </button>
                 </div>
               </div>
@@ -758,13 +758,13 @@ function ScoutAccreditation({ onLogout }) {
         setScouts(Array.isArray(data) ? data : []);
       } else if (res.status === 401 || res.status === 403) {
         setIsUnauthorized(true);
-        setError("Kirish muddati tugagan (401). Qaytadan tizimga kiring.");
+        setError("Kiriş muddati tugagan (401). Qaytadan tizimga kiring.");
         setScouts([]);
       } else {
-        setError(`Skaut arizalarini yuklab bo'lmadi (Server kodi: ${res.status}).`);
+        setError(`Skaut arizalarini yuklab bõlmadi (Server kodi: ${res.status}).`);
       }
     } catch {
-      setError("Server bilan bog'lanib bo'lmadi.");
+      setError("Server bilan boğlanib bõlmadi.");
     } finally {
       setLoading(false);
     }
@@ -785,7 +785,7 @@ function ScoutAccreditation({ onLogout }) {
       if (res.ok) {
         await fetchScouts();
       } else {
-        setError("Skautni tasdiqlashda xatolik yuz berdi.");
+        setError("Skautni tasdiqlaşda xatolik yuz berdi.");
       }
     } catch {
       setError("Tarmoq xatosi yuz berdi.");
@@ -795,7 +795,7 @@ function ScoutAccreditation({ onLogout }) {
   };
 
   const handleReject = async (userId) => {
-    if (!userId || !window.confirm("Rostdan ham ushbu skaut arizasini rad etasizmi / bloklaysizmi?")) return;
+    if (!userId || !window.confirm("Rostdan ham uşbu skaut arizasini rad etasizmi / bloklaysizmi?")) return;
     setActionLoading(userId);
     try {
       const res = await fetch(`${API_URL}/api/admin/scouts/${userId}/reject`, {
@@ -805,7 +805,7 @@ function ScoutAccreditation({ onLogout }) {
       if (res.ok) {
         await fetchScouts();
       } else {
-        setError("Rad etishda xatolik yuz berdi.");
+        setError("Rad etişda xatolik yuz berdi.");
       }
     } catch {
       setError("Tarmoq xatosi yuz berdi.");
@@ -842,7 +842,7 @@ function ScoutAccreditation({ onLogout }) {
             )}
           </h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Yangi ro'yxatdan o'tgan skautlarning klub hujjatlarini tekshirib tasdiqlang — shundan keyingina ular o'yinchilarni ko'ra oladi.
+            Yangi rõyxatdan õtgan skautlarning klub hujjatlarini tekşirib tasdiqlang — şundan keyingina ular õyinçilarni kõra oladi.
           </p>
         </div>
 
@@ -853,7 +853,7 @@ function ScoutAccreditation({ onLogout }) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Skaut yoki klub izlash..."
+              placeholder="Skaut yoki klub izlaş..."
               className="w-full bg-[#0b0b0c] border border-white/10 rounded-xl text-white pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-amber-500"
             />
           </div>
@@ -861,7 +861,7 @@ function ScoutAccreditation({ onLogout }) {
             type="button"
             onClick={fetchScouts}
             className="p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-stone-300 hover:text-white hover:bg-white/10 transition"
-            title="Yangilash"
+            title="Yangilaş"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
@@ -872,7 +872,7 @@ function ScoutAccreditation({ onLogout }) {
 
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'all', label: `Barchasi (${scouts.length})` },
+          { id: 'all', label: `Barçasi (${scouts.length})` },
           { id: 'pending', label: `Kutilmoqda (${pendingCount})` },
           { id: 'active', label: `Tasdiqlangan (${activeCount})` },
           { id: 'banned', label: `Rad etilgan (${bannedCount})` },
@@ -897,7 +897,7 @@ function ScoutAccreditation({ onLogout }) {
           <thead className="bg-white/[0.03] text-[11px] font-bold text-stone-400 uppercase tracking-wider border-b border-white/10">
             <tr>
               <th className="px-5 py-3.5">Skaut</th>
-              <th className="px-5 py-3.5">Klub / Tashkilot</th>
+              <th className="px-5 py-3.5">Klub / Taşkilot</th>
               <th className="px-5 py-3.5">Hujjat</th>
               <th className="px-5 py-3.5 text-center">Holat</th>
               <th className="px-5 py-3.5 text-right">Amallar</th>
@@ -907,14 +907,14 @@ function ScoutAccreditation({ onLogout }) {
             {loading && (
               <tr>
                 <td colSpan="5" className="px-6 py-10 text-center text-stone-400 text-xs animate-pulse">
-                  Skautlar ro'yxati yuklanmoqda...
+                  Skautlar rõyxati yuklanmoqda...
                 </td>
               </tr>
             )}
             {!loading && filteredScouts.length === 0 && (
               <tr>
                 <td colSpan="5" className="px-6 py-10 text-center text-stone-500 text-xs">
-                  Hozircha bu bo'limda skaut arizalari yo'q.
+                  Hozirça bu bõlimda skaut arizalari yõq.
                 </td>
               </tr>
             )}
@@ -936,7 +936,7 @@ function ScoutAccreditation({ onLogout }) {
                         ID: #{s.user_id || s.id} {s.email ? `• ${s.email}` : ''}
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-stone-200 font-medium">{s.organization || "Ko'rsatilmagan"}</td>
+                    <td className="px-5 py-4 text-stone-200 font-medium">{s.organization || "Kõrsatilmagan"}</td>
                     <td className="px-5 py-4">
                       {s.kyc_document_url ? (
                         <a
@@ -945,7 +945,7 @@ function ScoutAccreditation({ onLogout }) {
                           rel="noreferrer"
                           className="text-xs text-amber-400 hover:underline inline-flex items-center gap-1"
                         >
-                          Hujjatni ko'rish <ExternalLink className="w-3 h-3" />
+                          Hujjatni kõriş <ExternalLink className="w-3 h-3" />
                         </a>
                       ) : (
                         <span className="text-xs text-stone-500">Yuklanmagan</span>
@@ -977,7 +977,7 @@ function ScoutAccreditation({ onLogout }) {
                             disabled={isBusy}
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-black text-xs font-bold rounded-lg transition disabled:opacity-50"
                           >
-                            {isBusy ? '...' : 'Tasdiqlash'}
+                            {isBusy ? '...' : 'Tasdiqlaş'}
                           </button>
                           <button
                             type="button"
@@ -985,7 +985,7 @@ function ScoutAccreditation({ onLogout }) {
                             disabled={isBusy}
                             className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs font-semibold rounded-lg transition disabled:opacity-50"
                           >
-                            Rad etish
+                            Rad etiş
                           </button>
                         </>
                       )}
@@ -996,7 +996,7 @@ function ScoutAccreditation({ onLogout }) {
                           disabled={isBusy}
                           className="px-2.5 py-1 text-red-400 hover:text-red-300 text-xs font-semibold"
                         >
-                          Bloklash
+                          Bloklaş
                         </button>
                       )}
                       {s.status === 'banned' && (
@@ -1006,7 +1006,7 @@ function ScoutAccreditation({ onLogout }) {
                           disabled={isBusy}
                           className="px-2.5 py-1 text-emerald-400 hover:text-emerald-300 text-xs font-semibold"
                         >
-                          Qayta faollashtirish
+                          Qayta faollaştiriş
                         </button>
                       )}
                     </td>
@@ -1040,13 +1040,13 @@ function ShopOrdersMonitor({ onLogout }) {
         setOrders(Array.isArray(data) ? data : []);
       } else if (res.status === 401 || res.status === 403) {
         setIsUnauthorized(true);
-        setError("Kirish muddati tugagan (401). Qaytadan tizimga kiring.");
+        setError("Kiriş muddati tugagan (401). Qaytadan tizimga kiring.");
         setOrders([]);
       } else {
-        setError(`Do'kon buyurtmalarini yuklab bo'lmadi (Server kodi: ${res.status}).`);
+        setError(`Dõkon buyurtmalarini yuklab bõlmadi (Server kodi: ${res.status}).`);
       }
     } catch {
-      setError("Server bilan aloqa o'rnatilmadi.");
+      setError("Server bilan aloqa õrnatilmadi.");
     } finally {
       setLoading(false);
     }
@@ -1067,7 +1067,7 @@ function ShopOrdersMonitor({ onLogout }) {
         await loadOrders();
       } else {
         const err = await res.json().catch(() => ({}));
-        setError(err.detail || "Buyurtma holatini yangilab bo'lmadi.");
+        setError(err.detail || "Buyurtma holatini yangilab bõlmadi.");
       }
     } catch {
       setError("Tarmoq xatosi yuz berdi.");
@@ -1083,15 +1083,15 @@ function ShopOrdersMonitor({ onLogout }) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-amber-400" /> Do'kon buyurtmalari
+            <ShoppingBag className="w-5 h-5 text-amber-400" /> Dõkon buyurtmalari
           </h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Sayt do'konidan tushgan buyurtmalarni kuzating va yetkazib berish holatini bosqichma-bosqich yangilab boring.
+            Sayt dõkonidan tuşgan buyurtmalarni kuzating va yetkazib beriş holatini bosqiçma-bosqiç yangilab boring.
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="bg-[#0b0b0c] border border-white/10 rounded-xl px-4 py-2 text-right">
-            <span className="text-[10px] text-stone-400 uppercase block">Jami tushum</span>
+            <span className="text-[10px] text-stone-400 uppercase block">Jami tuşum</span>
             <span className="text-amber-400 font-bold text-sm font-mono">
               {totalRevenue.toLocaleString('uz-UZ')} UZS
             </span>
@@ -1104,7 +1104,7 @@ function ShopOrdersMonitor({ onLogout }) {
             type="button"
             onClick={loadOrders}
             className="p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-stone-300 hover:text-white hover:bg-white/10 transition"
-            title="Yangilash"
+            title="Yangilaş"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
@@ -1123,7 +1123,7 @@ function ShopOrdersMonitor({ onLogout }) {
               <th className="px-5 py-3.5">Mahsulotlar</th>
               <th className="px-5 py-3.5">Summa</th>
               <th className="px-5 py-3.5 text-center">Holat</th>
-              <th className="px-5 py-3.5 text-right">Boshqarish</th>
+              <th className="px-5 py-3.5 text-right">Boşqariş</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -1137,7 +1137,7 @@ function ShopOrdersMonitor({ onLogout }) {
             {!loading && orders.length === 0 && (
               <tr>
                 <td colSpan="7" className="px-6 py-10 text-center text-stone-500 text-xs">
-                  Hozircha do'konda buyurtmalar mavjud emas.
+                  Hozirça dõkonda buyurtmalar mavjud emas.
                 </td>
               </tr>
             )}
@@ -1199,7 +1199,7 @@ function ShopOrdersMonitor({ onLogout }) {
                           onClick={() => updateStatus(o.id, 'tayyorlanmoqda')}
                           className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded-lg"
                         >
-                          Tayyorlash
+                          Tayyorlaş
                         </button>
                       )}
                       {o.status === 'tayyorlanmoqda' && (
@@ -1269,10 +1269,10 @@ function TournamentsHub({ onLogout }) {
         const data = await res.json();
         setTournaments(Array.isArray(data) ? data : []);
       } else {
-        setError(`Turnirlarni yuklab bo'lmadi (Server kodi: ${res.status}).`);
+        setError(`Turnirlarni yuklab bõlmadi (Server kodi: ${res.status}).`);
       }
     } catch {
-      setError("Server bilan aloqa o'rnatilmadi.");
+      setError("Server bilan aloqa õrnatilmadi.");
     } finally {
       setLoading(false);
     }
@@ -1308,9 +1308,9 @@ function TournamentsHub({ onLogout }) {
         setShowForm(false);
       } else if (res.status === 401 || res.status === 403) {
         setIsUnauthorized(true);
-        setError("Kirish muddati tugagan (401). Qaytadan tizimga kiring.");
+        setError("Kiriş muddati tugagan (401). Qaytadan tizimga kiring.");
       } else {
-        setError("Turnirni yaratib bo'lmadi. Ma'lumotlarni tekshiring.");
+        setError("Turnirni yaratib bõlmadi. Ma'lumotlarni tekşiring.");
       }
     } catch {
       setError("Tarmoq xatosi: turnir saqlanmadi.");
@@ -1327,7 +1327,7 @@ function TournamentsHub({ onLogout }) {
             <Trophy className="w-5 h-5 text-amber-400" /> Turnirlar
           </h2>
           <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Yangi futbol musobaqalarini yarating va mavjud turnirlar ro'yxatini saytga chiqarib boshqaring.
+            Yangi futbol musobaqalarini yarating va mavjud turnirlar rõyxatini saytga çiqarib boşqaring.
           </p>
         </div>
 
@@ -1336,7 +1336,7 @@ function TournamentsHub({ onLogout }) {
           onClick={() => setShowForm((v) => !v)}
           className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition self-start sm:self-auto"
         >
-          {showForm ? 'Bekor qilish' : '+ Yangi turnir yaratish'}
+          {showForm ? 'Bekor qiliş' : '+ Yangi turnir yaratiş'}
         </button>
       </div>
 
@@ -1353,7 +1353,7 @@ function TournamentsHub({ onLogout }) {
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 type="text"
                 className="w-full bg-[#121214] border border-white/10 rounded-xl text-white px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500"
-                placeholder="Masalan: Toshkent Yoshlar Kubogi"
+                placeholder="Masalan: Toşkent Yoşlar Kubogi"
               />
             </div>
 
@@ -1365,7 +1365,7 @@ function TournamentsHub({ onLogout }) {
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 type="text"
                 className="w-full bg-[#121214] border border-white/10 rounded-xl text-white px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500"
-                placeholder="Turnir shartlari va yosh toifasi..."
+                placeholder="Turnir şartlari va yoş toifasi..."
               />
             </div>
 
@@ -1382,7 +1382,7 @@ function TournamentsHub({ onLogout }) {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-stone-300 block mb-1.5">Boshlanish sanasi</label>
+              <label className="text-xs font-semibold text-stone-300 block mb-1.5">Boşlaniş sanasi</label>
               <input
                 required
                 value={form.start_date}
@@ -1401,7 +1401,7 @@ function TournamentsHub({ onLogout }) {
                 onChange={(e) => setForm({ ...form, prize: e.target.value })}
                 type="text"
                 className="w-full bg-[#121214] border border-white/10 rounded-xl text-white px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500"
-                placeholder="Kubok va akademiyaga yo'llanma"
+                placeholder="Kubok va akademiyaga yõllanma"
               />
             </div>
 
@@ -1413,7 +1413,7 @@ function TournamentsHub({ onLogout }) {
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
                 type="text"
                 className="w-full bg-[#121214] border border-white/10 rounded-xl text-white px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500"
-                placeholder="Toshkent, Jar stadioni"
+                placeholder="Toşkent, Jar stadioni"
               />
             </div>
 
@@ -1434,7 +1434,7 @@ function TournamentsHub({ onLogout }) {
                 disabled={submitting}
                 className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-bold py-3 rounded-xl text-sm transition"
               >
-                {submitting ? 'Saqlanmoqda...' : 'Turnirni yaratish va saytga chiqarish'}
+                {submitting ? 'Saqlanmoqda...' : 'Turnirni yaratiş va saytga çiqariş'}
               </button>
             </div>
           </form>
@@ -1463,7 +1463,7 @@ function TournamentsHub({ onLogout }) {
             {!loading && tournaments.length === 0 && (
               <tr>
                 <td colSpan="5" className="px-6 py-10 text-center text-stone-500 text-xs">
-                  Hozircha turnirlar qo'shilmagan.
+                  Hozirça turnirlar qõşilmagan.
                 </td>
               </tr>
             )}

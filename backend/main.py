@@ -53,7 +53,7 @@ def auto_migrate_db():
                 try:
                     with engine.begin() as conn:
                         conn.execute(text("ALTER TABLE user_videos ADD COLUMN title VARCHAR(255)"))
-                        print("[Auto-Migration] 'user_videos' jadvaliga 'title' ustuni qo'shildi.")
+                        print("[Auto-Migration] 'user_videos' jadvaliga 'title' ustuni qõşildi.")
                 except Exception as e:
                     print(f"[Auto-Migration Notice title] {e}")
 
@@ -61,7 +61,7 @@ def auto_migrate_db():
                 try:
                     with engine.begin() as conn:
                         conn.execute(text("ALTER TABLE user_videos ADD COLUMN duration VARCHAR(50) DEFAULT '00:00'"))
-                        print("[Auto-Migration] 'user_videos' jadvaliga 'duration' ustuni qo'shildi.")
+                        print("[Auto-Migration] 'user_videos' jadvaliga 'duration' ustuni qõşildi.")
                 except Exception as e:
                     print(f"[Auto-Migration Notice duration] {e}")
 
@@ -69,7 +69,7 @@ def auto_migrate_db():
                 try:
                     with engine.begin() as conn:
                         conn.execute(text("ALTER TABLE user_videos ADD COLUMN telegram_file_id VARCHAR(255)"))
-                        print("[Auto-Migration] 'user_videos' jadvaliga 'telegram_file_id' ustuni qo'shildi.")
+                        print("[Auto-Migration] 'user_videos' jadvaliga 'telegram_file_id' ustuni qõşildi.")
                 except Exception as e:
                     print(f"[Auto-Migration Notice telegram_file_id] {e}")
 
@@ -80,7 +80,7 @@ def auto_migrate_db():
                 try:
                     with engine.begin() as conn:
                         conn.execute(text("ALTER TABLE players ADD COLUMN photo_url VARCHAR(255)"))
-                        print("[Auto-Migration] 'players' jadvaliga 'photo_url' ustuni qo'shildi.")
+                        print("[Auto-Migration] 'players' jadvaliga 'photo_url' ustuni qõşildi.")
                 except Exception as e:
                     print(f"[Auto-Migration Notice photo_url] {e}")
 
@@ -91,7 +91,7 @@ def auto_migrate_db():
                 try:
                     with engine.begin() as conn:
                         conn.execute(text("ALTER TABLE scout_invitations ADD COLUMN status VARCHAR(30) DEFAULT 'kutilmoqda'"))
-                        print("[Auto-Migration] 'scout_invitations' jadvaliga 'status' ustuni qo'shildi.")
+                        print("[Auto-Migration] 'scout_invitations' jadvaliga 'status' ustuni qõşildi.")
                 except Exception as e:
                     print(f"[Auto-Migration Notice status] {e}")
 
@@ -119,11 +119,11 @@ def _log_webhook_task_result(task: asyncio.Task) -> None:
     try:
         exc = task.exception()
     except Exception as err:
-        logger.exception("Webhook task holatini tekshirishda xato: %s", err)
+        logger.exception("Webhook task holatini tekşirişda xato: %s", err)
         return
     if exc is not None:
         tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-        logger.error("Telegram webhook update bajarishda ichki xatolik: %s\n%s", exc, tb)
+        logger.error("Telegram webhook update bajarişda içki xatolik: %s\n%s", exc, tb)
 
 
 @asynccontextmanager
@@ -150,9 +150,9 @@ async def lifespan(app: FastAPI):
                     allowed_updates=["message", "callback_query", "inline_query"],
                     drop_pending_updates=False,  # navbatdagi foydalanuvchi xabarlarini tashlab yubormaslik
                 )
-                print(f"✅ Telegram Webhook o'rnatildi: {WEBHOOK_URL}")
+                print(f"✅ Telegram Webhook õrnatildi: {WEBHOOK_URL}")
             except Exception as e:
-                logger.exception("⚠️ Webhook o'rnatishda xato: %s", e)
+                logger.exception("⚠️ Webhook õrnatişda xato: %s", e)
 
             await configure_bot_commands_and_menu(bot)
 
@@ -160,20 +160,20 @@ async def lifespan(app: FastAPI):
             # === POLLING rejimi (faqat ENABLE_LOCAL_BOT_POLLING=true bo'lganda!) ===
             async def run_bot_polling():
                 try:
-                    print("🚀 Lokal: Telegram Bot polling ishga tushirildi (Render webhook vaqtincha o'chiriladi)...")
+                    print("🚀 Lokal: Telegram Bot polling işga tuşirildi (Render webhook vaqtinça õçiriladi)...")
                     await bot.delete_webhook(drop_pending_updates=False)
                     await configure_bot_commands_and_menu(bot)
                     await dp.start_polling(bot, handle_signals=False)
                 except asyncio.CancelledError:
-                    print("🛑 Telegram bot polling to'xtatildi.")
+                    print("🛑 Telegram bot polling tõxtatildi.")
                 except Exception as e:
                     logger.exception("⚠️ Telegram bot polling xatosi: %s", e)
 
             asyncio.create_task(run_bot_polling())
         else:
             print(
-                "ℹ️ [Telegram Bot] Lokal polling o'chirilgan — jonli Render webhooki saqlab qolindi. "
-                "Lokal polling kerak bo'lsa: ENABLE_LOCAL_BOT_POLLING=true qilib ishga tushiring."
+                "ℹ️ [Telegram Bot] Lokal polling õçirilgan — jonli Render webhooki saqlab qolindi. "
+                "Lokal polling kerak bõlsa: ENABLE_LOCAL_BOT_POLLING=true qilib işga tuşiring."
             )
 
     # Render diskidan o'chib ketgan videolarni Telegramdan avtomatik tiklash (Self-Healing Storage)
@@ -190,7 +190,7 @@ async def lifespan(app: FastAPI):
                         clean_fname = os.path.basename(v.video_url)
                         target_disk_path = ROOT_DIR / "uploads" / "videos" / clean_fname
                         if not target_disk_path.exists() or target_disk_path.stat().st_size == 0:
-                            print(f"🔄 [Self-Healing] Render diskidan o'chgan video Telegramdan tiklanmoqda: {clean_fname}")
+                            print(f"🔄 [Self-Healing] Render diskidan õçgan video Telegramdan tiklanmoqda: {clean_fname}")
                             await restore_video_from_telegram(v.telegram_file_id, str(target_disk_path))
         except Exception as e:
             print(f"[Self-Healing Startup Notice]: {e}")
@@ -206,7 +206,7 @@ async def lifespan(app: FastAPI):
                 async with httpx.AsyncClient(timeout=10.0) as client:
                     res = await client.get(f"{render_url}/health")
                     if res.status_code == 200:
-                        print(f"💓 [Keep-Alive] Render o'zini uyg'oq tutmoqda: {render_url}/health (200 OK)")
+                        print(f"💓 [Keep-Alive] Render õzini uyğoq tutmoqda: {render_url}/health (200 OK)")
             except Exception as e:
                 print(f"⚠️ [Keep-Alive Notice]: {e}")
             # Render'ning 15 daqiqalik uyqu limitidan oldin (har 5 daqiqada bir marta) ping yuboradi
@@ -272,7 +272,7 @@ async def security_defense_middleware(request: Request, call_next):
         rate_limiter.block_ip(client_ip, 3600)
         return JSONResponse(
             status_code=403,
-            content={"detail": "Xavfsizlik tizimi: Noqonuniy so'rov (Inyeksiya/Buzish) aniqlandi va IP bloklandi."},
+            content={"detail": "Xavfsizlik tizimi: Noqonuniy sõrov (Inyeksiya/Buzish) aniqlandi va IP bloklandi."},
         )
 
     # 2. Agar brauzer sahifani ochayotgan bo'lsa (SPA marshrutlari: /players, /live, /stadiums, etc.)
@@ -328,12 +328,21 @@ def _guess_video_media_type(path: Path) -> str:
     return "video/mp4"
 
 
+def _guess_image_media_type(path: Path) -> str:
+    ext = path.suffix.lower()
+    if ext == ".png":
+        return "image/png"
+    if ext == ".webp":
+        return "image/webp"
+    return "image/jpeg"
+
+
 # Self-Healing On-Demand Video Restore (Render disk tozalanganda avtomatik qaytarish)
 @app.get("/uploads/videos/{filename}")
 async def serve_or_restore_video(filename: str, db: Session = Depends(get_db)):
     safe_name = os.path.basename(filename)
     if not safe_name or safe_name != filename or ".." in safe_name:
-        raise HTTPException(status_code=400, detail="Noto'g'ri fayl nomi")
+        raise HTTPException(status_code=400, detail="Notõğri fayl nomi")
 
     local_path = UPLOADS_DIR / "videos" / safe_name
     media_type = _guess_video_media_type(local_path)
@@ -365,7 +374,7 @@ async def stream_telegram_video(file_id: str):
     from app.services.telegram_storage import restore_video_from_telegram
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", file_id):
-        raise HTTPException(status_code=400, detail="Noto'g'ri Telegram file_id")
+        raise HTTPException(status_code=400, detail="Notõğri Telegram file_id")
 
     file_hash = hashlib.sha256(file_id.encode("utf-8")).hexdigest()[:24]
     cache_path = UPLOADS_DIR / "videos" / f"tg_{file_hash}.mp4"
@@ -376,7 +385,32 @@ async def stream_telegram_video(file_id: str):
     if restored and cache_path.exists() and cache_path.stat().st_size > 0:
         return FileResponse(cache_path, media_type="video/mp4")
 
-    raise HTTPException(status_code=404, detail="Telegram videosini yuklab bo'lmadi")
+    raise HTTPException(status_code=404, detail="Telegram videosini yuklab bõlmadi")
+
+
+@app.get("/api/media/telegram-image/{file_id}")
+async def stream_telegram_image(file_id: str):
+    """Telegram profil rasmi yoki yuklangan avatarni keshdan yoki Telegram bulutidan uzatadi."""
+    import re
+    import hashlib
+    from app.services.telegram_storage import restore_video_from_telegram
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", file_id):
+        raise HTTPException(status_code=400, detail="Notõğri Telegram file_id")
+
+    file_hash = hashlib.sha256(file_id.encode("utf-8")).hexdigest()[:24]
+    avatars_dir = UPLOADS_DIR / "avatars"
+    for ext in (".jpg", ".png", ".webp"):
+        cand = avatars_dir / f"tg_img_{file_hash}{ext}"
+        if cand.exists() and cand.stat().st_size > 0:
+            return FileResponse(cand, media_type=_guess_image_media_type(cand))
+
+    cache_path = avatars_dir / f"tg_img_{file_hash}.jpg"
+    restored = await restore_video_from_telegram(file_id, str(cache_path))
+    if restored and cache_path.exists() and cache_path.stat().st_size > 0:
+        return FileResponse(cache_path, media_type=_guess_image_media_type(cache_path))
+
+    raise HTTPException(status_code=404, detail="Telegram rasmini yuklab bõlmadi")
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
@@ -437,7 +471,7 @@ if FRONTEND_DIST.exists():
         index_file = FRONTEND_DIST / "index.html"
         if index_file.exists():
             return FileResponse(str(index_file))
-        return {"message": "Football Platform API ishlayapti!"}
+        return {"message": "Football Platform API işlayapti!"}
 
     @app.get("/{full_path:path}")
     async def serve_spa_fallback(full_path: str):
@@ -460,7 +494,7 @@ else:
         accept = request.headers.get("accept", "")
         if "text/html" in accept:
             return RedirectResponse(url="https://futbol-platformasi-alpha.vercel.app", status_code=307)
-        return {"message": "Football Platform API ishlayapti!"}
+        return {"message": "Football Platform API işlayapti!"}
 
 
 if __name__ == "__main__":

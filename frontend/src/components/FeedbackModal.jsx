@@ -16,7 +16,7 @@ export default function FeedbackModal() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!message.trim() || message.trim().length < 3) {
-      setErrorMessage("Iltimos, fikringizni to'liqroq yozing (kamida 3 belgi).");
+      setErrorMessage("Iltimos, fikringizni tõliqroq yozing (kamida 3 belgi).");
       return;
     }
 
@@ -44,7 +44,7 @@ export default function FeedbackModal() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Xatolik yuz berdi. Iltimos qaytadan urinib ko'ring.");
+        throw new Error(err.detail || "Xatolik yuz berdi. Iltimos qaytadan urinib kõring.");
       }
 
       setStatus('success');
@@ -77,7 +77,7 @@ export default function FeedbackModal() {
         >
           <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
           <MessageSquarePlus className="w-4 h-4 text-stone-300 group-hover:text-white transition" />
-          <span>Fikr bildirish</span>
+          <span>Fikr bildiriş</span>
         </button>
       </div>
 
@@ -101,7 +101,7 @@ export default function FeedbackModal() {
                 Fikr va taklifingiz
               </h3>
               <p className="text-xs text-stone-400 mt-1">
-                Future platformasini yanada mukammal qilish uchun fikringiz biz uchun muhim.
+                Future platformasini yanada mukammal qiliş uçun fikringiz biz uçun muhim.
               </p>
             </div>
 
@@ -111,7 +111,7 @@ export default function FeedbackModal() {
                 <CheckCircle2 className="w-12 h-12 text-emerald-400" />
                 <h4 className="text-base font-semibold">Katta rahmat!</h4>
                 <p className="text-xs text-stone-400 max-w-xs">
-                  Fikr-mulohazangiz qabul qilindi. Tez orada ko'rib chiqamiz.
+                  Fikr-mulohazangiz qabul qilindi. Tez orada kõrib çiqamiz.
                 </p>
               </div>
             ) : (
@@ -150,7 +150,7 @@ export default function FeedbackModal() {
                     rows={4}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Qanday o'zgarishlar kiritishni tavsiya qilasiz yoki qanday muammoga duch keldingiz?"
+                    placeholder="Qanday õzgarişlar kiritişni tavsiya qilasiz yoki qanday muammoga duç keldingiz?"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 focus:border-white focus:outline-none text-xs text-white placeholder-stone-500 transition resize-none"
                     required
                   />
@@ -203,7 +203,7 @@ export default function FeedbackModal() {
                   ) : (
                     <>
                       <Send className="w-3.5 h-3.5" />
-                      <span>Fikrni yuborish</span>
+                      <span>Fikrni yuboriş</span>
                     </>
                   )}
                 </button>

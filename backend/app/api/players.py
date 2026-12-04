@@ -60,7 +60,7 @@ def cleanup_duplicate_players(db: Session = Depends(get_db)):
 
     db.commit()
     return {
-        "message": f"Tozalash yakunlandi. {deleted_count} ta takroriy yozuv o'chirildi.",
+        "message": f"Tozalaş yakunlandi. {deleted_count} ta takroriy yozuv õçirildi.",
         "deleted_count": deleted_count,
         "remaining_count": len(all_players) - deleted_count
     }
@@ -87,7 +87,7 @@ def cleanup_dummy_tournaments(db: Session = Depends(get_db)):
             deleted += 1
     db.commit()
     return {
-        "message": f"{deleted} ta dummy turnir o'chirildi.",
+        "message": f"{deleted} ta dummy turnir õçirildi.",
         "deleted_count": deleted
     }
 
@@ -209,8 +209,66 @@ def get_players(
 def get_player(player_id: int, db: Session = Depends(get_db)):
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
     return player
+
+
+@router.get("/api/players/{player_id}/videos")
+def get_player_videos(player_id: int, db: Session = Depends(get_db)):
+    """Futbolchining yuklagan va yuborgan videolarini birlashtirib qaytaradi."""
+    from app.models import UserVideo
+
+    player = db.query(Player).filter(Player.id == player_id).first()
+    if not player:
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
+
+    items = []
+    seen_urls = set()
+
+    subs = (
+        db.query(GoalSubmission)
+        .filter(GoalSubmission.player_id == player_id)
+        .order_by(GoalSubmission.id.desc())
+        .all()
+    )
+    for s in subs:
+        norm_url, _ = _normalize_telegram_video_url(s.video_url)
+        if not norm_url or norm_url in seen_urls:
+            continue
+        seen_urls.add(norm_url)
+        status_val = s.status.value if hasattr(s.status, "value") else str(s.status)
+        items.append({
+            "id": f"sub_{s.id}",
+            "title": s.description or "Gol / Mahorat videosi",
+            "video_url": norm_url,
+            "duration": "00:15",
+            "status": status_val,
+            "created_at": s.created_at.isoformat() if s.created_at else None,
+        })
+
+    if player.user_id:
+        uvs = (
+            db.query(UserVideo)
+            .filter(UserVideo.user_id == player.user_id)
+            .order_by(UserVideo.id.desc())
+            .all()
+        )
+        for uv in uvs:
+            norm_url, _ = _normalize_telegram_video_url(uv.video_url)
+            if not norm_url or norm_url in seen_urls:
+                continue
+            seen_urls.add(norm_url)
+            status_val = uv.status.value if hasattr(uv.status, "value") else str(uv.status)
+            items.append({
+                "id": f"uv_{uv.id}",
+                "title": uv.title or "Yuklangan mahorat videosi",
+                "video_url": norm_url,
+                "duration": uv.duration or "00:15",
+                "status": status_val,
+                "created_at": uv.created_at.isoformat() if uv.created_at else None,
+            })
+
+    return items
 
 @router.post("/players/{player_id}/career", response_model=CareerHistoryOut)
 def add_career_history(
@@ -221,10 +279,10 @@ def add_career_history(
 ):
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
     
     # Broken Access Control (IDOR) himoyasi: Faqat o'yinchi egasi yoki admin qo'sha oladi
-    check_ownership(player.user_id, current_user, "o'yinchi karyerasi")
+    check_ownership(player.user_id, current_user, "õyinçi karyerasi")
     
     career = CareerHistory(player_id=player_id, **career_data.model_dump())
     db.add(career)
@@ -245,7 +303,7 @@ def submit_goal_direct(
 ):
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
 
     check_ownership(player.user_id, current_user, "gol/video ma'lumotlari")
 
@@ -267,11 +325,11 @@ def submit_goal(
     db: Session = Depends(get_db)
 ):
     if current_user.role == UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Adminlar boshqa futbolchilar nomidan xabar/video yubora olmaydi (Impersonation taqiqlangan)!")
+        raise HTTPException(status_code=403, detail="Adminlar boşqa futbolçilar nomidan xabar/video yubora olmaydi (Impersonation taqiqlangan)!")
 
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
 
     check_ownership(player.user_id, current_user, "gol/video")
 
@@ -309,11 +367,11 @@ def bot_submit_goal(
 
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
-        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+        raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
 
     norm_url, tg_file_id = _normalize_telegram_video_url(submission_data.video_url)
     desc = (submission_data.description or "").strip()
-    if not desc or desc.lower() in {"tavsif yo'q", "o'tkazib yuborish"}:
+    if not desc or desc.lower() in {"tavsif yo'q", "tavsif yõq", "o'tkazib yuborish", "õtkazib yuboriş"}:
         desc = f"Gol / Mahorat videosi ({datetime.now().strftime('%d.%m.%Y')})"
 
     submission = GoalSubmission(
@@ -365,9 +423,9 @@ def get_public_reels(db: Session = Depends(get_db)):
         reels.append({
             "id": f"sub_{s.id}",
             "videoUrl": norm_url,
-            "player": p.full_name if p else "Future O'yinchisi",
+            "player": p.full_name if p else "Future Õyinçisi",
             "avatar": (p.photo_url if p and p.photo_url else "/images/player.jpg"),
-            "club": (p.team or p.city or "O'zbekiston") if p else "Future Academy",
+            "club": (p.team or p.city or "Õzbekiston") if p else "Future Academy",
             "likes": 0,
             "comments": 0,
             "description": s.description or "Tasdiqlangan mahorat videosi",
@@ -389,14 +447,14 @@ def get_public_reels(db: Session = Depends(get_db)):
         seen_urls.add(norm_url)
         u = uv.user
         p = db.query(Player).filter(Player.user_id == uv.user_id).first() if uv.user_id else None
-        full_name = p.full_name if p else (f"{u.first_name} {u.last_name or ''}".strip() if u else "Future O'yinchisi")
+        full_name = p.full_name if p else (f"{u.first_name} {u.last_name or ''}".strip() if u else "Future Õyinçisi")
         ovr = min(99, 82 + (p.goals_verified or 0) * 2) if p else 82
         reels.append({
             "id": f"uv_{uv.id}",
             "videoUrl": norm_url,
             "player": full_name,
             "avatar": (u.profile_image if u and u.profile_image else "/images/player.jpg"),
-            "club": (p.team or p.city) if p else (u.address if u and u.address else "O'zbekiston"),
+            "club": (p.team or p.city) if p else (u.address if u and u.address else "Õzbekiston"),
             "likes": 0,
             "comments": 0,
             "description": uv.title or "Yuklangan mahorat videosi",
@@ -445,27 +503,27 @@ def get_drills(db: Session = Depends(get_db)):
         # Prepopulate for demo
         d1 = DailyDrill(
             title="Devor bilan 50 ta pas",
-            description="To'pni devorga uzatib, birinchi urinishdayoq o'zingizga qaytarib oling. Ikki oyoqdan ham foydalaning.",
+            description="Tõpni devorga uzatib, birinçi urinişdayoq õzingizga qaytarib oling. Ikki oyoqdan ham foydalaning.",
             duration="15 daqiqa",
             animation_url="/assets/animations/wall_pass.gif",
-            dos="Oyoqning ichki qismi bilan zarba bering. Tana vaznini to'g'ri taqsimlang.",
-            donts="Oyoqni qattiq tutmang. Gavdani orqaga tashlamang."
+            dos="Oyoqning içki qismi bilan zarba bering. Tana vaznini tõğri taqsimlang.",
+            donts="Oyoqni qattiq tutmang. Gavdani orqaga taşlamang."
         )
         d2 = DailyDrill(
-            title="Oyoq tezligini oshirish (Chiziq ustida)",
-            description="Yerdagi xayoliy yoki haqiqiy chiziq ustidan ikki oyoq bilan sakrab tezlikni oshiring.",
+            title="Oyoq tezligini oşiriş (Çiziq ustida)",
+            description="Yerdagi xayoliy yoki haqiqiy çiziq ustidan ikki oyoq bilan sakrab tezlikni oşiring.",
             duration="5 daqiqa",
             animation_url="/assets/animations/foot_speed.gif",
-            dos="Faqat oyoq uchida harakatlaning. Tizzalarni biroz bukib turing.",
+            dos="Faqat oyoq uçida harakatlaning. Tizzalarni biroz bukib turing.",
             donts="Tovonni yerga tekkizmang."
         )
         d3 = DailyDrill(
-            title="To'pni boshqarish (Juggling)",
-            description="To'pni yerga tushirmasdan 3 daqiqa davomida o'ng va chap oyoqda boshqaring.",
+            title="Tõpni boşqariş (Juggling)",
+            description="Tõpni yerga tuşirmasdan 3 daqiqa davomida õng va çap oyoqda boşqaring.",
             duration="10 daqiqa",
             animation_url="/assets/animations/juggling.gif",
-            dos="To'pga pastdan o'rtacha kuch bilan zarba bering. Konsentratsiyani yo'qotmang.",
-            donts="To'pni balandga tepib yubormang."
+            dos="Tõpga pastdan õrtaça kuç bilan zarba bering. Konsentratsiyani yõqotmang.",
+            donts="Tõpni balandga tepib yubormang."
         )
         db.add_all([d1, d2, d3])
         db.commit()
@@ -479,10 +537,10 @@ def complete_drill(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    check_ownership(user_id, current_user, "mashg'ulotlar")
+    check_ownership(user_id, current_user, "maşğulotlar")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     
     now = datetime.utcnow()
     
@@ -504,10 +562,10 @@ def complete_drill(
         
         # Tough love messages based on hardcore mode
         if user.hardcore_mode:
-            message = f"Qattiqqo'l rejim: Sen {delta_days - 1} kun dangasalik qilding! Butun jamoang sening zaifligingni bilib oldi. Uyaltirmoqchi emasmiz, lekin bu senga dars bo'lsin!"
+            message = f"Qattiqqõl rejim: Sen {delta_days - 1} kun dangasalik qilding! Butun jamoang sening zaifligingni bilib oldi. Uyaltirmoqçi emasmiz, lekin bu senga dars bõlsin!"
             # Simulated notification to coach/team could happen here.
         else:
-            message = "Bugun yana dam olmoqchimisan? Ertaga katta o'yinda senga o'xshaganlar zaxirada o'tiradi. Maqsading kuchli bo'lish ediku, o'zingni aldashni to'xtat!"
+            message = "Bugun yana dam olmoqçimisan? Ertaga katta õyinda senga õxşaganlar zaxirada õtiradi. Maqsading kuçli bõliş ediku, õzingni aldaşni tõxtat!"
             
     # Cap score
     if user.discipline_score > 100:
@@ -535,18 +593,18 @@ def toggle_hardcore_mode(
     check_ownership(user_id, current_user, "hardcore rejim")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+        raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
     
     user.hardcore_mode = not user.hardcore_mode
     db.commit()
     db.refresh(user)
     
-    return {"message": "Hardcore rejim o'zgartirildi", "hardcore_mode": user.hardcore_mode}
+    return {"message": "Hardcore rejim õzgartirildi", "hardcore_mode": user.hardcore_mode}
 
 
 
 @router.post("/players/{player_id}/donate")
 def donate_to_player(player_id: int, amount: int):
     # To'lov tizimi (Click/Payme) ulanmaguncha o'chirilgan: avval soxta "yig'ilgan mablag'" ko'rsatish mumkin edi
-    raise HTTPException(status_code=503, detail="Xayriya hozircha o'chirilgan: to'lov tizimi ulanmagan")
+    raise HTTPException(status_code=503, detail="Xayriya hozirça õçirilgan: tõlov tizimi ulanmagan")
 

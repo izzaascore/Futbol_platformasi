@@ -6,8 +6,8 @@ import { resolveVideoUrl } from '../utils/videoUtils';
 
 const FALLBACK_REELS = [
   { id: 'demo_1', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-player-kicking-a-football-in-a-stadium-42999-large.mp4', player: 'Umidjon Erkinov', avatar: '/images/players/players_1614632537190-23e414.jpg', club: 'Buxoro U-16', likes: '12.4K', comments: 342, description: "Ajoyib jarima zarbasi! OVR 88 ga bejizga berilmagan 🚀🔥 #football #freekick #talents", ovr: 88, ratingType: 'gold' },
-  { id: 'demo_2', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-legs-of-a-soccer-player-controlling-the-ball-43003-large.mp4', player: 'Azizbek Karimov', avatar: '/images/players/players_1506794778202-cad84c.jpg', club: 'Pakhtakor U-19', likes: '8.1K', comments: 120, description: "Mashg'ulotdagi tezlik va aniqlik. Hujumchi pozitsiyasiga moslashuv ⚽️💪", ovr: 84, ratingType: 'silver' },
-  { id: 'demo_3', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-soccer-player-running-on-the-grass-43004-large.mp4', player: 'Jasur Hasanov', avatar: '/images/players/players_1534438327276-14e530.jpg', club: 'Dinamo', likes: '4.5K', comments: 85, description: "Haqiqiy jangchi maydonda! To'pni olib qo'yish bo'yicha mahorat darsi 🛡️", ovr: 79, ratingType: 'bronze' }
+  { id: 'demo_2', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-legs-of-a-soccer-player-controlling-the-ball-43003-large.mp4', player: 'Azizbek Karimov', avatar: '/images/players/players_1506794778202-cad84c.jpg', club: 'Pakhtakor U-19', likes: '8.1K', comments: 120, description: "Maşğulotdagi tezlik va aniqlik. Hujumçi pozitsiyasiga moslaşuv ⚽️💪", ovr: 84, ratingType: 'silver' },
+  { id: 'demo_3', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-soccer-player-running-on-the-grass-43004-large.mp4', player: 'Jasur Hasanov', avatar: '/images/players/players_1534438327276-14e530.jpg', club: 'Dinamo', likes: '4.5K', comments: 85, description: "Haqiqiy jangçi maydonda! Tõpni olib qõyiş bõyiça mahorat darsi 🛡️", ovr: 79, ratingType: 'bronze' }
 ];
 
 const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
@@ -108,7 +108,7 @@ const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
         <button
           type="button"
           onClick={onToggleMute}
-          aria-label={isMuted ? 'Ovozni yoqish' : "Ovozni o'chirish"}
+          aria-label={isMuted ? 'Ovozni yoqiş' : "Ovozni õçiriş"}
           className="w-10 h-10 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/10"
         >
           {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -185,7 +185,7 @@ const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
           <div className="w-12 h-12 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center border border-white/10 shadow-lg group-hover:bg-black/60 transition-all">
             <Share2 className="w-6 h-6 text-white" />
           </div>
-          <span className="text-white text-[10px] font-bold mt-1 drop-shadow-md">Ulashish</span>
+          <span className="text-white text-[10px] font-bold mt-1 drop-shadow-md">Ulaşiş</span>
         </button>
       </div>
     </div>

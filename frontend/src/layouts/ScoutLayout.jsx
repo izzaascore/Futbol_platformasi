@@ -86,11 +86,11 @@ const ScoutLayout = () => {
           {/* Iqtidor Qidirish — faqat tasdiqlangan skautlar uchun */}
           {isPending ? (
             <div 
-              title="Akkreditatsiya tasdiqlangach ochiladi" 
+              title="Akkreditatsiya tasdiqlangaç oçiladi" 
               className="flex items-center justify-between px-4 py-3 text-xs font-bold uppercase tracking-widest rounded-sm text-stone-600 cursor-not-allowed bg-stone-950/40 border border-white/5"
             >
               <span className="flex items-center gap-3">
-                <Search className="w-4 h-4 text-stone-600" /> Iqtidor Qidirish
+                <Search className="w-4 h-4 text-stone-600" /> Iqtidor Qidiriş
               </span>
               <Lock className="w-3.5 h-3.5 text-amber-500/50" />
             </div>
@@ -103,14 +103,14 @@ const ScoutLayout = () => {
                   : 'text-stone-300 hover:bg-stone-800 hover:text-white'
               }`}
             >
-              <Search className="w-4 h-4" /> Iqtidor Qidirish
+              <Search className="w-4 h-4" /> Iqtidor Qidiriş
             </Link>
           )}
 
           {/* Hisobotlar — faqat tasdiqlangan skautlar uchun */}
           {isPending ? (
             <div 
-              title="Akkreditatsiya tasdiqlangach ochiladi" 
+              title="Akkreditatsiya tasdiqlangaç oçiladi" 
               className="flex items-center justify-between px-4 py-3 text-xs font-bold uppercase tracking-widest rounded-sm text-stone-600 cursor-not-allowed bg-stone-950/40 border border-white/5"
             >
               <span className="flex items-center gap-3">
@@ -143,7 +143,7 @@ const ScoutLayout = () => {
           {isPending ? (
             <div className="text-[10px] font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1.5 animate-pulse">
               <span className="w-2 h-2 bg-amber-400 rounded-full"></span>
-              Tekshiruvda (Pending)
+              Tekşiruvda (Pending)
             </div>
           ) : (
             <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-1">
@@ -157,7 +157,7 @@ const ScoutLayout = () => {
             onClick={handleLogout} 
             className="flex items-center gap-3 px-4 py-3 w-full text-xs font-bold uppercase tracking-widest rounded-sm hover:bg-red-500/10 text-red-500 transition-colors"
           >
-            <LogOut className="w-4 h-4" /> Chiqish
+            <LogOut className="w-4 h-4" /> Çiqiş
           </button>
         </div>
       </div>
@@ -183,13 +183,13 @@ const ScoutLayout = () => {
                 <Lock className="w-8 h-8" />
               </div>
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400 block mb-2">
-                Xavfsizlik Cheklovi
+                Xavfsizlik Çeklovi
               </span>
               <h2 className="text-2xl font-black text-white uppercase tracking-tight mb-3">
-                Bu Sahifa Faqat Tasdiqlangan Skautlar Uchun
+                Bu Sahifa Faqat Tasdiqlangan Skautlar Uçun
               </h2>
               <p className="text-xs text-stone-300 leading-relaxed mb-6 max-w-md mx-auto">
-                Future platformasidagi yosh iqtidorlar shaxsiy ma'lumotlari, kontaktlari va video tahlillarini ko'rish uchun profilingiz ma'muriyat tomonidan tasdiqlangan bo'lishi shart.
+                Future platformasidagi yoş iqtidorlar şaxsiy ma'lumotlari, kontaktlari va video tahlillarini kõriş uçun profilingiz ma'muriyat tomonidan tasdiqlangan bõlişi şart.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -199,13 +199,13 @@ const ScoutLayout = () => {
                   className="px-5 py-3 bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2"
                 >
                   <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
-                  {checking ? "Tekshirilmoqda..." : "Holatni Yangilash"}
+                  {checking ? "Tekşirilmoqda..." : "Holatni Yangilaş"}
                 </button>
                 <Link
                   to="/scout/dashboard"
                   className="px-5 py-3 bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-colors border border-white/10"
                 >
-                  Bosh Panelga Qaytish
+                  Boş Panelga Qaytiş
                 </Link>
               </div>
             </div>

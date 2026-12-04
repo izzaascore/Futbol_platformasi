@@ -72,9 +72,9 @@ function PublicLayout({ children }) {
     : '/profile';
 
   const navLinks = [
-    { to: '/', label: 'Bosh sahifa' },
+    { to: '/', label: 'Boş sahifa' },
     { to: profileTarget, label: 'Profilim', icon: <User className="w-3.5 h-3.5 text-amber-400" />, isProfile: true },
-    { to: '/players', label: "O'yinchilar" },
+    { to: '/players', label: "Õyinçilar" },
     { to: '/stadiums', label: 'Maydonlar', icon: <MapPin className="w-3.5 h-3.5 text-white" /> },
     { to: '/rankings', label: 'Reyting' },
     { to: '/tournaments', label: 'Turnirlar' },
@@ -103,7 +103,7 @@ function PublicLayout({ children }) {
                 FUTURE
               </span>
               <span className="text-[9px] font-bold tracking-widest text-stone-400 uppercase mt-1 leading-tight whitespace-nowrap">
-                Kelajaging o'z qo'lingda
+                Kelajaging õz qõlingda
               </span>
             </div>
           </Link>
@@ -152,23 +152,23 @@ function PublicLayout({ children }) {
                   className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition"
                 >
                   <UserAvatar
-                    name={user.full_name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'Foydalanuvchi'}
+                    name={user.full_name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'Foydalanuvçi'}
                     src={user.profile_image || user.photo_url}
                     size="xs"
                     rounded="xl"
                   />
                   <div className="flex flex-col text-left">
                     <span className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">
-                      {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.full_name || user.username || 'Foydalanuvchi'}
+                      {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.full_name || user.username || 'Foydalanuvçi'}
                     </span>
                     <span className="text-[9px] font-bold text-stone-400 uppercase tracking-wider">
-                      {user.role === 'admin' ? 'Admin' : user.role === 'scout' ? 'Skaut Pro' : "O'yinchi"}
+                      {user.role === 'admin' ? 'Admin' : user.role === 'scout' ? 'Skaut Pro' : "Õyinçi"}
                     </span>
                   </div>
                 </Link>
                 <button
                   onClick={handleLogout}
-                  title="Chiqish"
+                  title="Çiqiş"
                   className="p-2 rounded-lg bg-white/5 hover:bg-red-500/20 text-stone-400 hover:text-red-400 border border-white/10 transition"
                 >
                   <LogOut className="w-4 h-4" />
@@ -180,13 +180,13 @@ function PublicLayout({ children }) {
                   to="/login"
                   className="text-xs font-bold uppercase tracking-wider text-stone-300 hover:text-white px-3 py-2 transition"
                 >
-                  Kirish
+                  Kiriş
                 </Link>
                 <Link
                   to="/register"
                   className="bg-white hover:bg-stone-200 text-black text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-lg transition duration-300 shadow-glow flex items-center gap-1.5"
                 >
-                  Ro'yxatdan O'tish
+                  Rõyxatdan Õtiş
                 </Link>
               </div>
             )}
@@ -240,13 +240,13 @@ function PublicLayout({ children }) {
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full py-3 rounded-lg bg-white/10 text-center text-xs font-bold uppercase tracking-wider text-white"
                     >
-                      Boshqaruv Paneli
+                      Boşqaruv Paneli
                     </Link>
                     <button
                       onClick={handleLogout}
                       className="w-full py-2.5 rounded-lg bg-red-500/10 text-center text-xs font-bold uppercase tracking-wider text-red-400 border border-red-500/20"
                     >
-                      Chiqish
+                      Çiqiş
                     </button>
                   </>
                 ) : (
@@ -256,14 +256,14 @@ function PublicLayout({ children }) {
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full py-3 rounded-lg border border-white/20 text-center text-xs font-bold uppercase tracking-wider text-white"
                     >
-                      Kirish
+                      Kiriş
                     </Link>
                     <Link
                       to="/register"
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full py-3 rounded-lg bg-white text-black text-center text-xs font-bold uppercase tracking-wider shadow-glow"
                     >
-                      Ro'yxatdan O'tish
+                      Rõyxatdan Õtiş
                     </Link>
                   </>
                 )}
@@ -295,13 +295,13 @@ function PublicLayout({ children }) {
                     FUTURE
                   </span>
                   <span className="text-[9px] font-bold tracking-widest text-stone-400 uppercase">
-                    Kelajaging o'z qo'lingda
+                    Kelajaging õz qõlingda
                   </span>
                 </div>
               </Link>
               <p className="text-stone-400 text-xs leading-relaxed max-w-md">
-                O'zbekistonning birinchi darajali professional futbol skauting va iqtidorlar platformasi.
-                Yosh futbolchilarni kashf eting, shaffof reytinglar va sun'iy intellekt tahlillari orqali xalqaro klublarga yo'l oching.
+                Õzbekistonning birinçi darajali professional futbol skauting va iqtidorlar platformasi.
+                Yoş futbolçilarni kaşf eting, şaffof reytinglar va sun'iy intellekt tahlillari orqali xalqaro klublarga yõl oçing.
               </p>
               <div className="flex items-center gap-3 mt-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold uppercase tracking-wider text-stone-300">
@@ -309,7 +309,7 @@ function PublicLayout({ children }) {
                   Tizim 100% Onlayn
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold uppercase tracking-wider text-stone-300">
-                  Cadets Nashri
+                  Cadets Naşri
                 </span>
               </div>
             </div>
@@ -320,9 +320,9 @@ function PublicLayout({ children }) {
                 Platforma
               </h4>
               <ul className="flex flex-col gap-2.5 text-xs text-stone-400">
-                <li><Link to="/players" className="hover:text-white transition">O'yinchilar bazasi</Link></li>
+                <li><Link to="/players" className="hover:text-white transition">Õyinçilar bazasi</Link></li>
                 <li><Link to="/rankings" className="hover:text-white transition">Milliy reyting</Link></li>
-                <li><Link to="/stadiums" className="hover:text-white transition">Maydonlar bron qilish</Link></li>
+                <li><Link to="/stadiums" className="hover:text-white transition">Maydonlar bron qiliş</Link></li>
                 <li><Link to="/tournaments" className="hover:text-white transition">Turnirlar va Kuboklar</Link></li>
               </ul>
             </div>
@@ -334,9 +334,9 @@ function PublicLayout({ children }) {
               </h4>
               <ul className="flex flex-col gap-2.5 text-xs text-stone-400">
                 <li><Link to="/live" className="hover:text-red-400 transition flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Live Center</Link></li>
-                <li><Link to="/shop" className="hover:text-white transition">Future Do'koni</Link></li>
+                <li><Link to="/shop" className="hover:text-white transition">Future Dõkoni</Link></li>
                 <li><Link to="/manifesto" className="hover:text-white transition">Bizning Manifest</Link></li>
-                <li><Link to="/drills" className="hover:text-white transition">Kunlik mashg'ulotlar</Link></li>
+                <li><Link to="/drills" className="hover:text-white transition">Kunlik maşğulotlar</Link></li>
               </ul>
             </div>
 
@@ -346,16 +346,16 @@ function PublicLayout({ children }) {
                 Hamkorlik
               </h4>
               <ul className="flex flex-col gap-2.5 text-xs text-stone-400">
-                <li><Link to="/register" className="hover:text-white transition">Skaut sifatida kirish</Link></li>
-                <li><Link to="/register" className="hover:text-white transition">Klublar uchun API</Link></li>
+                <li><Link to="/register" className="hover:text-white transition">Skaut sifatida kiriş</Link></li>
+                <li><Link to="/register" className="hover:text-white transition">Klublar uçun API</Link></li>
               </ul>
             </div>
 
           </div>
 
           <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-            <p>© {new Date().getFullYear()} Future. Barcha huquqlar himoyalangan.</p>
-            <p className="tracking-widest uppercase text-[10px]">Chempionlar uchun yaratilgan • O'zbekistonda ishlab chiqilgan</p>
+            <p>© {new Date().getFullYear()} Future. Barça huquqlar himoyalangan.</p>
+            <p className="tracking-widest uppercase text-[10px]">Çempionlar uçun yaratilgan • Õzbekistonda işlab çiqilgan</p>
           </div>
         </div>
       </footer>
@@ -369,7 +369,7 @@ function PublicLayout({ children }) {
           }`}
         >
           <Home className={`w-5 h-5 ${location.pathname === '/' ? 'text-white scale-110' : 'text-stone-400'}`} />
-          <span>Bosh</span>
+          <span>Boş</span>
         </Link>
         <Link
           to="/players"
@@ -378,7 +378,7 @@ function PublicLayout({ children }) {
           }`}
         >
           <Users className={`w-5 h-5 ${location.pathname.startsWith('/players') ? 'text-white scale-110' : 'text-stone-400'}`} />
-          <span>O'yinchilar</span>
+          <span>Õyinçilar</span>
         </Link>
         <Link
           to="/live"
@@ -510,7 +510,7 @@ function App() {
       {serverWaking && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-stone-900/95 border border-amber-500/40 text-amber-400 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md shadow-[0_0_20px_rgba(245,158,11,0.3)] flex items-center gap-2 animate-pulse pointer-events-none">
           <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-          <span>Server uyg'onmoqda, iltimos kuting... ⏳</span>
+          <span>Server uyğonmoqda, iltimos kuting... ⏳</span>
         </div>
       )}
       <Routes>

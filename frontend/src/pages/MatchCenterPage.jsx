@@ -23,7 +23,7 @@ export default function MatchCenterPage() {
   const [showCalloutModal, setShowCalloutModal] = useState(false);
   const [newCallout, setNewCallout] = useState({
     title: '',
-    city: 'Toshkent',
+    city: 'Toşkent',
     district: '',
     stadium_name: '',
     match_time: '',
@@ -77,7 +77,7 @@ export default function MatchCenterPage() {
       });
       if (res.ok) {
         setShowCalloutModal(false);
-        setCalloutSuccess("SOS E'lon muvaffaqiyatli joylashtirildi!");
+        setCalloutSuccess("SOS E'lon muvaffaqiyatli joylaştirildi!");
         const updated = await fetch(`${API_URL}/api/match-callouts?status=open`);
         if (updated.ok) setCallouts(await updated.json());
       }
@@ -99,7 +99,7 @@ export default function MatchCenterPage() {
         body: JSON.stringify({ note: "Men tayyorman!" })
       });
       if (res.ok) {
-        alert("🎉 Tabriklaymiz! Siz o'yinga qo'shildingiz, kapitan siz bilan bog'lanadi.");
+        alert("🎉 Tabriklaymiz! Siz õyinga qõşildingiz, kapitan siz bilan boğlanadi.");
         const updated = await fetch(`${API_URL}/api/match-callouts?status=open`);
         if (updated.ok) setCallouts(await updated.json());
       }
@@ -137,10 +137,10 @@ export default function MatchCenterPage() {
               </div>
 
               <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white uppercase mb-2">
-                O'yinlar & <span className="text-gradient">Jonli Efir</span>
+                Õyinlar & <span className="text-gradient">Jonli Efir</span>
               </h1>
               <p className="text-stone-300 font-normal max-w-xl text-sm md:text-base leading-relaxed">
-                Jonli o'yinlar, turnir jadvallari va kechki o'yinlar uchun tezkor o'yinchi topish markazi.
+                Jonli õyinlar, turnir jadvallari va keçki õyinlar uçun tezkor õyinçi topiş markazi.
               </p>
             </motion.div>
           </div>
@@ -152,7 +152,7 @@ export default function MatchCenterPage() {
           <div className="flex flex-wrap gap-2 bg-white/[0.03] p-1.5 rounded-2xl backdrop-blur-xl border border-white/10 shadow-2xl mb-8">
             {[
               { id: 'sos', label: 'SOS: Odam Yetmayapti', badge: 'Qaynoq', icon: <Zap className="w-3.5 h-3.5" /> },
-              { id: 'live', label: "Jonli O'yinlar", icon: <Activity className="w-3.5 h-3.5" /> },
+              { id: 'live', label: "Jonli Õyinlar", icon: <Activity className="w-3.5 h-3.5" /> },
               { id: 'tournaments', label: 'Turnirlar', icon: <Trophy className="w-3.5 h-3.5" /> }
             ].map(tab => (
               <button
@@ -187,10 +187,10 @@ export default function MatchCenterPage() {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.03] border border-white/10 p-6 md:p-8 rounded-2xl backdrop-blur-xl">
                 <div>
                   <h3 className="font-heading text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
-                    <Zap className="w-5 h-5 text-white" /> Tezkor O'yinchi Qidirish (SOS): Futbolga Odam Qidirish
+                    <Zap className="w-5 h-5 text-white" /> Tezkor Õyinçi Qidiriş (SOS): Futbolga Odam Qidiriş
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-400 mt-1 font-normal">
-                    Kechki o'yiningizga o'yinchi yetmayaptimi? E'lon bering yoki yaqin atrofdagi o'yinga qo'shiling!
+                    Keçki õyiningizga õyinçi yetmayaptimi? E'lon bering yoki yaqin atrofdagi õyinga qõşiling!
                   </p>
                 </div>
 
@@ -199,7 +199,7 @@ export default function MatchCenterPage() {
                     onClick={() => setShowCalloutModal(true)}
                     className="px-6 py-3.5 bg-white hover:bg-stone-200 text-black font-heading font-black text-xs uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center gap-2 shadow-glow whitespace-nowrap transform hover:-translate-y-0.5"
                   >
-                    <PlusCircle className="w-4 h-4" /> + E'lon Berish (Admin)
+                    <PlusCircle className="w-4 h-4" /> + E'lon Beriş (Admin)
                   </button>
                 )}
               </div>
@@ -243,7 +243,7 @@ export default function MatchCenterPage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <DollarSign className="w-4 h-4 text-stone-400" />
-                            <span>To'lov: <strong className="text-white">{c.price_per_person > 0 ? `${c.price_per_person.toLocaleString()} so'm` : "Tekin"}</strong></span>
+                            <span>Tõlov: <strong className="text-white">{c.price_per_person > 0 ? `${c.price_per_person.toLocaleString()} sõm` : "Tekin"}</strong></span>
                           </div>
                         </div>
                       </div>
@@ -262,10 +262,10 @@ export default function MatchCenterPage() {
                       <AlertTriangle className="w-6 h-6 text-stone-300" />
                     </div>
                     <h4 className="font-heading font-bold text-white text-base mb-1 uppercase tracking-wider">
-                      Hozircha faol SOS e'lonlar mavjud emas
+                      Hozirça faol SOS e'lonlar mavjud emas
                     </h4>
                     <p className="text-stone-400 text-sm max-w-md">
-                      Birinchi bo'lib o'z e'loningizni qoldiring yoki keyinroq qayta tekshiring!
+                      Birinçi bõlib õz e'loningizni qoldiring yoki keyinroq qayta tekşiring!
                     </p>
                   </div>
                 )}
@@ -276,7 +276,7 @@ export default function MatchCenterPage() {
                 <div className="fixed inset-0 z-50 bg-[#030303]/85 backdrop-blur-md flex items-center justify-center p-4">
                   <div className="bg-[#080808] border border-white/20 w-full max-w-lg rounded-2xl p-6 md:p-8 shadow-2xl">
                     <h3 className="font-heading text-xl font-black text-white uppercase tracking-tight mb-6">
-                      ⚡️ Yangi O'yin Uchun E'lon Berish
+                      ⚡️ Yangi Õyin Uçun E'lon Beriş
                     </h3>
                     <form onSubmit={handleCreateCallout} className="space-y-4">
                       <div>
@@ -286,14 +286,14 @@ export default function MatchCenterPage() {
                           required
                           value={newCallout.title}
                           onChange={(e) => setNewCallout({ ...newCallout, title: e.target.value })}
-                          placeholder="Masalan: Kechki do'stona o'yinga 2 kishi kerak"
+                          placeholder="Masalan: Keçki dõstona õyinga 2 kişi kerak"
                           className="w-full px-4 py-3 bg-black/60 border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-white transition-colors"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Shahar</label>
+                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Şahar</label>
                           <input
                             type="text"
                             required
@@ -308,7 +308,7 @@ export default function MatchCenterPage() {
                             type="text"
                             value={newCallout.district}
                             onChange={(e) => setNewCallout({ ...newCallout, district: e.target.value })}
-                            placeholder="Chilonzor"
+                            placeholder="Çilonzor"
                             className="w-full px-4 py-3 bg-black/60 border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-white transition-colors"
                           />
                         </div>
@@ -328,7 +328,7 @@ export default function MatchCenterPage() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">O'yin Vaqti</label>
+                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Õyin Vaqti</label>
                           <input
                             type="text"
                             required
@@ -339,7 +339,7 @@ export default function MatchCenterPage() {
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Nechta Odam Kerak</label>
+                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Neçta Odam Kerak</label>
                           <input
                             type="number"
                             min="1"
@@ -361,14 +361,14 @@ export default function MatchCenterPage() {
                             className="w-full px-4 py-3 bg-black/60 border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-white transition-colors"
                           >
                             <option value="Ixtiyoriy">Ixtiyoriy</option>
-                            <option value="Himoyachi">Himoyachi</option>
-                            <option value="Yarim himoyachi">Yarim himoyachi</option>
-                            <option value="Hujumchi">Hujumchi</option>
+                            <option value="Himoyachi">Himoyaçi</option>
+                            <option value="Yarim himoyachi">Yarim himoyaçi</option>
+                            <option value="Hujumchi">Hujumçi</option>
                             <option value="Darvozabon">Darvozabon</option>
                           </select>
                         </div>
                         <div>
-                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Kishi Boshiga To'lov (so'm)</label>
+                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Kişi Boşiga Tõlov (sõm)</label>
                           <input
                             type="number"
                             min="0"
@@ -387,13 +387,13 @@ export default function MatchCenterPage() {
                           onClick={() => setShowCalloutModal(false)}
                           className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-stone-300 rounded-xl text-xs font-bold transition-colors"
                         >
-                          Bekor qilish
+                          Bekor qiliş
                         </button>
                         <button
                           type="submit"
                           className="px-6 py-2.5 bg-white hover:bg-stone-200 text-black rounded-xl text-xs font-heading font-black uppercase tracking-wider transition-colors shadow-glow"
                         >
-                          E'lonni Joylash
+                          E'lonni Joylaş
                         </button>
                       </div>
                     </form>
@@ -410,9 +410,9 @@ export default function MatchCenterPage() {
               <div className="flex justify-between items-center mb-2">
                 <div>
                   <h3 className="font-heading text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-white" /> Jonli Uchrashuvlar Markazi
+                    <Activity className="w-5 h-5 text-white" /> Jonli Uçraşuvlar Markazi
                   </h3>
-                  <p className="text-xs text-stone-400">Respublika va viloyat birinchiliklaridagi jonli hisoblar</p>
+                  <p className="text-xs text-stone-400">Respublika va viloyat birinçiliklaridagi jonli hisoblar</p>
                 </div>
                 <span className="px-3.5 py-1.5 bg-white/5 border border-white/20 text-white text-xs font-heading font-bold uppercase rounded-xl flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span> LIVE efir
@@ -422,8 +422,8 @@ export default function MatchCenterPage() {
               {(!matches || matches.length === 0) ? (
                 <div className="py-16 bg-white/[0.02] border border-white/10 rounded-2xl text-center flex flex-col items-center justify-center p-8">
                   <Activity className="w-12 h-12 text-stone-600 mb-4" />
-                  <h4 className="font-heading text-xl font-bold text-white mb-2 uppercase tracking-wide">Hozirda jonli o'yinlar mavjud emas</h4>
-                  <p className="text-stone-400 text-sm max-w-md">Rasmiy uchrashuvlar boshlanganda ushbu bo'limda real-vaqt rejimida hisoblar va voqealar namoyish etiladi.</p>
+                  <h4 className="font-heading text-xl font-bold text-white mb-2 uppercase tracking-wide">Hozirda jonli õyinlar mavjud emas</h4>
+                  <p className="text-stone-400 text-sm max-w-md">Rasmiy uçraşuvlar boşlanganda uşbu bõlimda real-vaqt rejimida hisoblar va voqealar namoyiş etiladi.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -472,10 +472,10 @@ export default function MatchCenterPage() {
                     <Trophy className="w-7 h-7 text-stone-400" />
                   </div>
                   <h4 className="font-heading font-black text-xl text-white mb-2 uppercase tracking-wide">
-                    Hozircha turnirlar yo'q
+                    Hozirça turnirlar yõq
                   </h4>
                   <p className="text-stone-400 text-sm max-w-md">
-                    Rasmiy chempionatlar va turnirlar e'lon qilinganda bu yerda ko'rinadi.
+                    Rasmiy çempionatlar va turnirlar e'lon qilinganda bu yerda kõrinadi.
                   </p>
                 </div>
               ) : (

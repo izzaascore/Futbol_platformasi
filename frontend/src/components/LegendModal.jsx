@@ -9,9 +9,9 @@ const legendsData = {
     heroImage: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Cristiano_Ronaldo_2018.jpg",
     bio: [
         "Kriştianu Ronaldu 1985-yil 5-fevralda Portugaliyaning Madeyra orolida tug'ilgan. Bolaligi juda qiyinchilikda o'tgan bo'lishiga qaramay, futbolga bo'lgan ulkan muhabbati uni yuksaklikka yetakladi. U dastlab 'Sporting' klubida o'zini ko'rsatdi.",
-        "2003-yilda Ser Aleks Fergyuson uni 'Manchester Yunayted'ga olib keldi. Bu yerda u nafaqat Angliya, balki Yevropa futbolining eng yorqin yulduziga aylandi. Uning tinimsiz mehnati, mashg'ulotlarga bo'lgan 100% fidoiyligi barchaga o'rnakdir.",
-        "Keyinchalik 'Real Madrid'da 450 ta gol urib, klub tarixidagi eng yaxshi to'purarga aylandi. Shundan so'ng 'Yuventus' va hozirda 'Al-Nassr' klublarida o'zining aqlbovar qilmas barqarorligini isbotlab kelmoqda.",
-        "\"Men iste'dodli bo'lishim mumkin, ammo muvaffaqiyatim siri – bu tinimsiz va qattiq mehnat. Qachonki boshqalar dam olganda, men shug'ullanaman.\""
+        "2003-yilda Ser Aleks Fergyuson uni 'Manchester Yunayted'ga olib keldi. Bu yerda u nafaqat Angliya, balki Yevropa futbolining eng yorqin yulduziga aylandi. Uning tinimsiz mehnati, maşğulotlarga bõlgan 100% fidoiyligi barçaga õrnakdir.",
+        "Keyinçalik 'Real Madrid'da 450 ta gol urib, klub tarixidagi eng yaxşi tõpurarga aylandi. Şundan sõng 'Yuventus' va hozirda 'Al-Nassr' klublarida õzining aqlbovar qilmas barqarorligini isbotlab kelmoqda.",
+        "\"Men iste'dodli bõlişim mumkin, ammo muvaffaqiyatim siri – bu tinimsiz va qattiq mehnat. Qaçonki boşqalar dam olganda, men şuğullanaman.\""
     ],
     stats: {
         goals: "900+",
@@ -19,20 +19,20 @@ const legendsData = {
         assists: "250+"
     },
     trophies: [
-        { name: "Oltin To'p", count: "5", image: "https://img.icons8.com/fluency/256/star.png" },
+        { name: "Oltin Tõp", count: "5", image: "https://img.icons8.com/fluency/256/star.png" },
         { name: "YCHL Kubogi", count: "5", image: "https://img.icons8.com/fluency/256/trophy.png" },
         { name: "Oltin Butsa", count: "4", image: "https://img.icons8.com/fluency/256/football2.png" }
     ]
   },
   ahmedov: {
     name: "Odil Ahmedov",
-    title: "O'zbekiston Faxri, Sardor",
+    title: "Õzbekiston Faxri, Sardor",
     heroImage: "https://upload.wikimedia.org/wikipedia/commons/f/fe/Odil_Ahmedov.jpg",
     bio: [
         "Odil Ahmedov 1987-yil 25-noyabrda Namangan viloyatida tavallud topgan. Yoshligidanoq futbolga bo'lgan ishtiyoqi uni 'Paxtakor' akademiyasiga olib keldi va 2006-yildan asosiy tarkibda o'ynay boshladi.",
-        "Uning maydondagi zakovati va texnikasi tezda xorij klublari e'tiborini tortdi. Rossiyaning 'Anji' va 'Krasnodar' klublarida o'zini haqiqiy yetakchi sifatida ko'rsatdi. Krasnodarda u muxlislar yoqimtoyiga aylandi.",
-        "Xitoyning 'Shanxay SIPG' klubi safida Xitoy chempionligini qo'lga kiritdi. O'zbekiston milliy terma jamoasi safida 108 ta o'yin o'tkazib, uzoq yillar jamoa sardori sifatida maydonga tushdi.",
-        "Odil Ahmedov – nafaqat ajoyib futbolchi, balki yoshlarimiz uchun haqiqiy professionalizm va kamtarlik timsolidir."
+        "Uning maydondagi zakovati va texnikasi tezda xorij klublari e'tiborini tortdi. Rossiyaning 'Anji' va 'Krasnodar' klublarida õzini haqiqiy yetakçi sifatida kõrsatdi. Krasnodarda u muxlislar yoqimtoyiga aylandi.",
+        "Xitoyning 'Şanxay SIPG' klubi safida Xitoy çempionligini qõlga kiritdi. Õzbekiston milliy terma jamoasi safida 108 ta õyin õtkazib, uzoq yillar jamoa sardori sifatida maydonga tuşdi.",
+        "Odil Ahmedov – nafaqat ajoyib futbolçi, balki yoşlarimiz uçun haqiqiy professionalizm va kamtarlik timsolidir."
     ],
     stats: {
         goals: "40+",
@@ -40,9 +40,9 @@ const legendsData = {
         assists: "60+"
     },
     trophies: [
-        { name: "Yil O'yinchisi", count: "6", image: "https://img.icons8.com/fluency/256/trophy.png" },
-        { name: "Xitoy Chempioni", count: "1", image: "https://img.icons8.com/fluency/256/star.png" },
-        { name: "O'zb. Chempioni", count: "2", image: "https://img.icons8.com/fluency/256/football2.png" }
+        { name: "Yil Õyinçisi", count: "6", image: "https://img.icons8.com/fluency/256/trophy.png" },
+        { name: "Xitoy Çempioni", count: "1", image: "https://img.icons8.com/fluency/256/star.png" },
+        { name: "Õzb. Çempioni", count: "2", image: "https://img.icons8.com/fluency/256/football2.png" }
     ]
   }
 };
@@ -139,7 +139,7 @@ const LegendModal = ({ legendId, onClose }) => {
           <div className="w-full md:w-7/12 bg-stone-900 p-6 md:p-10 overflow-y-auto custom-scrollbar">
             <div className="flex items-center gap-3 mb-8 pb-4 border-b border-stone-800">
                 <History className="w-6 h-6 text-amber-500" />
-                <h3 className="text-2xl font-serif font-bold text-white">Hayot Yo'li</h3>
+                <h3 className="text-2xl font-serif font-bold text-white">Hayot Yõli</h3>
             </div>
             
             <div className="space-y-6 text-stone-300 font-light leading-relaxed text-sm md:text-base">
@@ -153,7 +153,7 @@ const LegendModal = ({ legendId, onClose }) => {
             <div className="mt-10 pt-8 border-t border-stone-800 grid grid-cols-3 gap-4">
                 <div className="bg-stone-950/50 p-4 rounded-2xl border border-stone-800 text-center">
                     <p className="text-3xl font-bold text-white mb-1">{legend.stats.games}</p>
-                    <p className="text-[10px] uppercase tracking-widest text-stone-500 font-bold">O'yinlar</p>
+                    <p className="text-[10px] uppercase tracking-widest text-stone-500 font-bold">Õyinlar</p>
                 </div>
                 <div className="bg-stone-950/50 p-4 rounded-2xl border border-stone-800 text-center">
                     <p className="text-3xl font-bold text-white mb-1">{legend.stats.goals}</p>

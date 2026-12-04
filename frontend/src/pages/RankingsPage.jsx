@@ -21,15 +21,10 @@ import {
 import PageTransition from '../components/PageTransition';
 import UserAvatar from '../components/UserAvatar';
 import { API_URL } from '../config';
+import { normalizePositionCategory } from '../utils/footballOptions';
 
 function normalizePosition(pos) {
-  if (!pos) return 'FW';
-  const p = pos.toLowerCase();
-  if (p.includes('hujum') || p === 'fw') return 'FW';
-  if (p.includes('yarim') || p === 'mf') return 'MF';
-  if (p.includes('himoya') || p === 'df') return 'DF';
-  if (p.includes('darvoza') || p === 'gk') return 'GK';
-  return 'FW';
+  return normalizePositionCategory(pos);
 }
 
 export default function RankingsPage() {
@@ -56,7 +51,7 @@ export default function RankingsPage() {
 
           const formatted = unique.map((p, idx) => ({
             id: p.id || idx + 1,
-            name: p.full_name || p.name || 'Futbolchi',
+            name: p.full_name || p.name || 'Futbolçi',
             club: p.team || p.club || p.city || 'O\'zbekiston',
             position: normalizePosition(p.position),
             rating: Math.min(99, 82 + (p.goals_verified || 0) * 2),
@@ -116,7 +111,7 @@ export default function RankingsPage() {
             </h1>
             
             <p className="text-stone-300 font-normal mt-3 max-w-xl text-sm leading-relaxed">
-              O'zbekistonning eng kuchli yosh futbolchilari. Reyting OVR ko'rsatkichlari, professional skauting baholari va maydondagi statistika asosida shakllanadi.
+              Õzbekistonning eng kuçli yoş futbolçilari. Reyting OVR kõrsatkiçlari, professional skauting baholari va maydondagi statistika asosida şakllanadi.
             </p>
           </motion.div>
 
@@ -148,7 +143,7 @@ export default function RankingsPage() {
                   <h3 className="font-heading font-black text-lg text-white uppercase tracking-tight mb-1 text-center truncate w-full">{filteredRankings[1].name}</h3>
                   <span className="text-[11px] text-stone-400 uppercase tracking-widest font-bold mb-3">{filteredRankings[1].club}</span>
                   <div className="text-3xl font-heading font-black text-white">{filteredRankings[1].rating}</div>
-                  <span className="text-[10px] text-stone-400 uppercase tracking-widest font-bold">REYTING (2-o'rin)</span>
+                  <span className="text-[10px] text-stone-400 uppercase tracking-widest font-bold">REYTING (2-õrin)</span>
                 </div>
               </motion.div>
 
@@ -179,7 +174,7 @@ export default function RankingsPage() {
                   <h3 className="font-heading font-black text-2xl text-white uppercase tracking-tight mb-1 text-center truncate w-full">{filteredRankings[0].name}</h3>
                   <span className="text-xs text-stone-300 uppercase tracking-widest font-bold mb-3">{filteredRankings[0].club}</span>
                   <div className="text-5xl font-heading font-black text-white">{filteredRankings[0].rating}</div>
-                  <span className="text-[10px] text-white uppercase tracking-widest font-bold mt-1">REYTING (Mutlaq yetakchi)</span>
+                  <span className="text-[10px] text-white uppercase tracking-widest font-bold mt-1">REYTING (Mutlaq yetakçi)</span>
                 </div>
               </motion.div>
 
@@ -207,7 +202,7 @@ export default function RankingsPage() {
                   <h3 className="font-heading font-black text-lg text-white uppercase tracking-tight mb-1 text-center truncate w-full">{filteredRankings[2].name}</h3>
                   <span className="text-[11px] text-stone-400 uppercase tracking-widest font-bold mb-3">{filteredRankings[2].club}</span>
                   <div className="text-3xl font-heading font-black text-stone-200">{filteredRankings[2].rating}</div>
-                  <span className="text-[10px] text-stone-400 uppercase tracking-widest font-bold">REYTING (3-o'rin)</span>
+                  <span className="text-[10px] text-stone-400 uppercase tracking-widest font-bold">REYTING (3-õrin)</span>
                 </div>
               </motion.div>
 
@@ -221,9 +216,9 @@ export default function RankingsPage() {
             <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 bg-white/[0.03] p-1.5 rounded-2xl border border-white/10">
               {[
                 { id: 'all', label: 'Umumiy' },
-                { id: 'FW', label: 'Hujumchilar' },
+                { id: 'FW', label: 'Hujumçilar' },
                 { id: 'MF', label: 'Yarim Himoya' },
-                { id: 'DF', label: 'Himoyachilar' },
+                { id: 'DF', label: 'Himoyaçilar' },
                 { id: 'GK', label: 'Darvozabonlar' }
               ].map(c => (
                 <button
@@ -247,7 +242,7 @@ export default function RankingsPage() {
                 type="text" 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="O'yinchini izlash..." 
+                placeholder="Õyinçini izlaş..." 
                 className="w-full py-3 bg-white/[0.04] border border-white/10 rounded-xl pl-11 pr-4 text-xs font-bold text-white placeholder-stone-500 focus:outline-none focus:border-white transition shadow-sm"
               />
               {searchQuery && (
@@ -271,10 +266,10 @@ export default function RankingsPage() {
           ) : filteredRankings.length === 0 ? (
             <div className="text-center py-20 bg-white/[0.02] rounded-3xl border border-white/10 max-w-md mx-auto">
               <Trophy className="w-12 h-12 text-stone-600 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-white uppercase tracking-wider">Hozircha o'yinchilar yo'q</h3>
-              <p className="text-xs text-stone-400 mt-1 max-w-xs mx-auto">Birinchi bo'lib ro'yxatdan o'ting va milliy reyting peshqadamiga aylaning!</p>
+              <h3 className="text-base font-bold text-white uppercase tracking-wider">Hozirça õyinçilar yõq</h3>
+              <p className="text-xs text-stone-400 mt-1 max-w-xs mx-auto">Birinçi bõlib rõyxatdan õting va milliy reyting peşqadamiga aylaning!</p>
               <Link to="/register" className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-black font-bold text-xs uppercase tracking-wider shadow-glow">
-                <UserPlus className="w-4 h-4" /> Ro'yxatdan O'tish
+                <UserPlus className="w-4 h-4" /> Rõyxatdan Õtiş
               </Link>
             </div>
           ) : (
@@ -312,7 +307,7 @@ export default function RankingsPage() {
                           {player.name}
                         </h4>
                         <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-white/10 border border-white/15 text-stone-300">
-                          {normalizePosition(player.position) === 'FW' ? 'Hujumchi' : normalizePosition(player.position) === 'MF' ? 'Yarim himoya' : normalizePosition(player.position) === 'DF' ? 'Himoyachi' : 'Darvozabon'}
+                          {normalizePosition(player.position) === 'FW' ? 'Hujumçi' : normalizePosition(player.position) === 'MF' ? 'Yarim himoya' : normalizePosition(player.position) === 'DF' ? 'Himoyaçi' : 'Darvozabon'}
                         </span>
                       </div>
                       <p className="text-xs text-stone-400 truncate mt-0.5">{player.club}</p>

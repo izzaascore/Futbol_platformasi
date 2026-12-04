@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { PlayCircle, CheckCircle, Flame, Dumbbell, ShieldAlert, Check, X, Skull } from 'lucide-react';
+import { CheckCircle, Dumbbell, Skull } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import VideoWorkspacePlayer from '../components/VideoWorkspacePlayer';
 import { API_URL } from '../config';
 
 export default function DailyDrillsPage() {
     const [drills, setDrills] = useState([]);
-    const [activeDrill, setActiveDrill] = useState(null);
+    const [activeDrillIdx, setActiveDrillIdx] = useState(0);
     const [user, setUser] = useState(null);
     const [completedMessage, setCompletedMessage] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -22,26 +23,26 @@ export default function DailyDrillsPage() {
             id: 1,
             title: "Konuslar orasida tezkor slalom dribling",
             duration: "15 daqiqa",
-            description: "To'pni har ikki oyoqda ichki va tashqi tomoni bilan nazorat qilish, tor maydonda tezkor burilishlar.",
-            instructions: "5 ta konusni 1 metr oraliqda joylashtiring. To'pni maksimal tezlikda ilonizi shaklida olib o'ting. 5 seriya takrorlang.",
-            difficulty: "O'rta",
+            description: "Tõpni har ikki oyoqda içki va taşqi tomoni bilan nazorat qiliş, tor maydonda tezkor burilişlar.",
+            instructions: "5 ta konusni 1 metr oraliqda joylaştiring. Tõpni maksimal tezlikda ilonizi şaklida olib õting. 5 seriya takrorlang.",
+            difficulty: "Õrta",
             xp: 150
         },
         {
             id: 2,
-            title: "Devor bilan 'Bir teginish' pas mashqi",
+            title: "Devor bilan 'Bir teginiş' pas maşqi",
             duration: "10 daqiqa",
-            description: "To'pni to'xtatmasdan devorga qaytarish va birinchi teginish sifatini oshirish.",
-            instructions: "Devordan 3-4 metr masofada turing. To'pni ketma-ket o'ng va chap oyoqda zarba bilan devorga bering. 100 ta aniq pas.",
-            difficulty: "Boshlang'ich",
+            description: "Tõpni tõxtatmasdan devorga qaytariş va birinçi teginiş sifatini oşiriş.",
+            instructions: "Devordan 3-4 metr masofada turing. Tõpni ketma-ket õng va çap oyoqda zarba bilan devorga bering. 100 ta aniq pas.",
+            difficulty: "Boşlanğiç",
             xp: 100
         },
         {
             id: 3,
-            title: "30 metrli portlovchi sprint va burilish",
+            title: "30 metrli portlovçi sprint va buriliş",
             duration: "20 daqiqa",
-            description: "Futbolda start tezligini va yakkama-yakka kurashda ajralib chiqish qobiliyatini rivojlantirish.",
-            instructions: "10m, 20m, 30m masofalarga maksimal tezlikda sprint qiling, qaytishda asta sekin yuring. 6 marta takrorlang.",
+            description: "Futbolda start tezligini va yakkama-yakka kuraşda ajralib çiqiş qobiliyatini rivojlantiriş.",
+            instructions: "10m, 20m, 30m masofalarga maksimal tezlikda sprint qiling, qaytişda asta sekin yuring. 6 marta takrorlang.",
             difficulty: "Yuqori",
             xp: 200
         }
@@ -54,15 +55,15 @@ export default function DailyDrillsPage() {
                 const data = await res.json();
                 if (data && data.length > 0) {
                     setDrills(data);
-                    setActiveDrill(data[0]);
+                    setActiveDrillIdx(0);
                     return;
                 }
             }
             setDrills(FALLBACK_DRILLS);
-            setActiveDrill(FALLBACK_DRILLS[0]);
+            setActiveDrillIdx(0);
         } catch (error) {
             setDrills(FALLBACK_DRILLS);
-            setActiveDrill(FALLBACK_DRILLS[0]);
+            setActiveDrillIdx(0);
         } finally {
             setLoading(false);
         }
@@ -96,7 +97,7 @@ export default function DailyDrillsPage() {
                     <h1 className="text-3xl font-bold text-white uppercase tracking-tight flex items-center gap-3">
                         Future <span className="text-amber-500">Daily</span> <Dumbbell className="w-6 h-6 text-amber-500"/>
                     </h1>
-                    <p className="text-stone-400 text-sm font-light">Anjomlarsiz kundalik mashg'ulotlar tizimi</p>
+                    <p className="text-stone-400 text-sm font-light">Anjomlarsiz kundalik maşğulotlar tizimi</p>
                 </div>
 
                 {user && (
@@ -127,83 +128,33 @@ export default function DailyDrillsPage() {
                         exit={{ opacity: 0 }}
                         className={`p-4 mb-6 rounded-sm border font-bold text-sm flex items-start gap-3 ${completedMessage.includes('dangasalik') || completedMessage.includes('dam olmoqchi') ? 'bg-red-500/10 border-red-500 text-red-500' : 'bg-emerald-500/10 border-emerald-500 text-emerald-500'}`}
                     >
-                        {completedMessage.includes('dangasalik') || completedMessage.includes('dam olmoqchi') ? <Skull className="w-5 h-5 shrink-0" /> : <CheckCircle className="w-5 h-5 shrink-0" />}
+                        {completedMessage.includes('dangasalik') || completedMessage.includes('dam olmoqçi') ? <Skull className="w-5 h-5 shrink-0" /> : <CheckCircle className="w-5 h-5 shrink-0" />}
                         {completedMessage}
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Drills List */}
-                <div className="lg:col-span-1 space-y-4">
-                    <h3 className="text-xs font-bold text-stone-500 uppercase tracking-widest mb-4">Bugungi Reja</h3>
-                    {drills.map((drill, idx) => (
-                        <div 
-                            key={drill.id} 
-                            onClick={() => setActiveDrill(drill)}
-                            className={`p-4 rounded-sm border cursor-pointer transition-all ${activeDrill?.id === drill.id ? 'bg-amber-600/10 border-amber-500' : 'bg-stone-900 border-white/10 hover:border-amber-500/50'}`}
-                        >
-                            <div className="flex justify-between items-start mb-2">
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-sm bg-[#030303] text-stone-400 uppercase tracking-widest">{drill.duration}</span>
-                                <span className="text-stone-600 text-xs font-bold">#{idx+1}</span>
-                            </div>
-                            <h4 className={`font-bold ${activeDrill?.id === drill.id ? 'text-amber-500' : 'text-white'}`}>{drill.title}</h4>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Drill Detail & Animation */}
-                <div className="lg:col-span-2">
-                    {activeDrill ? (
-                        <div className="bg-stone-900 border border-white/10 rounded-sm overflow-hidden">
-                            {/* Animation Placeholder / Loop */}
-                            <div className="w-full aspect-video bg-[#030303] flex flex-col items-center justify-center relative border-b border-white/10 overflow-hidden group">
-                                <div className="absolute inset-0 bg-stone-900/50 flex items-center justify-center z-10">
-                                    <div className="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                        <PlayCircle className="w-8 h-8 text-amber-500" />
-                                    </div>
-                                </div>
-                                {/* Simulated 3D Loop Animation Background */}
-                                <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] animate-[pulse_4s_ease-in-out_infinite]"></div>
-                                <h3 className="relative z-0 text-stone-600 font-black text-4xl uppercase tracking-tighter opacity-30 text-center px-4">
-                                    3D ANIMATION LOOP<br/>{activeDrill.title}
-                                </h3>
-                            </div>
-
-                            <div className="p-6 md:p-8">
-                                <h2 className="text-2xl font-bold text-white mb-4">{activeDrill.title}</h2>
-                                <p className="text-stone-400 text-sm leading-relaxed mb-8">{activeDrill.description}</p>
-                                
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                                    <div className="bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-sm">
-                                        <h4 className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                            <Check className="w-4 h-4" /> To'g'ri (Do's)
-                                        </h4>
-                                        <p className="text-xs text-stone-300 leading-relaxed">{activeDrill.dos}</p>
-                                    </div>
-                                    <div className="bg-red-500/5 border border-red-500/20 p-4 rounded-sm">
-                                        <h4 className="text-[10px] font-bold text-red-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                            <X className="w-4 h-4" /> Xato (Don'ts)
-                                        </h4>
-                                        <p className="text-xs text-stone-300 leading-relaxed">{activeDrill.donts}</p>
-                                    </div>
-                                </div>
-
-                                <button 
-                                    onClick={handleCompleteDrill}
-                                    className="w-full py-4 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-widest transition-all rounded-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,119,6,0.2)]"
-                                >
-                                    <CheckCircle className="w-5 h-5" /> Mashqni Bajarib Bo'ldim
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="bg-stone-900 border border-white/10 p-12 text-center rounded-sm">
-                            <p className="text-stone-500">Mashqni tanlang</p>
-                        </div>
-                    )}
-                </div>
-            </div>
+            <VideoWorkspacePlayer
+                mode="drill"
+                items={drills.map((d) => ({
+                    ...d,
+                    description: d.description || d.instructions,
+                }))}
+                activeIndex={activeDrillIdx}
+                onSelectIndex={setActiveDrillIdx}
+                playlistTitle="Bugungi Maşqlar"
+                emptyTitle="Bugun uçun maşqlar topilmadi"
+                emptySubtitle="Maşğulotlar rõyxati tez orada yangilanadi."
+                extraActionSlot={() => (
+                    <button
+                        type="button"
+                        onClick={handleCompleteDrill}
+                        className="w-full py-3.5 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-widest transition-all rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,119,6,0.2)]"
+                    >
+                        <CheckCircle className="w-5 h-5" /> Maşqni Bajarib Bõldim
+                    </button>
+                )}
+            />
         </div>
     );
 }

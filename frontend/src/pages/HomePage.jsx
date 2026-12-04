@@ -8,6 +8,8 @@ import {
 import PageTransition from '../components/PageTransition';
 import UserAvatar from '../components/UserAvatar';
 import { API_URL } from '../config';
+import { resolveMediaUrl } from '../utils/videoUtils';
+import { matchesPositionCategory } from '../utils/footballOptions';
 
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,10 +27,10 @@ export default function HomePage() {
         if (Array.isArray(data) && data.length > 0) {
           const sorted = data.map((p, idx) => ({
             id: p.id || idx + 1,
-            full_name: p.full_name || p.username || "Futbolchi",
-            position: p.position || "Hujumchi",
+            full_name: p.full_name || p.username || "Futbolçi",
+            position: p.position || "Hujumçi",
             age: p.age || 18,
-            city: p.city || "Toshkent",
+            city: p.city || "Toşkent",
             club: p.team || p.club || "Mustaqil",
             potential: Math.min(99, 82 + (p.goals_verified || 0) * 2),
             goals_verified: p.goals_verified || 0,
@@ -43,7 +45,7 @@ export default function HomePage() {
               phy: p.stamina || 78
             },
             is_verified: (p.goals_verified || 0) > 0,
-            tag: idx === 0 ? "#1 REYTING" : (p.goals_verified || 0) > 5 ? "PRO TO'PURAR" : "IQTIDOR"
+            tag: idx === 0 ? "#1 REYTING" : (p.goals_verified || 0) > 5 ? "PRO TÕPURAR" : "IQTIDOR"
           })).sort((a, b) => (b.goals_verified || 0) - (a.goals_verified || 0));
 
           setPlayers(sorted);
@@ -68,7 +70,7 @@ export default function HomePage() {
       (p.city || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesPosition = selectedPosition === 'ALL' || 
-      (p.position || '').toLowerCase().includes(selectedPosition.toLowerCase());
+      matchesPositionCategory(p.position, selectedPosition);
 
     const matchesAge = selectedAge === 'ALL' || (
       selectedAge === '16-18' ? (p.age >= 16 && p.age <= 18) :
@@ -99,7 +101,7 @@ export default function HomePage() {
               <div className="inline-flex items-center gap-2 border border-white/20 rounded-full px-4 py-1.5 bg-white/5 w-max mb-6 backdrop-blur-md">
                 <Shield className="w-3.5 h-3.5 text-white" />
                 <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-stone-200">
-                  O'ZBEKISTONNING #1 PROFESSIONAL SKAUTING PLATFORMASI
+                  ÕZBEKISTONNING #1 PROFESSIONAL SKAUTING PLATFORMASI
                 </span>
               </div>
 
@@ -111,7 +113,7 @@ export default function HomePage() {
 
               {/* Description */}
               <p className="text-stone-300 text-sm sm:text-base md:text-lg max-w-2xl font-normal leading-relaxed mb-8">
-                O'zbekiston bo'ylab yosh iqtidorli futbolchilarni kashf eting, ularning professional statistikasini kuzating va xalqaro skautlar bilan bog'laning.
+                Õzbekiston bõylab yoş iqtidorli futbolçilarni kaşf eting, ularning professional statistikasini kuzating va xalqaro skautlar bilan boğlaning.
               </p>
 
               {/* Action Buttons & Badges */}
@@ -121,14 +123,14 @@ export default function HomePage() {
                   className="bg-white hover:bg-stone-200 text-black text-xs font-bold uppercase tracking-widest px-8 py-4 rounded-xl transition duration-300 shadow-glow flex items-center gap-2.5 transform hover:-translate-y-0.5"
                 >
                   <Search className="w-4 h-4" />
-                  Iqtidorlarni kashf etish
+                  Iqtidorlarni kaşf etiş
                 </Link>
                 <Link
                   to="/register"
                   className="bg-white/5 hover:bg-white/10 text-white border border-white/20 text-xs font-bold uppercase tracking-widest px-8 py-4 rounded-xl transition duration-300 flex items-center gap-2.5 backdrop-blur-sm hover:border-white/40"
                 >
                   <Star className="w-4 h-4 text-white" />
-                  Profil ochish
+                  Profil oçiş
                 </Link>
               </div>
 
@@ -136,7 +138,7 @@ export default function HomePage() {
               <div className="grid grid-cols-3 gap-4 max-w-xl p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-xl">
                 <div>
                   <div className="text-2xl sm:text-3xl font-heading font-black text-white">1,250+</div>
-                  <div className="text-[10px] sm:text-xs text-stone-400 font-bold uppercase tracking-wider mt-1">Faol O'yinchilar</div>
+                  <div className="text-[10px] sm:text-xs text-stone-400 font-bold uppercase tracking-wider mt-1">Faol Õyinçilar</div>
                 </div>
                 <div className="border-x border-white/10 px-4">
                   <div className="text-2xl sm:text-3xl font-heading font-black text-white">48+</div>
@@ -164,7 +166,7 @@ export default function HomePage() {
                   <div className="px-6 pt-6 pb-2 flex items-center justify-between relative z-10">
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-1 rounded-md bg-white text-black text-[10px] font-heading font-black tracking-wider uppercase shadow-glow">
-                        #1 REYTING YETAKCHISI
+                        #1 REYTING YETAKÇISI
                       </span>
                       <span className="px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-white text-[10px] font-bold tracking-wider">
                         {topPlayer.goals_verified} TA GOL
@@ -179,8 +181,9 @@ export default function HomePage() {
                   <div className="relative h-72 sm:h-80 w-full overflow-hidden flex items-center justify-center bg-stone-900">
                     {topPlayer.image ? (
                       <img
-                        src={topPlayer.image}
+                        src={resolveMediaUrl(topPlayer.image, API_URL)}
                         alt={topPlayer.full_name}
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
                         className="w-full h-full object-cover object-top filter brightness-95 contrast-105 group-hover:scale-105 transition-transform duration-700"
                       />
                     ) : (
@@ -253,7 +256,7 @@ export default function HomePage() {
                       to="/players"
                       className="w-full py-3 rounded-xl bg-white/10 hover:bg-white text-white hover:text-black font-heading font-bold text-xs uppercase tracking-widest transition duration-300 flex items-center justify-center gap-2 border border-white/20"
                     >
-                      To'liq Skauting Ma'lumotlarini Ko'rish
+                      Tõliq Skauting Ma'lumotlarini Kõriş
                       <ChevronRight className="w-4 h-4" />
                     </Link>
                   </div>
@@ -266,20 +269,20 @@ export default function HomePage() {
                     <Trophy className="w-10 h-10 text-white" />
                   </div>
                   <span className="px-3 py-1 rounded-full bg-white/10 text-white text-[10px] font-bold uppercase tracking-wider mb-3">
-                    📌 1-O'rin Hozircha Bo'sh
+                    📌 1-Õrin Hozirça Bõş
                   </span>
                   <h3 className="text-2xl font-heading font-black text-white uppercase mb-2">
-                    Birinchi Bo'lib Yulduz Bo'ling!
+                    Birinçi Bõlib Yulduz Bõling!
                   </h3>
                   <p className="text-stone-400 text-xs leading-relaxed mb-6">
-                    Future platformasida ro'yxatdan o'ting, gol videolaringizni yuklang va bosh sahifada #1 iqtidor sifatida aks eting!
+                    Future platformasida rõyxatdan õting, gol videolaringizni yuklang va boş sahifada #1 iqtidor sifatida aks eting!
                   </p>
                   <Link
                     to="/register"
                     className="w-full py-3.5 rounded-xl bg-white text-black font-heading font-black text-xs uppercase tracking-wider shadow-glow hover:bg-stone-200 transition flex items-center justify-center gap-2"
                   >
                     <UserPlus className="w-4 h-4" />
-                    Ro'yxatdan O'tish
+                    Rõyxatdan Õtiş
                   </Link>
                 </div>
               )}
@@ -299,7 +302,7 @@ export default function HomePage() {
             <div>
               <div className="inline-flex items-center gap-2 text-stone-400 text-xs font-bold uppercase tracking-widest mb-2">
                 <Sparkles className="w-3.5 h-3.5 text-white" />
-                <span>Tanlangan Futbolchilar</span>
+                <span>Tanlangan Futbolçilar</span>
               </div>
               <h2 className="font-heading font-black text-3xl sm:text-5xl uppercase tracking-tight text-white">
                 IQTIDORLAR
@@ -313,7 +316,7 @@ export default function HomePage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ism, klub yoki shahar bo'yicha qidiring..."
+                placeholder="Ism, klub yoki şahar bõyiça qidiring..."
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-stone-500 text-xs focus:outline-none focus:border-white transition"
               />
             </div>
@@ -325,7 +328,7 @@ export default function HomePage() {
             <div className="flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-2 touch-pan-x overscroll-x-contain">
               {/* Position Pills */}
               <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/10 flex-shrink-0">
-                {['ALL', 'Hujumchi', 'Yarim himoyachi', 'Himoyachi', 'Darvozabon'].map((pos) => (
+                {['ALL', 'Hujumçi', 'Yarim himoyaçi', 'Himoyaçi', 'Darvozabon'].map((pos) => (
                   <button
                     key={pos}
                     onClick={() => setSelectedPosition(pos)}
@@ -335,7 +338,7 @@ export default function HomePage() {
                         : 'text-stone-400 hover:text-white hover:bg-white/5'
                     }`}
                   >
-                    {pos === 'ALL' ? 'Barcha Pozitsiyalar' : pos}
+                    {pos === 'ALL' ? 'Barça Pozitsiyalar' : pos}
                   </button>
                 ))}
               </div>
@@ -343,10 +346,10 @@ export default function HomePage() {
               {/* Age Filter */}
               <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/10 flex-shrink-0">
                 {[
-                  { label: 'Barcha Yoshlar', value: 'ALL' },
-                  { label: '16 - 18 Yosh', value: '16-18' },
-                  { label: '19 - 21 Yosh', value: '19-21' },
-                  { label: '22+ Yosh', value: '22+' }
+                  { label: 'Barça Yoşlar', value: 'ALL' },
+                  { label: '16 - 18 Yoş', value: '16-18' },
+                  { label: '19 - 21 Yoş', value: '19-21' },
+                  { label: '22+ Yoş', value: '22+' }
                 ].map((ag) => (
                   <button
                     key={ag.value}
@@ -390,8 +393,9 @@ export default function HomePage() {
                   <div className="relative aspect-[4/5] w-full overflow-hidden bg-stone-900 flex items-center justify-center">
                     {player.image ? (
                       <img
-                        src={player.image}
+                        src={resolveMediaUrl(player.image, API_URL)}
                         alt={player.full_name}
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
                         className="w-full h-full object-cover object-top filter brightness-95 group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
@@ -425,7 +429,7 @@ export default function HomePage() {
                       <div className="flex items-center gap-2 text-xs text-stone-300 mt-1">
                         <span>{player.club}</span>
                         <span className="w-1 h-1 rounded-full bg-stone-500"></span>
-                        <span>{player.age} yosh</span>
+                        <span>{player.age} yoş</span>
                       </div>
                     </div>
                   </div>
@@ -448,25 +452,25 @@ export default function HomePage() {
             ) : (
               <div className="col-span-full py-16 text-center rounded-2xl bg-white/[0.02] border border-white/10 border-dashed">
                 <Search className="w-10 h-10 mx-auto text-stone-600 mb-3" />
-                <p className="text-stone-400 text-sm font-semibold">Qidiruv bo'yicha futbolchi topilmadi.</p>
+                <p className="text-stone-400 text-sm font-semibold">Qidiruv bõyiça futbolçi topilmadi.</p>
                 <button
                   onClick={() => { setSearchQuery(''); setSelectedPosition('ALL'); setSelectedAge('ALL'); }}
                   className="mt-4 px-4 py-2 rounded-lg bg-white text-black text-xs font-bold uppercase tracking-wider"
                 >
-                  Filtrlarni tozalash
+                  Filtrlarni tozalaş
                 </button>
               </div>
             )}
           </div>
 
-          {/* Bottom "Barcha O'yinchilar" Button */}
+          {/* Bottom "Barça O'yinchilar" Button */}
           <div className="mt-12 text-center">
             <Link
               to="/players"
               className="inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-white/5 hover:bg-white text-white hover:text-black border border-white/20 hover:border-white font-heading font-bold text-xs uppercase tracking-widest transition duration-300"
             >
-              Barcha Iqtidorlarni Ko'rish
-              <ChevronRight className="w-4 h-4" />
+              Barça Iqtidorlarni Kõriş
+              <ÇevronRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -483,7 +487,7 @@ export default function HomePage() {
                 EKOSISTEMA
               </span>
               <h2 className="font-heading font-black text-3xl sm:text-5xl uppercase tracking-tight text-white mt-4">
-                BIR PLATFORMA — TO'LIQ IMKONIYAT
+                BIR PLATFORMA — TÕLIQ IMKONIYAT
               </h2>
             </div>
 
@@ -502,12 +506,12 @@ export default function HomePage() {
                     Professional Maydonlar
                   </h3>
                   <p className="text-stone-400 text-xs leading-relaxed">
-                    Toshkent va viloyatlardagi 4K yoritish tizimiga ega eng yaxshi tabiiy va sun'iy maydonlarni onlayn bron qiling.
+                    Toşkent va viloyatlardagi 4K yoritiş tizimiga ega eng yaxşi tabiiy va sun'iy maydonlarni onlayn bron qiling.
                   </p>
                 </div>
                 <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white group-hover:gap-3 transition-all">
-                  <span>Maydonlarni ko'rish</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <span>Maydonlarni kõriş</span>
+                  <ÇevronRight className="w-4 h-4" />
                 </div>
               </Link>
 
@@ -527,12 +531,12 @@ export default function HomePage() {
                     <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
                   </div>
                   <p className="text-stone-400 text-xs leading-relaxed">
-                    Haqiqiy vaqt rejimida o'yinlar hisobi, tarkiblar, xaritadagi harakatlar va skautlarning onlayn qaydlari.
+                    Haqiqiy vaqt rejimida õyinlar hisobi, tarkiblar, xaritadagi harakatlar va skautlarning onlayn qaydlari.
                   </p>
                 </div>
                 <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-400 group-hover:gap-3 transition-all">
-                  <span>Jonli efirga kirish</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <span>Jonli efirga kiriş</span>
+                  <ÇevronRight className="w-4 h-4" />
                 </div>
               </Link>
 
@@ -549,12 +553,12 @@ export default function HomePage() {
                     Turnirlar & Kuboklar
                   </h3>
                   <p className="text-stone-400 text-xs leading-relaxed">
-                    Cadets Cup, Toshkent Ligasi va xalqaro saralash bosqichlari. Mukofot jamg'armalari va rasmiy skautlar qatnashuvi.
+                    Cadets Cup, Toşkent Ligasi va xalqaro saralaş bosqiçlari. Mukofot jamğarmalari va rasmiy skautlar qatnaşuvi.
                   </p>
                 </div>
                 <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white group-hover:gap-3 transition-all">
                   <span>Turnirlar jadvali</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ÇevronRight className="w-4 h-4" />
                 </div>
               </Link>
 

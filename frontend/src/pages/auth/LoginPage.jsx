@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Key, ShieldHalf, Send, Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Key, ShieldHalf, Send, Sparkles, ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { API_URL, TELEGRAM_BOT_USERNAME, ADMIN_PATH, ADMIN_BASE } from '../../config';
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState({ firstName: '', lastName: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [tgUser, setTgUser] = useState(null);
@@ -53,7 +54,7 @@ const LoginPage = () => {
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.detail || "Telegram orqali kirishda xatolik");
+        throw new Error(err.detail || "Telegram orqali kirişda xatolik");
       }
 
       const data = await res.json();
@@ -66,7 +67,7 @@ const LoginPage = () => {
       else if (data.role === 'scout') navigate('/scout/dashboard');
       else navigate('/player/dashboard');
     } catch (e) {
-      setError(e.message || "Telegram bilan bog'lanishda xatolik yuz berdi");
+      setError(e.message || "Telegram bilan boğlanişda xatolik yuz berdi");
     } finally {
       setTgLoading(false);
     }
@@ -102,7 +103,7 @@ const LoginPage = () => {
       else if (data.role === 'scout') navigate('/scout/dashboard');
       else navigate('/player/dashboard');
     } catch (e) {
-      setError("Server bilan bog'lanishda xatolik yuz berdi.");
+      setError("Server bilan boğlanişda xatolik yuz berdi.");
     } finally {
       setLoading(false);
     }
@@ -124,7 +125,7 @@ const LoginPage = () => {
         </div>
 
         <h2 className="text-2xl font-black text-white text-center mb-1 uppercase tracking-tight">FUTURE</h2>
-        <p className="text-stone-400 text-xs text-center uppercase tracking-widest font-bold mb-6">Tizimga kirish</p>
+        <p className="text-stone-400 text-xs text-center uppercase tracking-widest font-bold mb-6">Tizimga kiriş</p>
         
         {error && (
           <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded-xl mb-6 text-xs font-bold text-center space-y-2.5">
@@ -136,7 +137,7 @@ const LoginPage = () => {
                 className="w-full py-2.5 px-3 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition"
               >
                 <Send className="w-3.5 h-3.5" />
-                Telegram orqali 1-bosqichda kirish
+                Telegram orqali 1-bosqiçda kiriş
               </button>
             )}
           </div>
@@ -159,7 +160,7 @@ const LoginPage = () => {
               className="w-full py-3.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-[0_0_20px_rgba(14,165,233,0.4)] flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              {tgLoading ? "Ulanmoqda..." : "1 ta bosishda profilga kirish"}
+              {tgLoading ? "Ulanmoqda..." : "1 ta bosişda profilga kiriş"}
             </button>
           </div>
         ) : (
@@ -170,7 +171,7 @@ const LoginPage = () => {
               className="w-full py-4 bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-[0_0_25px_rgba(14,165,233,0.35)] hover:shadow-[0_0_35px_rgba(14,165,233,0.5)] flex items-center justify-center gap-2.5 group"
             >
               <Send className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              {tgLoading ? "Tekshirilmoqda..." : "Telegram orqali 1-bosqichda kirish"}
+              {tgLoading ? "Tekşirilmoqda..." : "Telegram orqali 1-bosqiçda kiriş"}
             </button>
             <p className="text-[10px] text-stone-500 text-center mt-2 font-bold tracking-wider uppercase">
               Parol kiritmasdan, bir lahzada kiring
@@ -205,22 +206,35 @@ const LoginPage = () => {
             <input 
               required 
               type="text" 
-              placeholder="Masalan: Rashidov"
+              placeholder="Masalan: Raşidov"
               value={form.lastName} 
               onChange={e=>setForm({...form, lastName: e.target.value})} 
               className="w-full px-4 py-3 bg-[#030303] bg-stadium bg-grid/80 border border-white/10 rounded-xl text-white placeholder-stone-600 focus:border-amber-500/80 focus:ring-1 focus:ring-amber-500/50 outline-none transition-all text-sm" 
             />
           </div>
           <div>
-            <label className="block text-[10px] font-black text-stone-400 uppercase tracking-widest mb-1.5">Parol</label>
-            <input 
-              required 
-              type="password" 
-              placeholder="••••••••"
-              value={form.password} 
-              onChange={e=>setForm({...form, password: e.target.value})} 
-              className="w-full px-4 py-3 bg-[#030303] bg-stadium bg-grid/80 border border-white/10 rounded-xl text-white placeholder-stone-600 focus:border-amber-500/80 focus:ring-1 focus:ring-amber-500/50 outline-none transition-all text-sm" 
-            />
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-[10px] font-black text-stone-400 uppercase tracking-widest">Parol</label>
+              <span className="text-[10px] text-stone-500">Kamida 6–8 belgi</span>
+            </div>
+            <div className="relative">
+              <input 
+                required 
+                type={showPassword ? 'text' : 'password'} 
+                placeholder="••••••••"
+                value={form.password} 
+                onChange={e=>setForm({...form, password: e.target.value})} 
+                className="w-full px-4 py-3 pr-11 bg-[#030303] bg-stadium bg-grid/80 border border-white/10 rounded-xl text-white placeholder-stone-600 focus:border-amber-500/80 focus:ring-1 focus:ring-amber-500/50 outline-none transition-all text-sm" 
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Parolni yaşiriş" : "Parolni kõrsatiş"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-white transition"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button 
@@ -228,16 +242,16 @@ const LoginPage = () => {
             disabled={loading}
             className="w-full py-4 bg-stone-800 hover:bg-stone-700 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all border border-white/20 flex justify-center items-center gap-2 mt-4 hover:border-amber-500/50"
           >
-            <Key className="w-4 h-4 text-amber-500"/> {loading ? "Kirilmoqda..." : "Kirish"}
+            <Key className="w-4 h-4 text-amber-500"/> {loading ? "Kirilmoqda..." : "Kiriş"}
           </button>
         </form>
 
         {/* Footer Link to Register */}
         <div className="mt-8 pt-6 border-t border-white/10/80 text-center">
           <p className="text-xs text-stone-400 font-medium">
-            Profilingiz yo'qmi?{' '}
+            Profilingiz yõqmi?{' '}
             <Link to="/register" className="text-amber-500 hover:text-amber-400 font-bold uppercase tracking-wider ml-1 inline-flex items-center gap-1">
-              Ro'yxatdan o'tish <ArrowRight className="w-3.5 h-3.5" />
+              Rõyxatdan õtiş <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </p>
         </div>

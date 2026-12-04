@@ -27,7 +27,7 @@ export default function FeedbackButton() {
       setText(val);
       if (error) setError('');
     } else {
-      setError("Maksimal 1 000 000 ta so'z kiritish mumkin.");
+      setError("Maksimal 1 000 000 ta sõz kiritiş mumkin.");
     }
   };
 
@@ -39,7 +39,7 @@ export default function FeedbackButton() {
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      setError("Rasm hajmi 8MB dan oshmasligi kerak");
+      setError("Rasm hajmi 8MB dan oşmasligi kerak");
       return;
     }
     setSelectedImage(file);
@@ -98,7 +98,7 @@ export default function FeedbackButton() {
     let value = text.trim();
     if (value.length < 3 || wordCount < 1 || sending) return;
     if (wordCount > MAX_WORDS) {
-      setError("Fikr ko'pi bilan 1 000 000 ta so'zdan iborat bo'lishi mumkin.");
+      setError("Fikr kõpi bilan 1 000 000 ta sõzdan iborat bõlişi mumkin.");
       return;
     }
     setSending(true);
@@ -117,7 +117,7 @@ export default function FeedbackButton() {
           if (imgRes.ok) {
             const imgData = await imgRes.json();
             attachedImageUrl = imgData.url;
-            value += `\n\n[📸 Ilova qilingan skrinshot/rasm]: ${attachedImageUrl}`;
+            value += `\n\n[📸 Ilova qilingan skrinşot/rasm]: ${attachedImageUrl}`;
           }
         } catch (imgErr) {
           console.warn("Rasm yuklashda xatolik, matnning o'zi yuborilmoqda:", imgErr);
@@ -145,15 +145,15 @@ export default function FeedbackButton() {
           msg = msg[0].msg || JSON.stringify(msg[0]);
         }
         if (res.status === 429) {
-          setError("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring.");
+          setError("Juda kõp uriniş. Birozdan keyin qayta urinib kõring.");
         } else if (res.status === 422) {
           setError(typeof msg === 'string' ? msg : "Matn talabga mos emas.");
         } else {
-          setError(typeof msg === 'string' ? msg : "Xatolik yuz berdi. Keyinroq urinib ko'ring.");
+          setError(typeof msg === 'string' ? msg : "Xatolik yuz berdi. Keyinroq urinib kõring.");
         }
       }
     } catch {
-      setError("Server bilan aloqa yo'q. Internetni tekshiring.");
+      setError("Server bilan aloqa yõq. Internetni tekşiring.");
     } finally {
       setSending(false);
     }
@@ -164,11 +164,11 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Fikr bildirish"
+        aria-label="Fikr bildiriş"
         className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-[60] flex items-center gap-2 px-4 py-3 rounded-full bg-white text-black text-xs font-heading font-black uppercase tracking-wider shadow-lg hover:bg-stone-200 active:scale-95 transition"
       >
         <MessageSquare className="w-4 h-4" />
-        <span className="hidden sm:inline">Fikr bildirish</span>
+        <span className="hidden sm:inline">Fikr bildiriş</span>
       </button>
 
       {open && (
@@ -180,13 +180,13 @@ export default function FeedbackButton() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Fikr bildirish"
+            aria-label="Fikr bildiriş"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl bg-[#0a0a0a] border border-white/15 p-5 text-white max-h-[88dvh] overflow-y-auto mb-[env(safe-area-inset-bottom,0px)]"
           >
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-heading font-black text-sm uppercase tracking-wider">Fikringiz bizga muhim</h2>
-              <button type="button" onClick={close} aria-label="Yopish" className="p-1 text-stone-400 hover:text-white">
+              <button type="button" onClick={close} aria-label="Yopiş" className="p-1 text-stone-400 hover:text-white">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -199,7 +199,7 @@ export default function FeedbackButton() {
             ) : (
               <form onSubmit={submit}>
                 <p className="text-xs text-stone-400 mb-3">
-                  Nima yoqmadi, nima ishlamadi yoki nimani qo'shishimiz kerak? Rasm yoki skrinshot ham biriktirishingiz mumkin.
+                  Nima yoqmadi, nima işlamadi yoki nimani qõşişimiz kerak? Rasm yoki skrinşot ham biriktirişingiz mumkin.
                 </p>
                 <textarea
                   ref={textareaRef}
@@ -207,7 +207,7 @@ export default function FeedbackButton() {
                   onChange={handleTextChange}
                   onPaste={handlePaste}
                   rows={5}
-                  placeholder="Fikringizni shu yerga yozing (skrinshotni Ctrl+V orqali ham qo'yish mumkin)..."
+                  placeholder="Fikringizni şu yerga yozing (skrinşotni Ctrl+V orqali ham qõyiş mumkin)..."
                   className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/15 text-white placeholder-stone-500 text-base sm:text-sm focus:outline-none focus:border-white/40 resize-none"
                 />
 
@@ -225,7 +225,7 @@ export default function FeedbackButton() {
                     <div className="flex items-center gap-2.5 overflow-hidden">
                       <img src={previewUrl} alt="Preview" className="w-10 h-10 object-cover rounded-lg border border-white/20 flex-shrink-0" />
                       <div className="truncate text-xs">
-                        <span className="text-white font-medium block truncate max-w-[200px]">{selectedImage?.name || "Skrinshot"}</span>
+                        <span className="text-white font-medium block truncate max-w-[200px]">{selectedImage?.name || "Skrinşot"}</span>
                         <span className="text-stone-400 text-[10px]">{(selectedImage?.size ? (selectedImage.size / 1024).toFixed(0) + " KB" : "")}</span>
                       </div>
                     </div>
@@ -233,7 +233,7 @@ export default function FeedbackButton() {
                       type="button"
                       onClick={removeImage}
                       className="p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-white/5 transition"
-                      title="Rasmni o'chirish"
+                      title="Rasmni õçiriş"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -246,7 +246,7 @@ export default function FeedbackButton() {
                       className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/10 hover:border-white/20 transition"
                     >
                       <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Rasm / Skrinshot biriktirish</span>
+                      <span>Rasm / Skrinşot biriktiriş</span>
                     </button>
                     <span className="text-[10px] text-stone-500 hidden sm:inline">yoki Ctrl+V</span>
                   </div>
@@ -255,7 +255,7 @@ export default function FeedbackButton() {
                 <div className="flex items-center justify-between mt-3 mb-3 text-[11px] text-stone-500">
                   <span role="alert" className="text-red-400">{error}</span>
                   <span className={wordCount >= MAX_WORDS ? 'text-amber-400 font-bold' : ''}>
-                    {wordCount.toLocaleString()} / {MAX_WORDS.toLocaleString()} so'z
+                    {wordCount.toLocaleString()} / {MAX_WORDS.toLocaleString()} sõz
                   </span>
                 </div>
                 <button
@@ -264,7 +264,7 @@ export default function FeedbackButton() {
                   className="w-full px-5 py-3 rounded-xl bg-white hover:bg-stone-200 disabled:opacity-40 disabled:cursor-not-allowed text-black font-heading font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-2"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  {sending ? 'Yuborilmoqda...' : 'Yuborish'}
+                  {sending ? 'Yuborilmoqda...' : 'Yuboriş'}
                 </button>
               </form>
             )}
