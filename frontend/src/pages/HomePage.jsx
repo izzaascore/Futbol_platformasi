@@ -25,28 +25,32 @@ export default function HomePage() {
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
-          const sorted = data.map((p, idx) => ({
-            id: p.id || idx + 1,
-            full_name: p.full_name || p.username || "Futbolçi",
-            position: p.position || "Hujumçi",
-            age: p.age || 18,
-            city: p.city || "Toşkent",
-            club: p.team || p.club || "Mustaqil",
-            potential: Math.min(99, 82 + (p.goals_verified || 0) * 2),
-            goals_verified: p.goals_verified || 0,
-            market_value: p.market_value || "€850K",
-            image: p.photo_url || p.avatar_url || null,
-            stats: {
-              pac: p.pass_accuracy || 85,
-              sho: Math.min(99, 75 + (p.goals_verified || 0) * 2),
-              pas: p.pass_accuracy || 80,
-              dri: 84,
-              def: 55,
-              phy: p.stamina || 78
-            },
-            is_verified: (p.goals_verified || 0) > 0,
-            tag: idx === 0 ? "#1 REYTING" : (p.goals_verified || 0) > 5 ? "PRO TÕPURAR" : "IQTIDOR"
-          })).sort((a, b) => (b.goals_verified || 0) - (a.goals_verified || 0));
+          const sorted = data.map((p, idx) => {
+            const ovr = typeof p.ovr === 'number' ? p.ovr : (typeof p.rating === 'number' ? p.rating : 0);
+            const goals = p.goals_verified || 0;
+            return {
+              id: p.id || idx + 1,
+              full_name: p.full_name || p.username || "Futbolçi",
+              position: p.position || "Hujumçi",
+              age: p.age || 18,
+              city: p.city || "Toşkent",
+              club: p.team || p.club || "Mustaqil",
+              potential: ovr,
+              goals_verified: goals,
+              market_value: p.market_value || "—",
+              image: p.photo_url || p.avatar_url || null,
+              stats: p.stats || {
+                pac: p.sprint_speed ? Math.min(99, Math.round(p.sprint_speed * 2.5)) : 0,
+                sho: goals > 0 ? Math.min(99, goals * 10) : 0,
+                pas: p.pass_accuracy ?? 0,
+                dri: ovr,
+                def: p.physical_discipline_score ?? 0,
+                phy: p.stamina ?? 0
+              },
+              is_verified: goals > 0,
+              tag: idx === 0 ? "#1 REYTING" : goals > 5 ? "PRO TÕPURAR" : "IQTIDOR"
+            };
+          }).sort((a, b) => (b.potential || 0) - (a.potential || 0) || (b.goals_verified || 0) - (a.goals_verified || 0));
 
           setPlayers(sorted);
         } else {
@@ -227,27 +231,27 @@ export default function HomePage() {
                     <div className="grid grid-cols-6 gap-2 p-3 rounded-xl bg-white/[0.04] border border-white/10 text-center mb-5">
                       <div>
                         <div className="text-[9px] font-bold text-stone-400 uppercase">TEZ</div>
-                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.pac || 85}</div>
+                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.pac ?? 0}</div>
                       </div>
                       <div>
                         <div className="text-[9px] font-bold text-stone-400 uppercase">ZAR</div>
-                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.sho || 82}</div>
+                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.sho ?? 0}</div>
                       </div>
                       <div>
                         <div className="text-[9px] font-bold text-stone-400 uppercase">PAS</div>
-                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.pas || 80}</div>
+                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.pas ?? 0}</div>
                       </div>
                       <div>
                         <div className="text-[9px] font-bold text-stone-400 uppercase">DRI</div>
-                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.dri || 84}</div>
+                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.dri ?? 0}</div>
                       </div>
                       <div>
                         <div className="text-[9px] font-bold text-stone-400 uppercase">HIM</div>
-                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.def || 55}</div>
+                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.def ?? 0}</div>
                       </div>
                       <div>
                         <div className="text-[9px] font-bold text-stone-400 uppercase">JIS</div>
-                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.phy || 78}</div>
+                        <div className="font-heading font-black text-sm text-white">{topPlayer.stats?.phy ?? 0}</div>
                       </div>
                     </div>
 
@@ -470,7 +474,7 @@ export default function HomePage() {
               className="inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-white/5 hover:bg-white text-white hover:text-black border border-white/20 hover:border-white font-heading font-bold text-xs uppercase tracking-widest transition duration-300"
             >
               Barça Iqtidorlarni Kõriş
-              <ÇevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -511,7 +515,7 @@ export default function HomePage() {
                 </div>
                 <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white group-hover:gap-3 transition-all">
                   <span>Maydonlarni kõriş</span>
-                  <ÇevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" />
                 </div>
               </Link>
 
@@ -536,7 +540,7 @@ export default function HomePage() {
                 </div>
                 <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-400 group-hover:gap-3 transition-all">
                   <span>Jonli efirga kiriş</span>
-                  <ÇevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" />
                 </div>
               </Link>
 
@@ -558,7 +562,7 @@ export default function HomePage() {
                 </div>
                 <div className="mt-8 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white group-hover:gap-3 transition-all">
                   <span>Turnirlar jadvali</span>
-                  <ÇevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" />
                 </div>
               </Link>
 

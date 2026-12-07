@@ -356,7 +356,7 @@ const ManifestoPage = () => {
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} 
                   className="px-8 py-4 bg-white hover:bg-stone-200 text-black font-heading font-bold text-xs uppercase tracking-widest transition-all duration-300 rounded-xl shadow-glow flex items-center gap-2.5 shrink-0 transform hover:-translate-y-0.5"
                 >
-                  Tizimga Qaytiş <ÇevronRight className="w-4 h-4" />
+                  Tizimga Qaytiş <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>

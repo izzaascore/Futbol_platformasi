@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, LayoutDashboard, User, Activity, Flame, Video, Home, Menu, X } from 'lucide-react';
+import {
+  Activity, Home, MapPin, Menu, Trophy, User, Users, X, LogOut, ShieldHalf,
+} from 'lucide-react';
 import UserAvatar from '../components/UserAvatar';
+import PlayerSectionNav from '../components/PlayerSectionNav';
+import ThemeToggle from '../components/ThemeToggle';
 
 const readStoredPlayer = () => {
   try {
@@ -13,6 +17,17 @@ const readStoredPlayer = () => {
     return null;
   }
 };
+
+const mainNavItems = [
+  { to: '/', label: 'Bosh sahifa', Icon: Home },
+  { to: '/profile', label: 'Profilim', Icon: User },
+  { to: '/players', label: 'O‘yinchilar', Icon: Users },
+  { to: '/stadiums', label: 'Maydonlar', Icon: MapPin },
+  { to: '/rankings', label: 'Reyting', Icon: Trophy },
+  { to: '/tournaments', label: 'Turnirlar', Icon: Trophy },
+  { to: '/manifesto', label: 'Manifest', Icon: ShieldHalf },
+  { to: '/live', label: 'Jonli efir', Icon: Activity, isLive: true },
+];
 
 const PlayerLayout = () => {
   const navigate = useNavigate();
@@ -40,157 +55,136 @@ const PlayerLayout = () => {
     navigate('/login');
   };
 
-  const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.full_name || 'Futbolçi';
+  const displayName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.full_name || 'Futbolchi';
 
-  const navItems = [
-    { to: '/', label: 'Boş sahifa', icon: <Home className="w-3.5 h-3.5" /> },
-    { to: '/player/dashboard', label: 'Kabinet', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
-    { to: '/profile', label: 'Profilim', icon: <User className="w-3.5 h-3.5 text-amber-400" /> },
-    { to: '/player/reels', label: 'Videolar', icon: <Video className="w-3.5 h-3.5" /> },
-    { to: '/player/drills', label: "Maşğulotlar", icon: <Flame className="w-3.5 h-3.5" /> },
-    { to: '/live', label: 'Jonli Efir', icon: <Activity className="w-3.5 h-3.5 text-red-500" />, isLive: true },
-  ];
+  const renderMainLinks = (onNavigate) => mainNavItems.map(({ to, label, Icon, isLive }) => {
+    const active = to === '/profile'
+      ? location.pathname === '/profile' || location.pathname.startsWith('/player/')
+      : location.pathname === to || location.pathname.startsWith(`${to}/`);
+    return (
+      <Link
+        key={to}
+        to={to}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+        className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-bold uppercase tracking-wide transition ${
+          active
+            ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+            : isLive
+            ? 'border-transparent text-red-500 hover:bg-red-500/10'
+            : 'border-transparent text-stone-300 hover:bg-white/5 hover:text-white'
+        }`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </Link>
+    );
+  });
 
   return (
-    <div className="min-h-screen bg-[#030303] font-sans text-stone-200 flex flex-col">
-      {/* Top Header */}
-      <header className="bg-[#030303]/90 backdrop-blur-xl sticky top-0 z-40 border-b border-white/10 shadow-2xl">
-        <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3.5 cursor-pointer group flex-shrink-0">
-            <div className="w-11 h-11 rounded-xl border border-white/20 overflow-hidden bg-black/60 p-0.5 flex items-center justify-center group-hover:border-white transition-all shadow-glow">
-              <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="w-full h-full object-cover rounded-lg" />
+    <div className="flex min-h-screen flex-col bg-[#030303] font-sans text-stone-200">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#030303]/90 shadow-xl backdrop-blur-xl">
+        <div className="mx-auto flex h-20 max-w-[1700px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex shrink-0 items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-black/60 p-0.5">
+              <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="h-full w-full rounded-lg object-cover" />
             </div>
-            <div className="flex flex-col justify-center">
-              <span className="font-heading font-black text-2xl tracking-wider text-white uppercase leading-none">
-                FUTURO
-              </span>
-              <span className="text-[9px] font-bold tracking-widest text-amber-400 uppercase mt-1 leading-tight whitespace-nowrap">
-                Õyinçi Kabineti
-              </span>
+            <div className="flex flex-col">
+              <span className="font-heading text-2xl font-black uppercase leading-none tracking-wider text-white">FUTURO</span>
+              <span className="mt-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-widest text-amber-500">O‘yinchi kabineti</span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1.5 flex-wrap justify-center">
-            {navItems.map((item) => {
-              const active = location.pathname === item.to;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                    active
-                      ? 'bg-white/10 text-amber-400 border border-amber-500/40'
-                      : item.isLive
-                      ? 'text-red-400 hover:bg-white/5 border border-transparent'
-                      : 'text-stone-300 hover:text-white hover:bg-white/5 border border-transparent'
-                  }`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+          <nav aria-label="Asosiy navigatsiya" className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex">
+            {renderMainLinks()}
           </nav>
 
-          <div className="flex items-center gap-2.5 flex-shrink-0">
-            <Link
-              to="/profile"
-              className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition"
-            >
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
+            <Link to="/profile" className="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 transition hover:bg-white/10 sm:flex">
               <UserAvatar name={displayName} src={user?.profile_image} size="xs" rounded="xl" />
-              <div className="text-left">
-                <span className="text-xs font-bold text-white block leading-tight truncate max-w-[140px]">
-                  {displayName}
-                </span>
-                <span className="text-[9px] text-amber-400 font-bold uppercase tracking-widest">Õyinçi</span>
-              </div>
+              <span className="max-w-[120px] truncate text-xs font-bold text-white">{displayName}</span>
             </Link>
-
             <button
+              type="button"
               onClick={handleLogout}
-              title="Çiqiş"
-              className="hidden sm:inline-flex p-2 rounded-lg bg-white/5 hover:bg-red-500/20 text-stone-400 hover:text-red-400 border border-white/10 transition-colors"
+              title="Chiqish"
+              className="hidden min-h-10 min-w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-stone-400 transition hover:bg-red-500/20 hover:text-red-500 sm:inline-flex"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
-
             <button
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-2 rounded-lg text-white hover:bg-white/5 border border-white/10"
-              aria-label="Menyu"
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="rounded-lg border border-white/10 p-2 text-white hover:bg-white/5 lg:hidden"
+              aria-label={mobileMenuOpen ? 'Menyuni yopish' : 'Menyuni ochish'}
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#030303]/98 backdrop-blur-2xl border-b border-white/10 px-4 py-4 flex flex-col gap-2">
-            <div className="flex items-center gap-3 px-3 py-2 mb-1 rounded-xl bg-white/[0.03] border border-white/10">
+          <div className="border-b border-white/10 bg-[#030303]/98 px-4 py-4 backdrop-blur-2xl lg:hidden">
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
               <UserAvatar name={displayName} src={user?.profile_image} size="xs" rounded="xl" />
               <div>
                 <div className="text-xs font-bold text-white">{displayName}</div>
-                <div className="text-[10px] text-amber-400 uppercase font-bold">Õyinçi</div>
+                <div className="text-[10px] font-bold uppercase text-amber-500">O‘yinchi</div>
               </div>
             </div>
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider border ${
-                  location.pathname === item.to
-                    ? 'bg-white/10 text-amber-400 border-amber-500/40'
-                    : 'text-stone-200 hover:bg-white/5 border-white/5'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </Link>
-            ))}
+            <nav aria-label="Asosiy navigatsiya" className="flex flex-col gap-1">
+              {renderMainLinks(() => setMobileMenuOpen(false))}
+            </nav>
+            <div className="my-3 border-t border-white/10" />
+            <ThemeToggle />
+            <div className="mt-2">
+              <PlayerSectionNav />
+            </div>
             <button
+              type="button"
               onClick={handleLogout}
-              className="mt-1 w-full py-2.5 rounded-lg bg-red-500/10 text-xs font-bold uppercase tracking-wider text-red-400 border border-red-500/20 flex items-center justify-center gap-2"
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 text-xs font-bold uppercase text-red-500"
             >
-              <LogOut className="w-4 h-4" /> Çiqiş
+              <LogOut className="h-4 w-4" aria-hidden="true" /> Chiqish
             </button>
           </div>
         )}
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full relative pb-20 sm:pb-0">
+      <PlayerSectionNav />
+
+      <main className="relative w-full flex-1 pb-20 sm:pb-0">
         <Outlet />
       </main>
 
-      {/* Footer */}
-      <footer className="bg-[#030303] py-8 text-center text-stone-500 text-xs font-bold uppercase tracking-widest pb-24 sm:pb-8">
+      <footer className="bg-[#030303] py-8 pb-24 text-center text-xs font-bold uppercase tracking-widest text-stone-500 sm:pb-8">
         FUTURO &copy; {new Date().getFullYear()}
       </footer>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#030303]/95 backdrop-blur-lg border-t border-white/10 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-around shadow-2xl">
-        <Link to="/" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/' ? 'text-white' : 'text-stone-400'}`}>
-          <Home className="w-5 h-5" />
-          <span>Boş</span>
-        </Link>
-        <Link to="/player/dashboard" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/player/dashboard' ? 'text-amber-400' : 'text-stone-400'}`}>
-          <LayoutDashboard className="w-5 h-5" />
-          <span>Kabinet</span>
-        </Link>
-        <Link to="/profile" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/profile' || location.pathname === '/player/profile' ? 'text-amber-400' : 'text-stone-400'}`}>
-          <User className="w-5 h-5" />
-          <span>Profilim</span>
-        </Link>
-        <Link to="/player/reels" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/player/reels' ? 'text-white' : 'text-stone-400'}`}>
-          <Video className="w-5 h-5" />
-          <span>Videolar</span>
-        </Link>
-        <Link to="/player/drills" className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase p-1.5 ${location.pathname === '/player/drills' ? 'text-white' : 'text-stone-400'}`}>
-          <Flame className="w-5 h-5" />
-          <span>Maşğulot</span>
-        </Link>
+      <nav
+        aria-label="Asosiy navigatsiya"
+        className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-start gap-2 overflow-x-auto border-t border-white/10 bg-[#030303]/95 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] shadow-2xl backdrop-blur-lg sm:hidden"
+      >
+        {mainNavItems.map(({ to, label, Icon, isLive }) => {
+          const active = to === '/profile'
+            ? location.pathname === '/profile' || location.pathname.startsWith('/player/')
+            : location.pathname === to || location.pathname.startsWith(`${to}/`);
+          return (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-w-[58px] shrink-0 flex-col items-center gap-1 rounded-lg p-1.5 text-[9px] font-bold uppercase ${
+                active ? 'text-amber-500' : isLive ? 'text-red-500' : 'text-stone-400'
+              }`}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

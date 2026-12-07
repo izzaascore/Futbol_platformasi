@@ -26,6 +26,22 @@ const PlayerDashboard = () => {
     };
     window.addEventListener('futuro-auth-changed', syncAuth);
     window.addEventListener('storage', syncAuth);
+
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    if (token) {
+      fetch(`${API_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((fresh) => {
+          if (fresh && fresh.id) {
+            setUser(fresh);
+            localStorage.setItem('talaqCurrentUser', JSON.stringify(fresh));
+          }
+        })
+        .catch(() => {});
+    }
+
     return () => {
       window.removeEventListener('futuro-auth-changed', syncAuth);
       window.removeEventListener('storage', syncAuth);
@@ -319,11 +335,11 @@ const PlayerDashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         <div className="bg-stone-900/60 border border-white/10 p-6 rounded-2xl backdrop-blur-md">
           <h3 className="text-stone-400 font-bold text-[10px] uppercase tracking-widest mb-1">Intizom Balli</h3>
-          <p className="text-3xl font-black text-emerald-400 font-mono">100 / 100</p>
+          <p className="text-3xl font-black text-emerald-400 font-mono">{user?.discipline_score ?? 100} / 100</p>
         </div>
         <div className="bg-stone-900/60 border border-white/10 p-6 rounded-2xl backdrop-blur-md">
           <h3 className="text-stone-400 font-bold text-[10px] uppercase tracking-widest mb-1">Tasdiqlangan Gollar</h3>
-          <p className="text-3xl font-black text-white font-mono">0 ta</p>
+          <p className="text-3xl font-black text-white font-mono">{user?.goals_verified ?? 0} ta</p>
         </div>
         <div className="bg-stone-900/60 border border-white/10 p-6 rounded-2xl backdrop-blur-md">
           <h3 className="text-stone-400 font-bold text-[10px] uppercase tracking-widest mb-1">Skaut Taklifnomalari</h3>
@@ -331,7 +347,7 @@ const PlayerDashboard = () => {
         </div>
         <div className="bg-stone-900/60 border border-white/10 p-6 rounded-2xl backdrop-blur-md">
           <h3 className="text-stone-400 font-bold text-[10px] uppercase tracking-widest mb-1">OVR Reyting</h3>
-          <p className="text-3xl font-black text-amber-500 font-mono">82</p>
+          <p className="text-3xl font-black text-amber-500 font-mono">{user?.ovr ?? user?.rating ?? 0}</p>
         </div>
       </div>
 
@@ -521,4 +537,4 @@ const PlayerDashboard = () => {
   );
 };
 
-export default PlayerDaşboard;
+export default PlayerDashboard;

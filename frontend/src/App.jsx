@@ -9,6 +9,7 @@ import AdminLayout from './layouts/AdminLayout';
 import ScoutLayout from './layouts/ScoutLayout';
 import PlayerLayout from './layouts/PlayerLayout';
 import { API_URL, ADMIN_PATH, ADMIN_BASE } from './config';
+import PlayerSectionNav from './components/PlayerSectionNav';
 
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
@@ -29,6 +30,8 @@ import ManifestoPage from './pages/ManifestoPage';
 import StadiumsPage from './pages/StadiumsPage';
 import DailyDrillsPage from './pages/DailyDrillsPage';
 import UserAvatar from './components/UserAvatar';
+import ThemeToggle from './components/ThemeToggle';
+import { ThemeProvider } from './context/ThemeContext';
 
 // Public layout wrapper for normal pages (like Home, News, etc.)
 const readStoredUser = () => {
@@ -68,7 +71,7 @@ function PublicLayout({ children }) {
   };
 
   const profileTarget = user
-    ? (user.role === 'admin' ? ADMIN_BASE : user.role === 'scout' ? '/scout/dashboard' : '/player/dashboard')
+    ? (user.role === 'admin' ? ADMIN_BASE : user.role === 'scout' ? '/scout/dashboard' : '/profile')
     : '/profile';
 
   const navLinks = [
@@ -139,6 +142,7 @@ function PublicLayout({ children }) {
 
           {/* Auth Controls */}
           <div className="hidden sm:flex items-center gap-3 flex-shrink-0">
+            <ThemeToggle />
             {user ? (
               <div className="flex items-center gap-2.5">
                 <Link
@@ -147,7 +151,7 @@ function PublicLayout({ children }) {
                       ? ADMIN_BASE
                       : user.role === 'scout'
                       ? '/scout/dashboard'
-                      : '/player/dashboard'
+                    : '/profile'
                   }
                   className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition"
                 >
@@ -206,6 +210,7 @@ function PublicLayout({ children }) {
         <AnimatePresence>
           {mobileMenuOpen && (
             <div className="xl:hidden bg-[#030303]/98 backdrop-blur-2xl border-b border-white/10 px-6 py-6 flex flex-col gap-3">
+              <ThemeToggle />
               <nav className="flex flex-col gap-2">
                 {navLinks.map((item) => (
                   <Link
@@ -235,7 +240,7 @@ function PublicLayout({ children }) {
                           ? ADMIN_BASE
                           : user.role === 'scout'
                           ? '/scout/dashboard'
-                          : '/player/dashboard'
+                            : '/player/dashboard'
                       }
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full py-3 rounded-lg bg-white/10 text-center text-xs font-bold uppercase tracking-wider text-white"
@@ -274,6 +279,7 @@ function PublicLayout({ children }) {
       </header>
 
       {/* Main Page Body */}
+      {user?.role === 'player' && location.pathname === '/profile' && <PlayerSectionNav />}
       <main className="flex-grow flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:pb-0">
         {children}
       </main>
@@ -361,10 +367,10 @@ function PublicLayout({ children }) {
       </footer>
 
       {/* Bottom Navigation for Mobile */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#030303]/95 backdrop-blur-lg border-t border-white/10 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-around shadow-2xl">
+      <nav aria-label="Asosiy navigatsiya" className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#030303]/95 backdrop-blur-lg border-t border-white/10 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-start gap-2 overflow-x-auto shadow-2xl">
         <Link
           to="/"
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
             location.pathname === '/' ? 'text-white' : 'text-stone-400 hover:text-stone-200'
           }`}
         >
@@ -373,7 +379,7 @@ function PublicLayout({ children }) {
         </Link>
         <Link
           to="/players"
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
             location.pathname.startsWith('/players') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
           }`}
         >
@@ -382,7 +388,7 @@ function PublicLayout({ children }) {
         </Link>
         <Link
           to="/live"
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
             location.pathname.startsWith('/live') ? 'text-red-400' : 'text-stone-400 hover:text-red-400'
           }`}
         >
@@ -391,7 +397,7 @@ function PublicLayout({ children }) {
         </Link>
         <Link
           to="/stadiums"
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
             location.pathname.startsWith('/stadiums') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
           }`}
         >
@@ -399,13 +405,40 @@ function PublicLayout({ children }) {
           <span>Maydon</span>
         </Link>
         <Link
-          to={user ? (user.role === 'admin' ? ADMIN_BASE : user.role === 'scout' ? '/scout/dashboard' : '/player/dashboard') : "/profile"}
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+          to="/rankings"
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+            location.pathname.startsWith('/rankings') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
+          }`}
+        >
+          <Trophy className={`w-5 h-5 ${location.pathname.startsWith('/rankings') ? 'text-amber-400 scale-110' : 'text-stone-400'}`} />
+          <span>Reyting</span>
+        </Link>
+        <Link
+          to="/tournaments"
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+            location.pathname.startsWith('/tournaments') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
+          }`}
+        >
+          <Trophy className={`w-5 h-5 ${location.pathname.startsWith('/tournaments') ? 'text-amber-400 scale-110' : 'text-stone-400'}`} />
+          <span>Turnir</span>
+        </Link>
+        <Link
+          to="/manifesto"
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+            location.pathname.startsWith('/manifesto') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
+          }`}
+        >
+          <ShieldHalf className={`w-5 h-5 ${location.pathname.startsWith('/manifesto') ? 'text-amber-400 scale-110' : 'text-stone-400'}`} />
+          <span>Manifest</span>
+        </Link>
+        <Link
+          to={user ? (user.role === 'admin' ? ADMIN_BASE : user.role === 'scout' ? '/scout/dashboard' : '/profile') : "/profile"}
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
             (location.pathname === '/login' || location.pathname.includes('dashboard') || location.pathname === '/profile') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
           }`}
         >
           <User className={`w-5 h-5 ${(location.pathname === '/login' || location.pathname.includes('dashboard') || location.pathname === '/profile') ? 'text-white scale-110' : 'text-stone-400'}`} />
-          <span>{user ? "Profil" : "Profil"}</span>
+          <span>Profil</span>
         </Link>
       </nav>
 
@@ -420,10 +453,6 @@ function App() {
       const tg = window.Telegram.WebApp;
       tg.ready();
       tg.expand();
-      try {
-        tg.setHeaderColor('#030303');
-        tg.setBackgroundColor('#030303');
-      } catch (e) {}
 
       // Telegramdan avtomatik 1-bosqichli kirish (TMA seamless auth)
       const tgUser = tg.initDataUnsafe?.user;
@@ -505,6 +534,7 @@ function App() {
   }, []);
 
   return (
+    <ThemeProvider>
     <BrowserRouter>
       <FeedbackButton />
       {serverWaking && (
@@ -556,7 +586,7 @@ function App() {
                 <Route path="dashboard" element={<PlayerDashboard />} />
                 <Route path="drills" element={<DailyDrillsPage />} />
                 <Route path="reels" element={<ReelsPage />} />
-                <Route path="profile" element={<ProfilePage />} />
+                <Route path="profile" element={<Navigate to="/profile" replace />} />
             </Route>
         </Route>
 
@@ -565,6 +595,7 @@ function App() {
 
       </Routes>
     </BrowserRouter>
+    </ThemeProvider>
   );
 }
 
