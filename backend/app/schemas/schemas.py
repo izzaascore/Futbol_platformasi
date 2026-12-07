@@ -168,6 +168,8 @@ class MentalTestResultOut(BaseModel):
 class PlayerOut(PlayerBase):
     id: int
     goals_verified: int
+    rating: int = 0
+    ovr: int = 0
     career_history: list[CareerHistoryOut] = []
     badges: list[PlayerBadgeOut] = []
     recovery_logs: list[RecoveryLogOut] = []

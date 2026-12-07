@@ -283,14 +283,15 @@ async def start_handler(message: types.Message, state: FSMContext):
     try:
         def _get_player_sync():
             from app.core.database import SessionLocal
+            from app.services.rating import compute_player_ovr
             with SessionLocal() as db:
                 p = _find_player_by_tg(db, user_id)
                 if p:
                     return {
                         "full_name": p.full_name,
                         "position": p.position or "Hujumçi",
-                        "rating": min(99, 82 + (p.goals_verified or 0) * 2),
-                        "goals_verified": p.goals_verified or 0
+                        "rating": compute_player_ovr(p, db),
+                        "goals_verified": p.goals_verified or 0,
                     }
             return None
 
@@ -655,9 +656,11 @@ async def show_profile(message: types.Message, state: FSMContext):
     # 1. Lokal DB dan bir zumda tekshirish (0 millisekund kechikish)
     try:
         from app.core.database import SessionLocal
+        from app.services.rating import compute_player_ovr
         with SessionLocal() as db:
             p = _find_player_by_tg(db, message.from_user.id)
             if p:
+                ovr_val = compute_player_ovr(p, db)
                 user = {
                     "full_name": p.full_name,
                     "age": p.age or "18",
@@ -666,7 +669,7 @@ async def show_profile(message: types.Message, state: FSMContext):
                     "preferred_foot": p.preferred_foot or "Õng",
                     "goals_verified": p.goals_verified or 0,
                     "goals_claimed": p.goals_claimed or 0,
-                    "rating": min(99, 82 + (p.goals_verified or 0) * 2)
+                    "rating": ovr_val,
                 }
     except Exception as e:
         print(f"[Profile DB Error]: {e}")
@@ -686,7 +689,7 @@ async def show_profile(message: types.Message, state: FSMContext):
                         "preferred_foot": p_data.get("preferred_foot", "Õng"),
                         "goals_verified": p_data.get("goals_verified", 0),
                         "goals_claimed": p_data.get("goals_claimed", 0),
-                        "rating": p_data.get("rating", 85)
+                        "rating": p_data.get("ovr", p_data.get("rating", 0)),
                     }
         except Exception:
             pass
@@ -726,7 +729,7 @@ async def show_profile(message: types.Message, state: FSMContext):
         f"📍 <b>Şahar:</b> {html.escape(str(user['city']))}\n"
         f"⚡ <b>Pozitsiya:</b> {html.escape(str(user['position']))}\n"
         f"👟 <b>Zarba oyoği:</b> {html.escape(str(user['preferred_foot']))}\n"
-        f"🏆 <b>OVR Reyting:</b> {user.get('rating', 85)}\n\n"
+        f"🏆 <b>OVR Reyting:</b> {user.get('ovr', user.get('rating', 0))}\n\n"
         f"✅ <b>Tasdiqlangan gollar:</b> {user.get('goals_verified', 0)} ta\n"
         f"📊 <b>Kutilayotgan gollar:</b> {user.get('goals_claimed', 0)} ta\n\n"
         "👇 <i>Pastdagi menyudan foydalaning:</i>"
@@ -1080,13 +1083,17 @@ async def show_leaderboard(message: types.Message, state: FSMContext):
     try:
         from app.core.database import SessionLocal
         from app.models.models import Player
+        from app.services.rating import compute_players_ovr_map
         with SessionLocal() as db:
             db_players = db.query(Player).all()
+            ovr_map = compute_players_ovr_map(db_players, db)
             players = [
                 {
                     "full_name": p.full_name,
                     "city": p.city,
-                    "goals_verified": p.goals_verified or 0
+                    "goals_verified": p.goals_verified or 0,
+                    "rating": ovr_map.get(p.id, 0),
+                    "ovr": ovr_map.get(p.id, 0),
                 }
                 for p in db_players
             ]
@@ -1102,8 +1109,12 @@ async def show_leaderboard(message: types.Message, state: FSMContext):
         except Exception:
             pass
 
-    # Tasdiqlangan gollar bo'yicha saralash
-    sorted_players = sorted(players, key=lambda x: x.get("goals_verified", 0), reverse=True)[:10]
+    # OVR reyting va tasdiqlangan gollar bo'yicha saralash
+    sorted_players = sorted(
+        players,
+        key=lambda x: (x.get("ovr", x.get("rating", 0)) or 0, x.get("goals_verified", 0) or 0),
+        reverse=True,
+    )[:10]
 
     if not sorted_players:
         await message.answer(
@@ -1114,10 +1125,11 @@ async def show_leaderboard(message: types.Message, state: FSMContext):
         )
         return
 
-    text = "🏆 <b>Eng kõp tasdiqlangan gol urganlar TOP-10:</b>\n\n"
+    text = "🏆 <b>Õzbekiston Milliy OVR Reytingi TOP-10:</b>\n\n"
     for i, p in enumerate(sorted_players, 1):
         medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else f"{i}."
-        text += f"{medal} <b>{p['full_name']}</b> ({p.get('city') or 'Nomaʼlum'}) — <b>{p.get('goals_verified', 0)} ta gol</b>\n"
+        ovr_val = p.get("ovr", p.get("rating", 0)) or 0
+        text += f"{medal} <b>{p['full_name']}</b> ({p.get('city') or 'Nomaʼlum'}) — <b>OVR {ovr_val}</b> ({p.get('goals_verified', 0)} ta gol)\n"
 
     await message.answer(text, parse_mode="HTML", reply_markup=get_main_menu())
 

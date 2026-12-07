@@ -11,6 +11,15 @@ export default function DailyDrillsPage() {
     const [completedMessage, setCompletedMessage] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    const isRestReminder = (message) =>
+        typeof message === 'string' &&
+        (
+            message.includes('dangasalik') ||
+            message.includes('dam olmoqchi') ||
+            message.includes('dam olmoqçi') ||
+            message.includes('dam olmoq')
+        );
+
     useEffect(() => {
         const savedUser = localStorage.getItem('talaqCurrentUser');
         if (savedUser) setUser(JSON.parse(savedUser));
@@ -126,9 +135,9 @@ export default function DailyDrillsPage() {
                         initial={{ opacity: 0, y: -20 }} 
                         animate={{ opacity: 1, y: 0 }} 
                         exit={{ opacity: 0 }}
-                        className={`p-4 mb-6 rounded-sm border font-bold text-sm flex items-start gap-3 ${completedMessage.includes('dangasalik') || completedMessage.includes('dam olmoqchi') || completedMessage.includes('dam olmoqçi') ? 'bg-red-500/10 border-red-500 text-red-500' : 'bg-emerald-500/10 border-emerald-500 text-emerald-500'}`}
+                        className={`p-4 mb-6 rounded-sm border font-bold text-sm flex items-start gap-3 ${isRestReminder(completedMessage) ? 'bg-red-500/10 border-red-500 text-red-500' : 'bg-emerald-500/10 border-emerald-500 text-emerald-500'}`}
                     >
-                        {completedMessage.includes('dangasalik') || completedMessage.includes('dam olmoqchi') || completedMessage.includes('dam olmoqçi') ? <Skull className="w-5 h-5 shrink-0" /> : <CheckCircle className="w-5 h-5 shrink-0" />}
+                        {isRestReminder(completedMessage) ? <Skull className="w-5 h-5 shrink-0" /> : <CheckCircle className="w-5 h-5 shrink-0" />}
                         {completedMessage}
                     </motion.div>
                 )}

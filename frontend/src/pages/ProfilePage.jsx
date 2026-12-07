@@ -38,13 +38,13 @@ export default function ProfilePage() {
 
   const fileInputRef = React.useRef(null);
 
-  const mockStats = {
-    goals: 12,
-    assists: 4,
-    rating: 84,
-    matches: 22,
-    videos: 5,
-    scoutViews: 142
+  const playerStats = {
+    goals: user?.goals_verified ?? 0,
+    assists: 0,
+    rating: user?.ovr ?? user?.rating ?? 0,
+    matches: 0,
+    videos: videoList.length,
+    scoutViews: 0
   };
 
   useEffect(() => {
@@ -85,8 +85,22 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && user.id !== 999) {
       fetchUserVideos(user.id);
+      const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+      if (token) {
+        fetch(`${API_URL}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((fresh) => {
+            if (fresh && fresh.id) {
+              setUser((prev) => ({ ...(prev || {}), ...fresh }));
+              localStorage.setItem('talaqCurrentUser', JSON.stringify(fresh));
+            }
+          })
+          .catch(() => {});
+      }
     }
   }, [user?.id]);
 
@@ -451,7 +465,7 @@ export default function ProfilePage() {
                   </div>
                 )}
                 <div className="absolute -bottom-3 -right-3 w-12 h-12 bg-amber-600 rounded-sm flex items-center justify-center text-white font-bold text-xl shadow-[0_0_15px_rgba(217,119,6,0.5)]">
-                  {mockStats.rating}
+                  {playerStats.rating}
                 </div>
               </div>
 
@@ -484,11 +498,11 @@ export default function ProfilePage() {
 
               <div className="flex gap-4 pb-2 w-full md:w-auto mt-6 md:mt-0">
                 <div className="flex flex-col items-center bg-stone-900/80 backdrop-blur-sm border border-white/10 px-6 py-3 rounded-sm">
-                  <span className="text-3xl font-bold text-white">{mockStats.scoutViews}</span>
+                  <span className="text-3xl font-bold text-white">{playerStats.scoutViews}</span>
                   <span className="text-[9px] uppercase tracking-widest text-stone-500 mt-1">Scout Views</span>
                 </div>
                 <div className="flex flex-col items-center bg-amber-600/10 border border-amber-600/30 px-6 py-3 rounded-sm">
-                  <span className="text-3xl font-bold text-amber-500">{mockStats.videos}</span>
+                  <span className="text-3xl font-bold text-amber-500">{playerStats.videos}</span>
                   <span className="text-[9px] uppercase tracking-widest text-amber-600 mt-1">Videolar</span>
                 </div>
                 <div className="flex flex-col items-center bg-stone-900/80 backdrop-blur-sm border border-white/10 px-6 py-3 rounded-sm cursor-pointer group" onClick={handleHardcoreToggle}>
@@ -741,38 +755,33 @@ export default function ProfilePage() {
                     {/* 6 Circular Bubbles (Presenze, Titolare, Minuti, Gol, Assist, Cartellini) */}
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
-                        <span className="text-2xl font-black text-white font-mono">33</span>
+                        <span className="text-2xl font-black text-white font-mono">{playerStats.matches}</span>
                         <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Õyinlar</span>
                       </div>
 
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
-                        <span className="text-2xl font-black text-white font-mono">30</span>
-                        <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Asosiy</span>
+                        <span className="text-2xl font-black text-white font-mono">{playerStats.videos}</span>
+                        <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Videolar</span>
                       </div>
 
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
-                        <span className="text-xl font-black text-white font-mono">2,695'</span>
-                        <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Daqiqalar</span>
+                        <span className="text-xl font-black text-white font-mono">{user.streak || 0}</span>
+                        <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Streak</span>
                       </div>
 
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-cyan-950/40 border border-cyan-400/50 text-center shadow-[0_0_15px_rgba(6,182,212,0.2)]">
-                        <span className="text-2xl font-black text-cyan-300 font-mono">16</span>
+                        <span className="text-2xl font-black text-cyan-300 font-mono">{playerStats.goals}</span>
                         <span className="text-[9px] uppercase tracking-wider text-cyan-300 font-extrabold mt-1">Gollar</span>
                       </div>
 
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
-                        <span className="text-2xl font-black text-white font-mono">5</span>
+                        <span className="text-2xl font-black text-white font-mono">{playerStats.assists}</span>
                         <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1">Assist</span>
                       </div>
 
                       <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-[#0c131f] border border-cyan-500/20 text-center shadow-lg">
-                        <div className="flex gap-1 items-center">
-                          <span className="w-3 h-4 bg-yellow-400 rounded-sm inline-block"></span>
-                          <span className="text-xs font-bold text-white">3</span>
-                          <span className="w-3 h-4 bg-red-500 rounded-sm inline-block ml-1"></span>
-                          <span className="text-xs font-bold text-white">0</span>
-                        </div>
-                        <span className="text-[9px] uppercase tracking-wider text-stone-400 font-bold mt-1">Kartoçka</span>
+                        <span className="text-2xl font-black text-emerald-400 font-mono">{user.discipline_score ?? 100}</span>
+                        <span className="text-[9px] uppercase tracking-wider text-stone-400 font-bold mt-1">Intizom</span>
                       </div>
                     </div>
 
@@ -784,12 +793,12 @@ export default function ProfilePage() {
                           Taktik Radar Kõrsatkiçlari
                         </div>
                         <p className="text-xs text-stone-400 leading-relaxed">
-                          Hujumçining individual mahorati: yuqori tezlik, sõnggi zarba beriş aniqligi va yakkakuraşlardagi ğalaba koeffitsienti.
+                          Reyting 0 dan boşlanib, har bir tasdiqlangan gol (+5), mahorat videosi (+4) va kundalik maşğulotlar orqali 99 gaça oşadi.
                         </p>
                         <div className="flex gap-4 pt-2 text-xs">
-                          <div><span className="text-stone-500 font-bold">OVR:</span> <span className="text-cyan-400 font-black">88</span></div>
-                          <div><span className="text-stone-500 font-bold">Tezlik:</span> <span className="text-white font-black">92%</span></div>
-                          <div><span className="text-stone-500 font-bold">Zarba:</span> <span className="text-white font-black">88%</span></div>
+                          <div><span className="text-stone-500 font-bold">OVR:</span> <span className="text-cyan-400 font-black">{playerStats.rating}</span></div>
+                          <div><span className="text-stone-500 font-bold">Intizom:</span> <span className="text-white font-black">{user.discipline_score ?? 100}%</span></div>
+                          <div><span className="text-stone-500 font-bold">Gollar:</span> <span className="text-white font-black">{playerStats.goals}</span></div>
                         </div>
                       </div>
 
@@ -807,7 +816,7 @@ export default function ProfilePage() {
                           <line x1="100" y1="100" x2="53" y2="165" stroke="rgba(6,182,212,0.2)" strokeWidth="1" />
                           <line x1="100" y1="100" x2="24" y2="75" stroke="rgba(6,182,212,0.2)" strokeWidth="1" />
 
-                          {/* Dynamic Stat Polygon: (Pace: 92%, Shoot: 88%, Pass: 82%, Dribble: 89%, Physical: 84%) */}
+                          {/* Dinamik statistika ko'rsatkichlari API ma'lumotlaridan olinadi. */}
                           <polygon 
                             points="100,26 166,83 139,155 61,155 32,83" 
                             fill="rgba(6, 182, 212, 0.3)" 

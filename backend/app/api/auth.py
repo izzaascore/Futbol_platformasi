@@ -76,15 +76,38 @@ def _build_user_dict(user: User, db: Session) -> dict:
             user_dict["organization"] = scout.organization
             user_dict["is_pro"] = scout.is_pro
             user_dict["scout_id"] = scout.id
+        user_dict["ovr"] = 0
+        user_dict["rating"] = 0
+        user_dict["goals_verified"] = 0
     elif user.role == UserRole.PLAYER:
+        from app.services.rating import calculate_player_ovr, compute_player_ovr
         player = db.query(Player).filter(Player.user_id == user.id).first()
         if player:
             user_dict["player_id"] = player.id
             user_dict["team"] = player.team
             user_dict["position"] = player.position
+            user_dict["goals_verified"] = player.goals_verified or 0
+            ovr_val = compute_player_ovr(player, db)
+            user_dict["ovr"] = ovr_val
+            user_dict["rating"] = ovr_val
             user_dict["photo_url"] = player.photo_url or user.profile_image
             if not user_dict.get("profile_image") and player.photo_url:
                 user_dict["profile_image"] = player.photo_url
+        else:
+            ovr_val = calculate_player_ovr(
+                goals_verified=0,
+                approved_videos=0,
+                discipline_score=user.discipline_score or 0,
+                streak=user.streak or 0,
+                has_trained=bool(user.last_training_date),
+            )
+            user_dict["ovr"] = ovr_val
+            user_dict["rating"] = ovr_val
+            user_dict["goals_verified"] = 0
+    else:
+        user_dict["ovr"] = 0
+        user_dict["rating"] = 0
+        user_dict["goals_verified"] = 0
     return user_dict
 
 

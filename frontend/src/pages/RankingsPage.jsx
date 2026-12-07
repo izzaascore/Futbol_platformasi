@@ -49,17 +49,21 @@ export default function RankingsPage() {
             }
           }
 
-          const formatted = unique.map((p, idx) => ({
-            id: p.id || idx + 1,
-            name: p.full_name || p.name || 'Futbolçi',
-            club: p.team || p.club || p.city || 'O\'zbekiston',
-            position: normalizePosition(p.position),
-            rating: Math.min(99, 82 + (p.goals_verified || 0) * 2),
-            goals_verified: p.goals_verified || 0,
-            trend: idx % 3 === 0 ? 'up' : idx % 3 === 1 ? 'same' : 'down',
-            points: (p.goals_verified || 0) * 100 + 1500,
-            image: p.photo_url || p.avatar_url || null
-          })).sort((a, b) => (b.goals_verified || 0) - (a.goals_verified || 0));
+          const formatted = unique.map((p, idx) => {
+            const ovr = typeof p.ovr === 'number' ? p.ovr : (typeof p.rating === 'number' ? p.rating : 0);
+            const goals = p.goals_verified || 0;
+            return {
+              id: p.id || idx + 1,
+              name: p.full_name || p.name || 'Futbolçi',
+              club: p.team || p.club || p.city || 'O\'zbekiston',
+              position: normalizePosition(p.position),
+              rating: ovr,
+              goals_verified: goals,
+              trend: idx % 3 === 0 ? 'up' : idx % 3 === 1 ? 'same' : 'down',
+              points: ovr * 25 + goals * 100,
+              image: p.photo_url || p.avatar_url || null
+            };
+          }).sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.goals_verified || 0) - (a.goals_verified || 0));
 
           setRankings(formatted);
         } else {

@@ -138,7 +138,7 @@ def classify_intent(text: str) -> str:
         return INTENT_COMMUNITY_PLAYERS
 
     # 15. Reyting, ball, OVR va video ta'siri haqida
-    if any(k in clean for k in ["nega reytingim", "reyting qanday", "video qo'ymadim", "video qoymadim", "reytingim 82", "reytingim 85", "ovr qanday", "ball qanday", "ball qanday beriladi", "reyting oshirish", "ochko qanday", "ovr nima", "reyting nima"]):
+    if any(k in clean for k in ["nega reytingim", "reyting qanday", "video qo'ymadim", "video qoymadim", "reytingim 0", "0 ovr", "ovr qanday", "ball qanday", "ball qanday beriladi", "reyting oshirish", "ochko qanday", "ovr nima", "reyting nima"]):
         return INTENT_RATING_INFO
 
     # 16. Jamoa tarkibi, 10 kishi, 11-13 kishi, texnik mag'lubiyat
@@ -522,7 +522,7 @@ def get_become_pro_response(user_name: str = "Do'stim") -> str:
         "Bizning asosiy maqsadimiz — O'zbekistondagi har bir iqtidorli yosh futbolchini mahalla va havaskorlikdan <b>katta professional futbolga</b> olib chiqishdir! 🚀\n\n"
         "<b>Qanday qilib professional futbolchi bo'lasiz?</b>\n"
         "1. 📹 <b>Gollaringiz videosini yuklang:</b> O'yin yoki mashg'ulotdagi eng chiroyli gollaringizni '⚽️ Gol videosini yuborish' tugmasi orqali yuborasiz.\n"
-        "2. 📈 <b>Reytingingizni (OVR) oshirasiz:</b> Har bir tasdiqlangan gol profilingizga <b>+2 ball</b> beradi. Reytingingiz qancha baland bo'lsa, O'zbekiston peshqadamlari jadvalida shuncha yuqorilab borasiz.\n"
+        "2. 📈 <b>Reytingingizni (OVR) oshirasiz:</b> Yangi o'yinchi <b>0 OVR</b> bilan boshlaydi. Har bir tasdiqlangan gol <b>+5 ball</b>, har bir tasdiqlangan video <b>+4 ball</b> va kundalik mashg'ulot/intizom <b>+20 ballgacha</b> beradi (maksimum 99).\n"
         "3. 🎯 <b>Professional skautlar e'tiboriga tushasiz:</b> Platformamizni professional akademiyalar, Superliga va Pro-liga skautlari kuzatib boradi. Ular aynan eng yuqori reytingli o'yinchilarni saralaydi.\n"
         "4. 🤝 <b>Rasmiy taklif olasiz:</b> Mahoratingiz skautlarga ma'qul kelsa, siz bilan bot orqali bog'lanishadi yoki ko'rikka (prosmotr) taklif qilishadi!\n\n"
         "💡 <i>Hamma narsa o'z qo'lingizda — intizom, mehnat va to'xtovsiz mashg'ulot! Profilingizni to'ldiring va birinchi golingiz videosini yuboring!</i>"
@@ -573,7 +573,7 @@ def get_video_guide_response() -> str:
         "   • Davomiyligi: 10 soniyadan 60 soniyagacha (zarba va to'p to'rga tushishi aniq ko'rinsin).\n"
         "3. <b>Qanday yuboriladi?</b>\n"
         "   • Pastki menyudagi <b>'⚽️ Gol videosini yuborish'</b> tugmasini bosing va videoni jo'nating!\n\n"
-        "<i>Har bir tasdiqlangan gol sizga darhol +2 OVR ball beradi!</i>"
+        "<i>Har bir tasdiqlangan gol (+5 ball) va tasdiqlangan mahorat videosi (+4 ball) OVR reytingingizni oshiradi!</i>"
     )
 
 
@@ -698,12 +698,14 @@ def get_community_players_response() -> str:
 
 def get_rating_info_response() -> str:
     return (
-        "📊 <b>Future Reyting Tizimi (OVR) Qanday Ishlaydi?</b>\n\n"
-        "• <b>Boshlang'ich ball:</b> Har bir ro'yxatdan o'tgan o'yinchiga dastlab <b>82–85 OVR</b> oralig'ida boshlang'ich reyting beriladi. "
-        "Shuning uchun hali video yuklamagan bo'lsangiz ham profilingizda boshlang'ich ball ko'rinadi — bu tabiiy holat!\n"
-        "• <b>Reytingni oshirish:</b> Reytingingizni ko'tarish uchun <b>⚽️ Gol videosini yuborish</b> tugmasidan foydalaning. "
-        "Har bir qabul qilingan va tasdiqlangan chiroyli gol uchun reytingingizga <b>+2 ball</b> qo'shiladi!\n"
-        "• <b>Skautlar e'tibori:</b> Reytingingiz qancha yuqori bo'lsa, O'zbekistonning milliy reytingida shuncha yuqorilab, professional murabbiylar e'tiboriga tushasiz! 🚀"
+        "📊 <b>Future Reyting Tizimi (OVR 0–99) Qanday Ishlaydi?</b>\n\n"
+        "• <b>Boshlang'ich ball:</b> Har bir yangi futbolchi adolatli tarzda <b>0 OVR</b> bilan boshlaydi (maksimal daraja — <b>99 OVR</b>). "
+        "Shuning uchun hali video yuklamagan yoki mashq bajarmagan bo'lsangiz, reytingingiz 0 ko'rinadi.\n"
+        "• <b>Reytingni oshirish (barcha pozitsiyalar uchun):</b>\n"
+        "   — Har bir tasdiqlangan gol uchun: <b>+5 OVR ball</b>\n"
+        "   — Har bir tasdiqlangan mahorat/o'yin videosi uchun (himoyachi va darvozabonlar ham): <b>+4 OVR ball</b>\n"
+        "   — Kundalik mashg'ulot va intizom (<code>streak</code> va <code>discipline_score</code>) uchun: <b>0 dan +20 ballgacha</b>\n"
+        "• <b>Skautlar e'tibori:</b> OVR ballingiz qancha yuqori bo'lsa, milliy reytingda shuncha ko'tarilib, professional skautlar e'tiboriga tushasiz! 🚀"
     )
 
 
@@ -731,7 +733,7 @@ def get_help_response() -> str:
         "ℹ️ <b>Future Botidan Foydalanish Bo'yicha Yo'riqnoma:</b>\n\n"
         "Pastki menyu tugmalari orqali platformaning asosiy funksiyalaridan foydalanishingiz mumkin:\n\n"
         "• <b>👤 Profilim:</b> O'yinchi kartangizni ko'rish yoki botning o'zida 1 daqiqada yangi profil yaratish.\n"
-        "• <b>⚽️ Gol videosini yuborish:</b> Urgan gollaringizni yuborib, reytingingizni har bir gol uchun +2 ballga ko'tarish.\n"
+        "• <b>⚽️ Gol videosini yuborish:</b> Gol yoki mahorat videolaringizni yuborib, 0 dan boshlanadigan OVR reytingingizni (gol +5, video +4) ko'tarish.\n"
         "• <b>🏆 Reyting:</b> O'zbekistonning eng sara yosh futbolchilari yetakchilar jadvali.\n"
         "• <b>💬 Fikr / Muammo bildirish:</b> Loyiha rahbariga to'g'ridan-to'g'ri fikr yoki taklif yo'llash.\n"
         "• <b>📱 Future Ilovasi (Mini App):</b> Katta ekranli to'liq futbol ilovasi (stadionlar, matchmaker, jonli o'yinlar).\n\n"

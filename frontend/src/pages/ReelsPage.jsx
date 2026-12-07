@@ -2,12 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Heart, MessageCircle, Share2, Play, ChevronLeft, Shield, Volume2, VolumeX, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { API_URL } from '../config';
-import { resolveVideoUrl } from '../utils/videoUtils';
+import { resolveMediaUrl, resolveVideoUrl } from '../utils/videoUtils';
 
 const FALLBACK_REELS = [
-  { id: 'demo_1', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-player-kicking-a-football-in-a-stadium-42999-large.mp4', player: 'Umidjon Erkinov', avatar: '/images/players/players_1614632537190-23e414.jpg', club: 'Buxoro U-16', likes: '12.4K', comments: 342, description: "Ajoyib jarima zarbasi! OVR 88 ga bejizga berilmagan 🚀🔥 #football #freekick #talents", ovr: 88, ratingType: 'gold' },
-  { id: 'demo_2', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-legs-of-a-soccer-player-controlling-the-ball-43003-large.mp4', player: 'Azizbek Karimov', avatar: '/images/players/players_1506794778202-cad84c.jpg', club: 'Pakhtakor U-19', likes: '8.1K', comments: 120, description: "Maşğulotdagi tezlik va aniqlik. Hujumçi pozitsiyasiga moslaşuv ⚽️💪", ovr: 84, ratingType: 'silver' },
-  { id: 'demo_3', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-soccer-player-running-on-the-grass-43004-large.mp4', player: 'Jasur Hasanov', avatar: '/images/players/players_1534438327276-14e530.jpg', club: 'Dinamo', likes: '4.5K', comments: 85, description: "Haqiqiy jangçi maydonda! Tõpni olib qõyiş bõyiça mahorat darsi 🛡️", ovr: 79, ratingType: 'bronze' }
+  { id: 'demo_1', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-player-kicking-a-football-in-a-stadium-42999-large.mp4', player: 'Umidjon Erkinov', avatar: '/images/players/players_1614632537190-23e414.jpg', club: 'Buxoro U-16', likes: '12.4K', comments: 342, description: "Ajoyib jarima zarbasi! 🚀🔥 #football #freekick #talents", ovr: 0, rating: 0, ratingType: 'bronze' },
+  { id: 'demo_2', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-legs-of-a-soccer-player-controlling-the-ball-43003-large.mp4', player: 'Azizbek Karimov', avatar: '/images/players/players_1506794778202-cad84c.jpg', club: 'Pakhtakor U-19', likes: '8.1K', comments: 120, description: "Maşğulotdagi tezlik va aniqlik. Hujumçi pozitsiyasiga moslaşuv ⚽️💪", ovr: 0, rating: 0, ratingType: 'bronze' },
+  { id: 'demo_3', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-soccer-player-running-on-the-grass-43004-large.mp4', player: 'Jasur Hasanov', avatar: '/images/players/players_1534438327276-14e530.jpg', club: 'Dinamo', likes: '4.5K', comments: 85, description: "Haqiqiy jangçi maydonda! Tõpni olib qõyiş bõyiça mahorat darsi 🛡️", ovr: 0, rating: 0, ratingType: 'bronze' }
 ];
 
 const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
@@ -120,7 +120,7 @@ const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
         <div className="flex items-center gap-3 mb-3 pointer-events-auto">
           <div className="relative">
             <img
-              src={reel.avatar || '/images/player.jpg'}
+              src={resolveMediaUrl(reel.avatar, API_URL) || '/images/player.jpg'}
               alt="Avatar"
               onError={(e) => { e.currentTarget.src = '/images/player.jpg'; }}
               className="w-12 h-12 rounded-full border-2 border-amber-500 object-cover shadow-lg"
@@ -132,7 +132,7 @@ const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
                 ? 'bg-stone-300 text-stone-900'
                 : 'bg-amber-700 text-white'
             }`}>
-              {reel.ovr}
+              {reel.ovr ?? 0}
             </div>
           </div>
           <div>

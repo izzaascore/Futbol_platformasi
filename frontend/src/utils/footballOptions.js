@@ -55,7 +55,7 @@ export function normalizePositionCategory(pos) {
     p.includes('yarim') ||
     /\b(cdm|cm|cam|mf|rm|lm)\b/.test(p) ||
     p.includes('midfield') ||
-    p.includes('tayanç')
+    p.includes('tayanch')
   ) {
     return 'MF';
   }

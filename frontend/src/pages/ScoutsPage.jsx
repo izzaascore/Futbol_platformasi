@@ -11,13 +11,13 @@ import { API_URL } from '../config';
 import { resolveMediaUrl } from '../utils/videoUtils';
 
 // Dynamic SVG Radar Chart component
-const RadarChart = ({ stats = { pac: 85, sho: 78, pas: 82, dri: 84, def: 65, phy: 72 } }) => {
-  const pac = Math.min(100, Math.max(30, stats.pac || 80)) / 100;
-  const sho = Math.min(100, Math.max(30, stats.sho || 75)) / 100;
-  const pas = Math.min(100, Math.max(30, stats.pas || 75)) / 100;
-  const dri = Math.min(100, Math.max(30, stats.dri || 80)) / 100;
-  const def = Math.min(100, Math.max(30, stats.def || 60)) / 100;
-  const phy = Math.min(100, Math.max(30, stats.phy || 70)) / 100;
+const RadarChart = ({ stats = { pac: 0, sho: 0, pas: 0, dri: 0, def: 0, phy: 0 } }) => {
+  const pac = Math.min(100, Math.max(4, stats.pac ?? 0)) / 100;
+  const sho = Math.min(100, Math.max(4, stats.sho ?? 0)) / 100;
+  const pas = Math.min(100, Math.max(4, stats.pas ?? 0)) / 100;
+  const dri = Math.min(100, Math.max(4, stats.dri ?? 0)) / 100;
+  const def = Math.min(100, Math.max(4, stats.def ?? 0)) / 100;
+  const phy = Math.min(100, Math.max(4, stats.phy ?? 0)) / 100;
 
   const p0 = `50,${50 - pac * 40}`;
   const p1 = `${(50 + sho * 40 * 0.866).toFixed(1)},${(50 - sho * 40 * 0.5).toFixed(1)}`;
@@ -187,18 +187,19 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
   };
 
   // Top prospect from real players in DB
-  const topPlayer = players.length > 0 
-    ? [...players].sort((a, b) => (b.rating || b.goals_count || 0) - (a.rating || a.goals_count || 0))[0] 
+  const topPlayer = players.length > 0
+    ? [...players].sort((a, b) => ((b.ovr ?? b.rating ?? b.goals_verified ?? 0) - (a.ovr ?? a.rating ?? a.goals_verified ?? 0)))[0]
     : null;
 
+  const topPlayerOvr = topPlayer ? (topPlayer.ovr ?? topPlayer.rating ?? 0) : 0;
   const topPlayerStats = topPlayer ? {
-    pac: topPlayer.sprint_speed ? Math.round(topPlayer.sprint_speed * 10) : 88,
-    sho: Math.round((topPlayer.rating || 82) * 0.95),
-    pas: topPlayer.pass_accuracy || 80,
-    dri: Math.round((topPlayer.rating || 80) * 0.98),
-    def: Math.round((topPlayer.rating || 75) * 0.7),
-    phy: topPlayer.stamina || 75
-  } : { pac: 85, sho: 78, pas: 82, dri: 84, def: 65, phy: 72 };
+    pac: topPlayer.sprint_speed ? Math.min(100, Math.round(topPlayer.sprint_speed * 2.5)) : 0,
+    sho: topPlayer.goals_verified ? Math.min(100, topPlayer.goals_verified * 10) : 0,
+    pas: topPlayer.pass_accuracy ?? 0,
+    dri: topPlayerOvr,
+    def: topPlayer.physical_discipline_score ?? 0,
+    phy: topPlayer.stamina ?? 0,
+  } : { pac: 0, sho: 0, pas: 0, dri: 0, def: 0, phy: 0 };
 
   // ==============================================================
   // GATE 1: Foydalanuvchi tizimga kirmagan (Not Logged In)
@@ -502,7 +503,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                        </p>
                        <div className="mt-3 flex items-center gap-2">
                          <span className="px-3 py-1 bg-[#030303] border border-white/10 rounded-full text-xs font-mono font-bold text-white">
-                           ⭐ Reyting: {topPlayer.rating || 82}
+                           ⭐ Reyting: {topPlayer.ovr ?? topPlayer.rating ?? 0}
                          </span>
                        </div>
                     </div>
@@ -517,7 +518,7 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                           <Zap className="w-3.5 h-3.5 text-amber-500"/> AI Skaut Xulosasi
                         </div>
                         <p className="text-xs text-stone-300 font-light leading-relaxed">
-                          Maydonda tõp bilan işlaş aniqligi ({topPlayer.pass_accuracy || 80}%) va tezkor qaror qabul qilişi yuqori. Oxirgi kõrik va video tahlillarga kõra jismoniy çidamliligi õz toifasida eng yaxşilardan biri.
+                          Maydonda tõp bilan işlaş aniqligi ({topPlayer.pass_accuracy ?? 0}%) va tasdiqlangan gollari ({topPlayer.goals_verified ?? 0} ta) bazadagi real kõrsatkiçlar asosida aks ettirilgan.
                         </p>
                       </div>
 
@@ -588,13 +589,13 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                               </span>
                             </div>
                             <div className="bg-[#030303] px-2.5 py-1 rounded border border-white/10 text-sm font-black text-white">
-                              {player.rating || 80}
+                              {player.ovr ?? player.rating ?? 0}
                             </div>
                           </div>
                           
                           <div className="flex justify-between items-center mt-3 pt-2 border-t border-white/5">
                             <span className="text-[10px] text-stone-400 font-mono">
-                              Aniq pas: {player.pass_accuracy || 80}%
+                              Aniq pas: {player.pass_accuracy ?? 0}%
                             </span>
                             <button 
                               onClick={() => toggleShortlist(player)}
@@ -645,11 +646,11 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                           </span>
                         </div>
                         <span className="px-2.5 py-1 text-[10px] font-black uppercase rounded bg-emerald-950/60 text-emerald-400 border border-emerald-900">
-                          ⭐ Reyting: {p.rating || 82}
+                          ⭐ Reyting: {p.ovr ?? p.rating ?? 0}
                         </span>
                       </div>
                       <p className="text-stone-300 text-sm leading-relaxed mb-4">
-                        Maydonda tõpni qabul qiliş tezligi va zarbalar aniqligi yuqori. Pas aniqligi {p.pass_accuracy || 82}%. Professional klublar akademiyasi uçun tavsiya etiladi.
+                        Tasdiqlangan gollar: {p.goals_verified ?? 0} ta. Pas aniqligi: {p.pass_accuracy ?? 0}%. Barcha baholar real statistika va videolar asosida şakllanadi.
                       </p>
                       <div className="flex gap-2">
                         <button 

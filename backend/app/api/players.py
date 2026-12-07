@@ -4,6 +4,11 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user, RequireRole, check_ownership, require_bot_key
+from app.services.rating import (
+    attach_ovr_to_players,
+    calculate_player_ovr,
+    compute_players_ovr_map,
+)
 from app.models import (
     Player, CareerHistory, GoalSubmission, VerificationStatus,
     DailyDrill, User, UserRole, UserStatus
@@ -109,6 +114,7 @@ def create_player(player_data: PlayerCreate, db: Session = Depends(get_db)):
                     existing.user_id = linked_user.id
             db.commit()
             db.refresh(existing)
+            attach_ovr_to_players([existing], db)
             return existing
 
         linked_user = db.query(User).filter(User.telegram_id == data["telegram_id"]).first()
@@ -119,6 +125,7 @@ def create_player(player_data: PlayerCreate, db: Session = Depends(get_db)):
     db.add(player)
     db.commit()
     db.refresh(player)
+    attach_ovr_to_players([player], db)
     return player
 
 @router.get("/players", response_model=list[PlayerOut])
@@ -171,6 +178,11 @@ def get_all_players(
 
         unique_players.append(p)
 
+    attach_ovr_to_players(unique_players, db)
+    unique_players.sort(
+        key=lambda item: (getattr(item, "ovr", 0), item.goals_verified or 0),
+        reverse=True,
+    )
     return unique_players
 
 
@@ -202,7 +214,9 @@ def get_players(
     if min_stamina is not None:
         query = query.filter(Player.stamina >= min_stamina)
     
-    return query.all()
+    results = query.all()
+    attach_ovr_to_players(results, db)
+    return results
 
 
 @router.get("/players/{player_id}", response_model=PlayerOut)
@@ -210,6 +224,7 @@ def get_player(player_id: int, db: Session = Depends(get_db)):
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
         raise HTTPException(status_code=404, detail="Futbolçi topilmadi")
+    attach_ovr_to_players([player], db)
     return player
 
 
@@ -413,13 +428,38 @@ def get_public_reels(db: Session = Depends(get_db)):
         .limit(30)
         .all()
     )
+    approved_uvs = (
+        db.query(UserVideo)
+        .filter(UserVideo.status == VerificationStatus.APPROVED)
+        .order_by(UserVideo.id.desc())
+        .limit(30)
+        .all()
+    )
+
+    uv_user_ids = [uv.user_id for uv in approved_uvs if uv.user_id]
+    players_by_uid: dict[int, Player] = {}
+    if uv_user_ids:
+        for pl in db.query(Player).filter(Player.user_id.in_(uv_user_ids)).all():
+            if pl.user_id is not None:
+                players_by_uid[pl.user_id] = pl
+
+    reel_players = [s.player for s in approved_subs if s.player] + list(players_by_uid.values())
+    ovr_by_pid = compute_players_ovr_map(reel_players, db)
+
+    def _rating_tier(val: int) -> str:
+        if val >= 70:
+            return "gold"
+        if val >= 35:
+            return "silver"
+        return "bronze"
+
     for s in approved_subs:
         norm_url, _ = _normalize_telegram_video_url(s.video_url)
         if not norm_url or norm_url in seen_urls:
             continue
         seen_urls.add(norm_url)
         p = s.player
-        ovr = min(99, 82 + (p.goals_verified or 0) * 2) if p else 84
+        ovr = ovr_by_pid.get(p.id, 0) if p else 0
         reels.append({
             "id": f"sub_{s.id}",
             "videoUrl": norm_url,
@@ -430,25 +470,30 @@ def get_public_reels(db: Session = Depends(get_db)):
             "comments": 0,
             "description": s.description or "Tasdiqlangan mahorat videosi",
             "ovr": ovr,
-            "ratingType": "gold" if ovr >= 86 else "silver",
+            "rating": ovr,
+            "ratingType": _rating_tier(ovr),
         })
 
-    approved_uvs = (
-        db.query(UserVideo)
-        .filter(UserVideo.status == VerificationStatus.APPROVED)
-        .order_by(UserVideo.id.desc())
-        .limit(30)
-        .all()
-    )
     for uv in approved_uvs:
         norm_url, _ = _normalize_telegram_video_url(uv.video_url)
         if not norm_url or norm_url in seen_urls:
             continue
         seen_urls.add(norm_url)
         u = uv.user
-        p = db.query(Player).filter(Player.user_id == uv.user_id).first() if uv.user_id else None
+        p = players_by_uid.get(uv.user_id) if uv.user_id else None
         full_name = p.full_name if p else (f"{u.first_name} {u.last_name or ''}".strip() if u else "Future Õyinçisi")
-        ovr = min(99, 82 + (p.goals_verified or 0) * 2) if p else 82
+        if p:
+            ovr = ovr_by_pid.get(p.id, 0)
+        elif u:
+            ovr = calculate_player_ovr(
+                goals_verified=0,
+                approved_videos=1,
+                discipline_score=u.discipline_score or 0,
+                streak=u.streak or 0,
+                has_trained=bool(u.last_training_date),
+            )
+        else:
+            ovr = 0
         reels.append({
             "id": f"uv_{uv.id}",
             "videoUrl": norm_url,
@@ -459,7 +504,8 @@ def get_public_reels(db: Session = Depends(get_db)):
             "comments": 0,
             "description": uv.title or "Yuklangan mahorat videosi",
             "ovr": ovr,
-            "ratingType": "gold" if ovr >= 86 else "silver",
+            "rating": ovr,
+            "ratingType": _rating_tier(ovr),
         })
 
     return reels

@@ -274,18 +274,28 @@ const PlayersPage = () => {
             if (seen.has(normKey)) continue;
             seen.add(normKey);
 
+            const ovr = typeof p.ovr === 'number' ? p.ovr : (typeof p.rating === 'number' ? p.rating : 0);
+            const goals = p.goals_verified || 0;
             registered.push({
               ...p,
               id: p.id || idx + 100,
               full_name: fullName || 'Futbolçi',
               position: (p.position || 'hujumchi').toLowerCase(),
-              rating: p.rating || 85,
+              rating: ovr,
+              ovr,
               age: p.age || 18,
               club: p.team || p.club || "Mustaqil Futbolçi",
               city: p.city || 'Toşkent',
               market_value: p.market_value || '—',
               image: resolveMediaUrl(p.photo_url || p.avatar_url || p.profile_image, API_URL) || null,
-              stats: p.stats || { pac: 82, sho: 78, pas: 80, dri: 82, def: 58, phy: 76 },
+              stats: p.stats || {
+                pac: p.sprint_speed ? Math.min(99, Math.round(p.sprint_speed * 2.5)) : 0,
+                sho: goals > 0 ? Math.min(99, goals * 10) : 0,
+                pas: p.pass_accuracy ?? 0,
+                dri: ovr,
+                def: p.physical_discipline_score ?? 0,
+                phy: p.stamina ?? 0,
+              },
               is_real_registered: true
             });
           }
@@ -311,18 +321,20 @@ const PlayersPage = () => {
                   registered.unshift(existing);
                 } else if (myName) {
                   // Ro'yxatda hali yo'q bo'lsa, birinchi o'ringa qo'shamiz
+                  const myOvr = typeof u.ovr === 'number' ? u.ovr : (typeof u.rating === 'number' ? u.rating : 0);
                   const myProfile = {
                     id: u.id || 99999,
                     user_id: u.id,
                     full_name: myName,
                     position: (u.position || 'hujumchi').toLowerCase(),
-                    rating: u.rating || 88,
+                    rating: myOvr,
+                    ovr: myOvr,
                     age: u.age || 19,
                     club: u.team || "Mening Profilim",
                     city: u.address || 'Toşkent',
                     market_value: u.market_value || '—',
                     image: u.profile_image || null,
-                    stats: { pac: 88, sho: 85, pas: 86, dri: 89, def: 65, phy: 80 },
+                    stats: { pac: 0, sho: 0, pas: 0, dri: myOvr, def: 0, phy: 0 },
                     is_real_registered: true,
                     is_pinned: true
                   };
@@ -595,7 +607,7 @@ const PlayersPage = () => {
                       ) : null}
                     </div>
                     <span className="px-2.5 py-1 rounded-md bg-white text-black text-[10px] font-heading font-black shadow-glow">
-                      REYTING {player.rating || 88}
+                      REYTING {player.rating ?? 0}
                     </span>
                   </div>
 
@@ -620,27 +632,27 @@ const PlayersPage = () => {
                   <div className="grid grid-cols-6 gap-1 text-center py-1 rounded-lg bg-white/[0.03] border border-white/5">
                     <div>
                       <div className="text-[8px] font-bold text-stone-400">TEZ</div>
-                      <div className="text-xs font-bold text-white">{player.stats?.pac || 85}</div>
+                      <div className="text-xs font-bold text-white">{player.stats?.pac ?? 0}</div>
                     </div>
                     <div>
                       <div className="text-[8px] font-bold text-stone-400">ZAR</div>
-                      <div className="text-xs font-bold text-white">{player.stats?.sho || 82}</div>
+                      <div className="text-xs font-bold text-white">{player.stats?.sho ?? 0}</div>
                     </div>
                     <div>
                       <div className="text-[8px] font-bold text-stone-400">PAS</div>
-                      <div className="text-xs font-bold text-white">{player.stats?.pas || 84}</div>
+                      <div className="text-xs font-bold text-white">{player.stats?.pas ?? 0}</div>
                     </div>
                     <div>
                       <div className="text-[8px] font-bold text-stone-400">DRI</div>
-                      <div className="text-xs font-bold text-white">{player.stats?.dri || 88}</div>
+                      <div className="text-xs font-bold text-white">{player.stats?.dri ?? 0}</div>
                     </div>
                     <div>
                       <div className="text-[8px] font-bold text-stone-400">HIM</div>
-                      <div className="text-xs font-bold text-white">{player.stats?.def || 55}</div>
+                      <div className="text-xs font-bold text-white">{player.stats?.def ?? 0}</div>
                     </div>
                     <div>
                       <div className="text-[8px] font-bold text-stone-400">JIS</div>
-                      <div className="text-xs font-bold text-white">{player.stats?.phy || 80}</div>
+                      <div className="text-xs font-bold text-white">{player.stats?.phy ?? 0}</div>
                     </div>
                   </div>
 
@@ -717,7 +729,7 @@ const PlayersPage = () => {
                 </div>
                 <div className="flex-grow">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-heading font-black text-white uppercase tracking-wider mb-2">
-                    {formatPositionLabel(selectedPlayer.position)} • REYTING {selectedPlayer.rating || 90}
+                    {formatPositionLabel(selectedPlayer.position)} • REYTING {selectedPlayer.rating ?? 0}
                   </div>
                   <h3 className="font-heading font-black text-3xl uppercase text-white mb-1">
                     {selectedPlayer.full_name}
