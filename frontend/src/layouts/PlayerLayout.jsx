@@ -90,8 +90,8 @@ const PlayerLayout = () => {
               <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="h-full w-full rounded-lg object-cover" />
             </div>
             <div className="flex flex-col">
-              <span className="font-heading text-2xl font-black uppercase leading-none tracking-wider text-white">FUTURO</span>
-              <span className="mt-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-widest text-amber-500">O‘yinchi kabineti</span>
+              <span className="font-heading text-2xl font-black uppercase leading-none tracking-wider text-white">FUTURE</span>
+              <span className="mt-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-widest text-amber-500">Kelajaging õz qõlingda</span>
             </div>
           </Link>
 
@@ -160,7 +160,7 @@ const PlayerLayout = () => {
       </main>
 
       <footer className="bg-[#030303] py-8 pb-24 text-center text-xs font-bold uppercase tracking-widest text-stone-500 sm:pb-8">
-        FUTURO &copy; {new Date().getFullYear()}
+        FUTURE &copy; {new Date().getFullYear()}
       </footer>
 
       <nav

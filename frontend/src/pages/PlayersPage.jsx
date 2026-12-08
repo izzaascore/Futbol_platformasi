@@ -4,7 +4,7 @@ import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { 
   Search, Filter, SlidersHorizontal, MapPin, Target, Zap, 
   Shield, X, Send, CheckCircle2, Sparkles, Award, ArrowUpRight, Check,
-  MessageSquare, MessageCircle, CheckCheck, Loader2, UserPlus, Pin
+  MessageSquare, MessageCircle, Loader2, UserPlus, Pin
 } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import UserAvatar from '../components/UserAvatar';
@@ -117,81 +117,39 @@ const PlayersPage = () => {
   // Direct Chat (Telegram / IG style) states
   const [chatPlayer, setChatPlayer] = useState(null);
   const [chatMessages, setChatMessages] = useState([]);
-  const [chatInput, setChatInput] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
   const chatMessagesEndRef = useRef(null);
 
   useEffect(() => {
     if (!chatPlayer) return;
     const key = `dm_player_${chatPlayer.id}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try {
-        setChatMessages(JSON.parse(saved));
-      } catch (e) {
-        initPlayerChat(chatPlayer);
+    let messages = [];
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) throw new Error('Chat history must be an array');
+        messages = parsed;
       }
-    } else {
-      initPlayerChat(chatPlayer);
+    } catch (error) {
+      console.error('Chat tarixini o‘qib bo‘lmadi:', error);
+      setChatMessages([]);
+      return;
+    }
+
+    const userMessages = messages.filter((message) => message?.sender === 'me');
+    setChatMessages(userMessages);
+    if (userMessages.length !== messages.length) {
+      try {
+        localStorage.setItem(key, JSON.stringify(userMessages));
+      } catch (error) {
+        console.error('Soxta chat javoblarini tarixdan olib tashlab bo‘lmadi:', error);
+      }
     }
   }, [chatPlayer]);
 
   useEffect(() => {
     chatMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages, isTyping]);
-
-  const initPlayerChat = (p) => {
-    const initial = [
-      {
-        id: 1,
-        sender: 'them',
-        text: `Assalomu alaykum! Men ${p.full_name} (${p.club}). Future platformasida maşğulotlarim va natijalarimni kuzatib borişingiz mumkin. Qanday savolingiz yoki taklifingiz bor?`,
-        time: 'Hozir'
-      }
-    ];
-    setChatMessages(initial);
-    localStorage.setItem(`dm_player_${p.id}`, JSON.stringify(initial));
-  };
-
-  const handleSendChatMessage = (e) => {
-    e.preventDefault();
-    if (!chatInput.trim() || !chatPlayer) return;
-    const userText = chatInput.trim();
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const newMsg = {
-      id: Date.now(),
-      sender: 'me',
-      text: userText,
-      time: nowTime
-    };
-    const updated = [...chatMessages, newMsg];
-    setChatMessages(updated);
-    setChatInput('');
-    localStorage.setItem(`dm_player_${chatPlayer.id}`, JSON.stringify(updated));
-
-    // Simulate instant player response
-    setIsTyping(true);
-    setTimeout(() => {
-      setIsTyping(false);
-      const responses = [
-        "Rahmat xabaringiz uchun! Murabbiyim bilan maslahatlashib, albatta ko'rib chiqamiz ⚽️",
-        "Taklifingiz uçun taşakkur! Agar klub nomidan bõlsa, platformadagi rasmiy kõrik taklifnomasini ham yuborişingiz mumkin.",
-        "Qiziqiş bildirganingiz uçun rahmat! Maşğulot videolarim va statistika tahlillarim doimiy yangilanib boradi."
-      ];
-      const replyText = responses[Math.floor(Math.random() * responses.length)];
-      const replyMsg = {
-        id: Date.now() + 1,
-        sender: 'them',
-        text: replyText,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-      setChatMessages(prev => {
-        const next = [...prev, replyMsg];
-        localStorage.setItem(`dm_player_${chatPlayer.id}`, JSON.stringify(next));
-        return next;
-      });
-    }, 1100);
-  };
+  }, [chatMessages]);
 
   const handleSendInvitation = async (e) => {
     e.preventDefault();
@@ -903,11 +861,9 @@ const PlayersPage = () => {
                   <div>
                     <div className="flex items-center gap-1.5">
                       <h4 className="text-sm font-bold text-white leading-tight">{chatPlayer.full_name}</h4>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 fill-blue-400/20" />
                     </div>
-                    <span className="text-[11px] text-emerald-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      Tarmoqda (Faol) • {chatPlayer.club}
+                    <span className="text-[11px] text-stone-400">
+                      {chatPlayer.club || 'Futbolchi profili'}
                     </span>
                   </div>
                 </div>
@@ -923,62 +879,31 @@ const PlayersPage = () => {
               {/* Chat Messages Body */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#030303]/40">
                 <div className="text-center my-2">
-                  <span className="px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[10px] text-stone-400 font-mono">
-                    Future Şaxsiy Chat (Telegram/Instagram uslubida)
-                  </span>
+                  <p role="status" className="mx-auto max-w-sm rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-200">
+                    Shaxsiy chat hozircha ulanmagan. Bu yerdan yuborilgan xabar futbolchiga yetib bormaydi.
+                  </p>
                 </div>
 
                 {chatMessages.map((msg) => {
-                  const isMe = msg.sender === 'me';
                   return (
-                    <div 
-                      key={msg.id} 
-                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                    >
-                      <div 
-                        className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
-                          isMe 
-                            ? 'bg-blue-600 text-white rounded-br-xs shadow-md' 
-                            : 'bg-white/[0.08] text-stone-200 border border-white/10 rounded-bl-xs'
-                        }`}
-                      >
+                    <div key={msg.id} className="flex flex-col items-end">
+                      <div className="max-w-[80%] rounded-2xl rounded-br-xs bg-blue-600 px-4 py-2.5 text-xs leading-relaxed text-white shadow-md">
                         <p>{msg.text}</p>
-                        <div className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${isMe ? 'text-blue-200' : 'text-stone-400'}`}>
+                        <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-blue-200">
                           <span>{msg.time}</span>
-                          {isMe && <CheckCheck className="w-3 h-3 text-blue-200" />}
+                          <span>Qurilmada saqlangan</span>
                         </div>
                       </div>
                     </div>
                   );
                 })}
 
-                {isTyping && (
-                  <div className="flex items-center gap-2 text-stone-400 text-xs italic bg-white/[0.04] px-3 py-2 rounded-xl w-fit">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
-                    <span>{chatPlayer.full_name} yozmoqda...</span>
-                  </div>
-                )}
                 <div ref={chatMessagesEndRef} />
               </div>
 
-              {/* Chat Input Bar */}
-              <form onSubmit={handleSendChatMessage} className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] bg-white/[0.03] border-t border-white/10 flex items-center gap-2">
-                <input 
-                  type="text" 
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder={`${chatPlayer.full_name.split(' ')[0]}ga xabar yozing...`}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/15 text-white placeholder-stone-500 text-base sm:text-xs focus:outline-none focus:border-blue-500 transition"
-                />
-                <button 
-                  type="submit"
-                  disabled={!chatInput.trim()}
-                  className="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-30 disabled:hover:bg-blue-600 text-white transition flex items-center justify-center shadow-lg shadow-blue-500/20"
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
-
+              <div className="border-t border-white/10 bg-white/[0.03] p-4 text-center text-xs text-stone-400">
+                Haqiqiy chat xizmati yoqilmaguncha xabar yuborish o‘chirib qo‘yilgan.
+              </div>
             </div>
           </div>
         )}

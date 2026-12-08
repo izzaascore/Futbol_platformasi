@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Mail, Calendar, MapPin, CheckCircle, XCircle, Shield, Award, PlaySquare, Video, ArrowUpRight, Film, Loader2, Camera } from 'lucide-react';
 import UserAvatar from '../../components/UserAvatar';
 import VideoWorkspacePlayer from '../../components/VideoWorkspacePlayer';
@@ -58,6 +59,7 @@ const PlayerDashboard = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState('');
   const [uploadError, setUploadError] = useState(false);
+  const [uploadAuthExpired, setUploadAuthExpired] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const videoInputRef = useRef(null);
   const avatarInputRef = useRef(null);
@@ -213,6 +215,7 @@ const PlayerDashboard = () => {
 
     setIsUploading(true);
     setUploadError(false);
+    setUploadAuthExpired(false);
     setUploadMsg("Video davomiyligi aniqlanmoqda va yuklanmoqda...");
 
     const realDuration = await getVideoDuration(file);
@@ -225,6 +228,7 @@ const PlayerDashboard = () => {
     formData.append('description', cleanTitle);
     formData.append('duration', realDuration);
 
+    let uploadAuthExpired = false;
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
       const res = await fetch(`${API_URL}/api/users/${videoUserId}/videos`, {
@@ -256,7 +260,13 @@ const PlayerDashboard = () => {
         const errData = await res.json().catch(() => ({}));
         URL.revokeObjectURL(localBlobUrl);
         setUploadError(true);
-        setUploadMsg(errData.detail || "Video yuklaşda xatolik yuz berdi. Profilingizga qaytadan kiring.");
+        if (res.status === 401) {
+          uploadAuthExpired = true;
+          setUploadAuthExpired(true);
+          setUploadMsg("Kirish sessiyasi muddati tugagan. Qayta kiring, keyin videoni yuklang.");
+        } else {
+          setUploadMsg(errData.detail || "Video yuklashda xatolik yuz berdi.");
+        }
       }
     } catch (err) {
       URL.revokeObjectURL(localBlobUrl);
@@ -265,7 +275,7 @@ const PlayerDashboard = () => {
     } finally {
       setIsUploading(false);
       if (videoInputRef.current) videoInputRef.current.value = '';
-      setTimeout(() => setUploadMsg(''), 5000);
+      if (!uploadAuthExpired) setTimeout(() => setUploadMsg(''), 5000);
     }
   };
 
@@ -317,9 +327,8 @@ const PlayerDashboard = () => {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase rounded-lg flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            Pro Profil Aktiv
+          <span className="px-3 py-1.5 bg-white/5 border border-white/10 text-stone-300 text-xs font-bold uppercase rounded-lg">
+            Futbolchi profili
           </span>
         </div>
       </div>
@@ -517,6 +526,11 @@ const PlayerDashboard = () => {
               <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
             )}
             {uploadMsg}
+            {uploadAuthExpired && (
+              <Link to="/login" className="ml-1 underline underline-offset-2">
+                Qayta kiring
+              </Link>
+            )}
           </div>
         )}
 

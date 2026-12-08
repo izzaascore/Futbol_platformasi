@@ -1,4 +1,4 @@
-// Centralized API configuration for FootballRise with Smart Host Detection
+// Centralized API configuration for Future with smart host detection
 const getApiUrl = () => {
   if (typeof window !== 'undefined') {
     const hostname = window.location.hostname;
