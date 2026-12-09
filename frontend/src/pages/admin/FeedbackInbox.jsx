@@ -230,7 +230,7 @@ export default function FeedbackInbox({ onLogout }) {
 
       {/* Telegram Reply Modal */}
       {replyTarget && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="modal-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-stone-900 border border-sky-500/30 rounded-2xl p-6 max-w-lg w-full shadow-2xl relative">
             <button 
               onClick={() => setReplyTarget(null)} 

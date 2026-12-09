@@ -183,7 +183,7 @@ const TournamentsPage = () => {
 
         {/* Registration Modal */}
         {showRegModal && selectedTournament && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
+          <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
             <div className="relative w-full max-w-lg rounded-3xl bg-[#030303] border border-white/20 p-6 sm:p-8 shadow-2xl">
               <button 
                 onClick={() => setShowRegModal(false)}

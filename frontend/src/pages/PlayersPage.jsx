@@ -663,7 +663,7 @@ const PlayersPage = () => {
 
         {/* Player Detail / Scouting Dossier Modal */}
         {selectedPlayer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl">
+          <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl">
             <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#030303] border border-white/20 p-6 sm:p-8 shadow-2xl">
               
               <button 
@@ -761,7 +761,7 @@ const PlayersPage = () => {
 
         {/* Scout Invitation Modal */}
         {showInviteModal && selectedPlayer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-2xl">
+          <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-2xl">
             <div className="relative w-full max-w-lg rounded-3xl bg-[#030303] border border-white/20 p-6 sm:p-8 shadow-2xl">
               <button 
                 onClick={() => setShowInviteModal(false)}
@@ -844,7 +844,7 @@ const PlayersPage = () => {
 
         {/* Telegram / Instagram Style Direct Chat Modal */}
         {chatPlayer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xl">
+          <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xl">
             <div className="relative w-full max-w-lg h-[540px] max-h-[85dvh] rounded-3xl bg-[#09090b] border border-white/20 flex flex-col overflow-hidden shadow-2xl">
               
               {/* Chat Header */}

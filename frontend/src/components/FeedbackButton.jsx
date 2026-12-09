@@ -173,7 +173,7 @@ export default function FeedbackButton() {
 
       {open && (
         <div
-          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm"
+          className="modal-backdrop fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm"
           onClick={close}
           role="presentation"
         >

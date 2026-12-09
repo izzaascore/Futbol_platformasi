@@ -83,7 +83,7 @@ export default function FeedbackModal() {
 
       {/* Modal Dialog */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="relative w-full max-w-md bg-stone-950 border border-white/15 rounded-2xl p-6 shadow-2xl text-white">
             
             {/* Close Button */}

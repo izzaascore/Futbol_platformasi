@@ -54,11 +54,29 @@
   }
 }
 
-:root[data-theme="light"] [class*="bg-[#030303]"],
-:root[data-theme="light"] [class*="bg-[#080808]"],
+:root[data-theme="light"] [class*="bg-[#0"],
+:root[data-theme="light"] [class*="bg-[#121214]"],
 :root[data-theme="light"] [class*="bg-stone-950"],
 :root[data-theme="light"] [class*="bg-stone-900"] {
   background-color: var(--color-surface) !important;
+}
+
+:root[data-theme="light"] [class*="from-stone-900"][class*="to-stone-950"],
+:root[data-theme="light"] [class*="from-stone-900"][class*="via-stone-950"][class*="to-black"] {
+  background-image: linear-gradient(135deg, var(--color-surface), var(--color-surface-muted)) !important;
+}
+
+:root[data-theme="light"] [class*="via-stone-950"][class*="to-stone-950"] {
+  background-image: radial-gradient(ellipse at center, rgba(161, 98, 7, 0.12), var(--color-surface-muted)) !important;
+}
+
+:root[data-theme="light"] [class*="from-emerald-950"][class*="via-stone-900"][class*="to-[#030303]"] {
+  background-image: linear-gradient(90deg, #ECFDF5, var(--color-surface)) !important;
+}
+
+:root[data-theme="light"] [class*="bg-stone-800"],
+:root[data-theme="light"] [class*="bg-stone-700"] {
+  background-color: var(--color-surface-muted) !important;
 }
 
 :root[data-theme="dark"] [class*="bg-[#030303]"],
@@ -90,7 +108,7 @@
   border-color: var(--color-border-subtle) !important;
 }
 
-:root[data-theme="light"] :is(.bg-stadium, .bg-stadium-card, .video-media, [class*="from-black"], [class*="bg-black"])
+:root[data-theme="light"] :is(.video-media, [class*="from-black"], [class*="from-stone-950"], [class*="bg-black"]:not(.modal-backdrop))
   :is(.text-white, .text-stone-200, .text-stone-300, .text-stone-400, .text-stone-500) {
   color: #FFFFFF !important;
 }
@@ -110,8 +128,14 @@
 
 :root[data-theme="light"] .bg-stadium {
   background-image:
-    linear-gradient(to right, rgba(11, 15, 23, 0.94) 0%, rgba(11, 15, 23, 0.78) 58%, rgba(11, 15, 23, 0.58) 100%),
+    linear-gradient(to right, rgba(248, 250, 252, 0.96) 0%, rgba(241, 245, 249, 0.9) 58%, rgba(248, 250, 252, 0.78) 100%),
     url('https://images.unsplash.com/photo-1518605368461-1ee7c5320746?q=80&w=2670&auto=format&fit=crop');
+}
+
+:root[data-theme="light"] .bg-stadium-card {
+  background-image:
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.45) 0%, rgba(248, 250, 252, 0.96) 100%),
+    url('https://images.unsplash.com/photo-1518605368461-1ee7c5320746?q=80&w=1200&auto=format&fit=crop');
 }
 
 .bg-stadium-card {

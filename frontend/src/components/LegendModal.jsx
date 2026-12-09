@@ -64,7 +64,7 @@ const LegendModal = ({ legendId, onClose }) => {
         exit={{ opacity: 0 }} 
         className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
       >
-        <div className="absolute inset-0 bg-black/80 backdrop-blur-xl" onClick={onClose}></div>
+        <div className="modal-backdrop absolute inset-0 bg-black/80 backdrop-blur-xl" onClick={onClose}></div>
         
         <motion.div 
           initial={{ y: 50, scale: 0.95, opacity: 0 }}
