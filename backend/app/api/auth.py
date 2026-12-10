@@ -2,11 +2,13 @@ import os
 import secrets
 import pathlib
 import uuid
+import logging
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 
 from app.core.database import get_db
+from app.services.telegram_storage import MAX_AVATAR_BYTES, MAX_VIDEO_BYTES
 from app.core.security import (
     get_password_hash,
     verify_password,
@@ -14,10 +16,9 @@ from app.core.security import (
     get_current_user,
     RequireRole,
     check_ownership,
-    verify_telegram_init_data,
+    get_verified_telegram_user,
     ADMIN_USERNAME,
     ADMIN_PASSKEY,
-    IS_PRODUCTION,
     safe_equals,
     decode_access_token
 )
@@ -28,6 +29,79 @@ from app.schemas import (
 )
 
 router = APIRouter(tags=["Auth and Users"])
+logger = logging.getLogger(__name__)
+
+UPLOAD_CHUNK_SIZE = 64 * 1024
+IMAGE_EXTENSIONS = {".jpg": "jpg", ".jpeg": "jpg", ".png": "png", ".webp": "webp"}
+VIDEO_EXTENSIONS = {".mp4": "mp4", ".mov": "mov", ".webm": "webm", ".avi": "avi", ".mkv": "mkv"}
+
+
+async def _validate_upload(file: UploadFile, max_bytes: int, allowed_extensions: dict[str, str]) -> tuple[str, str]:
+    suffix = pathlib.Path(file.filename or "").suffix.lower()
+    expected_format = allowed_extensions.get(suffix)
+    if not expected_format:
+        raise HTTPException(status_code=400, detail="Fayl kengaytmasi qo'llab-quvvatlanmaydi.")
+
+    import filetype
+
+    size = 0
+    header = bytearray()
+    while chunk := await file.read(UPLOAD_CHUNK_SIZE):
+        size += len(chunk)
+        if size > max_bytes:
+            raise HTTPException(status_code=413, detail=f"Fayl hajmi {max_bytes // (1024 * 1024)} MB dan oshmasligi kerak.")
+        if len(header) < 261:
+            header.extend(chunk[:261 - len(header)])
+
+    if size == 0:
+        raise HTTPException(status_code=400, detail="Yuklangan fayl bo'sh.")
+
+    detected = filetype.guess(bytes(header))
+    if not detected or detected.extension != expected_format:
+        raise HTTPException(status_code=400, detail="Fayl mazmuni kengaytmasiga mos emas yoki formati qo'llab-quvvatlanmaydi.")
+
+    file.file.seek(0)
+    return suffix, detected.mime
+
+
+def _copy_upload_to_path(file: UploadFile, destination: pathlib.Path, max_bytes: int) -> None:
+    temporary_path = destination.with_name(f".{destination.name}.{uuid.uuid4().hex}.part")
+    size = 0
+    try:
+        file.file.seek(0)
+        with temporary_path.open("xb") as output:
+            while chunk := file.file.read(UPLOAD_CHUNK_SIZE):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise HTTPException(status_code=413, detail="Yuklangan fayl hajmi ruxsat etilgan limitdan oshdi.")
+                output.write(chunk)
+        if size == 0:
+            raise HTTPException(status_code=400, detail="Yuklangan fayl bo'sh.")
+        os.replace(temporary_path, destination)
+    except Exception:
+        temporary_path.unlink(missing_ok=True)
+        raise
+    finally:
+        file.file.seek(0)
+
+
+def _validate_image(file: UploadFile, expected_format: str) -> None:
+    import warnings
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(file.file) as image:
+                supported_formats = {"jpg": {"jpeg", "jpg"}, "png": {"png"}, "webp": {"webp"}}
+                if image.format.lower() not in supported_formats[expected_format] or image.width * image.height > 40_000_000:
+                    raise HTTPException(status_code=400, detail="Rasm formati yaroqsiz yoki o'lchami juda katta.")
+                image.verify()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise HTTPException(status_code=400, detail="Yuklangan fayl haqiqiy rasm emas yoki buzilgan.")
+    finally:
+        file.file.seek(0)
+
 
 _APOSTROPHE_TRANSLATION = str.maketrans({
     "‘": "'",
@@ -115,21 +189,17 @@ def _build_user_dict(user: User, db: Session) -> dict:
 
 @router.post("/api/auth/telegram-webapp")
 def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get_db)):
-    # 1. Telegram Kriptografik imzo (HMAC-SHA256) tekshiruvi — Soxtalashtirishdan himoya
     bot_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
-    if bot_token and ":" in bot_token and not bot_token.startswith("1234567890") and bot_token != "your_bot_token_here":
-        if not tg_data.init_data or not verify_telegram_init_data(tg_data.init_data, bot_token):
-            raise HTTPException(
-                status_code=401,
-                detail="Xavfsizlik xatosi: Telegram haqiqiylik imzosi (HMAC) tasdiqlanmadi yoki ma'lumotlar soxtalaştirilgan!"
-            )
-
-    elif IS_PRODUCTION:
-        # Productionda BOT_TOKEN bo'lmasa, imzo tekshirilmay qolmasligi kerak
+    if not bot_token or ":" not in bot_token or bot_token.startswith("1234567890") or bot_token == "your_bot_token_here":
         raise HTTPException(status_code=503, detail="Telegram autentifikatsiyasi sozlanmagan")
 
-    clean_first = (tg_data.first_name or "Futbolçi").strip() or "Futbolçi"
-    clean_last = (tg_data.last_name or "").strip()
+    signed_user = get_verified_telegram_user(tg_data.init_data or "", bot_token)
+    if not signed_user or signed_user["id"] != tg_data.id:
+        raise HTTPException(status_code=401, detail="Telegram imzosi yaroqsiz yoki foydalanuvchi ID mos emas.")
+
+    clean_first = (signed_user.get("first_name") or "Futbolçi").strip() or "Futbolçi"
+    clean_last = (signed_user.get("last_name") or "").strip()
+    signed_photo_url = signed_user.get("photo_url")
 
     # 2. Telegram foydalanuvchisi mavjudligini tekshirish
     user = db.query(User).filter(User.telegram_id == tg_data.id).first()
@@ -139,7 +209,7 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
             telegram_id=tg_data.id,
             first_name=clean_first,
             last_name=clean_last,
-            profile_image=tg_data.photo_url,
+            profile_image=signed_photo_url,
             password_hash=get_password_hash(secrets.token_urlsafe(32)),  # tasodifiy: Telegram 1-bosqichda kirish
             role=UserRole.PLAYER,
             status=UserStatus.ACTIVE
@@ -155,7 +225,7 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
                 user_id=user.id,
                 telegram_id=tg_data.id,
                 full_name=f"{clean_first} {clean_last}".strip(),
-                photo_url=tg_data.photo_url or None,
+                photo_url=signed_photo_url or None,
                 goals_claimed=0,
                 goals_verified=0
             )
@@ -174,8 +244,8 @@ def telegram_webapp_auth(tg_data: TelegramAuthRequest, db: Session = Depends(get
         if not (user.last_name or "").strip() and clean_last:
             user.last_name = clean_last
             changed = True
-        if not user.profile_image and tg_data.photo_url:
-            user.profile_image = tg_data.photo_url
+        if not user.profile_image and signed_photo_url:
+            user.profile_image = signed_photo_url
             changed = True
         if changed:
             db.commit()
@@ -326,8 +396,9 @@ def notify_telegram_user(chat_id: int | str, message: str):
         pass
 
 def notify_admin_bot(message: str):
-    admin_id = (os.getenv("ADMIN_TELEGRAM_ID") or "8692713738").strip()
-    notify_telegram_user(admin_id, message)
+    admin_id = (os.getenv("ADMIN_TELEGRAM_ID") or "").strip()
+    if admin_id:
+        notify_telegram_user(admin_id, message)
 
 @router.post("/api/auth/login")
 def login(login_data: UserLogin, db: Session = Depends(get_db)):
@@ -429,17 +500,25 @@ def update_profile_image(
     return user
 
 @router.post("/api/auth/upload-avatar")
-async def upload_avatar(file: UploadFile = File(...)):
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     import hashlib
     from app.core.database import ROOT_DIR
     from app.services.telegram_storage import backup_image_to_telegram
 
-    allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
-    suffix = pathlib.Path(file.filename or "avatar.jpg").suffix.lower()
-    if suffix not in allowed_extensions:
-        suffix = ".jpg"
+    def save_avatar(url: str) -> dict:
+        current_user.profile_image = url
+        player = db.query(Player).filter(Player.user_id == current_user.id).first()
+        if player:
+            player.photo_url = url
+        db.commit()
+        return {"url": url, "avatar_url": url}
 
-    contents = await file.read()
+    suffix, mime_type = await _validate_upload(file, MAX_AVATAR_BYTES, IMAGE_EXTENSIONS)
+    _validate_image(file, IMAGE_EXTENSIONS[suffix])
     safe_name = f"avatar_{uuid.uuid4().hex}{suffix}"
 
     cloudinary_name = (os.getenv("CLOUDINARY_CLOUD_NAME") or "").strip()
@@ -460,36 +539,41 @@ async def upload_avatar(file: UploadFile = File(...)):
                 secure=True,
             )
             upload_res = cloudinary.uploader.upload(
-                contents,
+                file.file,
                 resource_type="image",
                 folder="future_avatars",
             )
             cloud_url = upload_res.get("secure_url") or upload_res.get("url")
             if cloud_url:
-                return {"url": cloud_url, "avatar_url": cloud_url}
+                return save_avatar(cloud_url)
         except Exception as cloud_err:
-            print(f"[Cloudinary Avatar Upload Notice]: {cloud_err}")
+            logger.warning("Cloudinary avatar upload failed (%s).", type(cloud_err).__name__)
 
     avatars_dir = ROOT_DIR / "uploads" / "avatars"
     avatars_dir.mkdir(parents=True, exist_ok=True)
     file_path = avatars_dir / safe_name
-    with open(file_path, "wb") as buffer:
-        buffer.write(contents)
+    _copy_upload_to_path(file, file_path, MAX_AVATAR_BYTES)
 
-    tg_file_id = await backup_image_to_telegram(contents, safe_name, caption=f"Avatar: {safe_name}")
+    file.file.seek(0)
+    tg_file_id = await backup_image_to_telegram(
+        file.file,
+        safe_name,
+        caption=f"Avatar: {safe_name}",
+        mime_type=mime_type,
+        max_bytes=MAX_AVATAR_BYTES,
+    )
     if tg_file_id:
         file_hash = hashlib.sha256(tg_file_id.encode("utf-8")).hexdigest()[:24]
         tg_cache_path = avatars_dir / f"tg_img_{file_hash}{suffix}"
         try:
-            with open(tg_cache_path, "wb") as cache_f:
-                cache_f.write(contents)
-        except Exception:
-            pass
+            _copy_upload_to_path(file, tg_cache_path, MAX_AVATAR_BYTES)
+        except (OSError, HTTPException) as error:
+            logger.warning("Could not cache Telegram avatar locally (%s).", type(error).__name__)
         tg_url = f"/api/media/telegram-image/{tg_file_id}"
-        return {"url": tg_url, "avatar_url": tg_url, "telegram_file_id": tg_file_id}
+        return {**save_avatar(tg_url), "telegram_file_id": tg_file_id}
 
     public_url = f"/uploads/avatars/{safe_name}"
-    return {"url": public_url, "avatar_url": public_url}
+    return save_avatar(public_url)
 
 @router.post("/users/{user_id}/videos", response_model=UserVideoOut)
 @router.post("/api/users/{user_id}/videos", response_model=UserVideoOut)
@@ -512,10 +596,7 @@ async def upload_user_video(
     import pathlib
     import re
     from datetime import datetime
-    allowed_extensions = {".mp4", ".webm", ".mov", ".avi", ".mkv"}
-    suffix = pathlib.Path(file.filename or "video.mp4").suffix.lower()
-    if suffix not in allowed_extensions:
-        raise HTTPException(status_code=400, detail="Faqat video fayllari ruxsat etilgan (.mp4, .webm, .mov, .avi)")
+    suffix, mime_type = await _validate_upload(file, MAX_VIDEO_BYTES, VIDEO_EXTENSIONS)
 
     explicit_title = (title or "").strip() or (description or "").strip()
     if explicit_title:
@@ -554,9 +635,9 @@ async def upload_user_video(
                 api_key=cloudinary_key,
                 api_secret=cloudinary_secret
             )
-            file_bytes = await file.read()
+            file.file.seek(0)
             result = cloudinary.uploader.upload(
-                file_bytes,
+                file.file,
                 resource_type="video",
                 folder=f"football_rise/user_{user_id}",
                 public_id=f"video_{user_id}_{int(__import__('time').time())}",
@@ -564,7 +645,8 @@ async def upload_user_video(
             )
             video_url = result.get("secure_url", "")
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Cloudinary yuklaşda xatolik: {str(e)}")
+            logger.error("Cloudinary video upload failed (%s).", type(e).__name__)
+            raise HTTPException(status_code=500, detail="Videoni bulutli saqlash xizmatiga yuklab bo'lmadi.")
     else:
         # Cloudinary sozlanmagan — lokal saqlash + Telegram Cloud zaxirasi
         import uuid
@@ -574,15 +656,18 @@ async def upload_user_video(
         videos_dir.mkdir(parents=True, exist_ok=True)
         safe_name = f"{user_id}_{uuid.uuid4().hex}{suffix}"
         file_path = videos_dir / safe_name
-        contents = await file.read()
-        if not contents:
-            raise HTTPException(status_code=400, detail="Yuklangan video fayli bõş")
-        with open(file_path, "wb") as buffer:
-            buffer.write(contents)
+        _copy_upload_to_path(file, file_path, MAX_VIDEO_BYTES)
         video_url = f"/uploads/videos/{safe_name}"
 
         # Telegram bulutiga zaxira yuklash (Render diskni tozalab yuborganda avtomatik qaytarish uchun)
-        tg_file_id = await backup_video_to_telegram(contents, safe_name, caption=f"{video_title} (Foydalanuvçi: {user_id})")
+        file.file.seek(0)
+        tg_file_id = await backup_video_to_telegram(
+            file.file,
+            safe_name,
+            caption=f"{video_title} (Foydalanuvçi: {user_id})",
+            mime_type=mime_type,
+            max_bytes=MAX_VIDEO_BYTES,
+        )
 
     user_video = UserVideo(
         user_id=user_id,

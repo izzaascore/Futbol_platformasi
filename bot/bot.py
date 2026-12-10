@@ -32,24 +32,22 @@ load_dotenv(ROOT_DIR / '.env')
 
 logging.basicConfig(level=logging.INFO)
 
-DEFAULT_BOT_TOKEN = "9026677560:AAGN8_bXDm5GgxQcE3AW5w4tEVN3MH1UDfU"
-
-
 def _is_valid_bot_token(token: str) -> bool:
     t = (token or "").strip()
     return bool(t and ":" in t and not t.startswith("1234567890") and t != "your_bot_token_here")
 
 
-RAW_BOT_TOKEN = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or DEFAULT_BOT_TOKEN).strip()
-BOT_TOKEN = RAW_BOT_TOKEN if _is_valid_bot_token(RAW_BOT_TOKEN) else DEFAULT_BOT_TOKEN
+BOT_TOKEN = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
 IS_REAL_TOKEN = _is_valid_bot_token(BOT_TOKEN)
+if not IS_REAL_TOKEN:
+    raise RuntimeError("Telegram bot token is not configured or invalid.")
 
 # Jonli API va WebApp manzili:
 API_BASE_URL = os.getenv("API_BASE_URL", "https://futbol-platform.onrender.com")
 # Jonli WebApp manzili:
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://futbol-platformasi-alpha.vercel.app")
 # Admin Telegram ID (muhim shaxsiy xabarlar uchun):
-ADMIN_TELEGRAM_ID = (os.getenv("ADMIN_TELEGRAM_ID") or "8692713738").strip()
+ADMIN_TELEGRAM_ID = (os.getenv("ADMIN_TELEGRAM_ID") or "").strip()
 # Botning API uchun kaliti (admin huquqi bermaydi). Agar muhitda bo'lmasa SECRET_KEY asosida hosil qilinadi.
 def _resolve_bot_api_key() -> str:
     explicit = os.getenv("BOT_API_KEY", "").strip()
@@ -198,7 +196,7 @@ async def configure_bot_commands_and_menu(target_bot: Bot | None = None) -> None
     try:
         await b.set_my_commands(commands)
     except Exception as e:
-        print(f"Bot buyruqlarini sozlaşda ogohlantiriş: {e}")
+        print(f"Bot buyruqlarini sozlaşda ogohlantiriş ({type(e).__name__}).")
 
     try:
         await b.set_chat_menu_button(
@@ -206,7 +204,7 @@ async def configure_bot_commands_and_menu(target_bot: Bot | None = None) -> None
         )
         print("Telegram Chat Menu tugmasi va '/' buyruqlari sozlandi!")
     except Exception as e:
-        print(f"Chat Menu sozlaşda ogohlantiriş: {e}")
+        print(f"Chat Menu sozlaşda ogohlantiriş ({type(e).__name__}).")
 
 
 def get_registered_profile_menu():
@@ -271,7 +269,7 @@ async def start_handler(message: types.Message, state: FSMContext):
 
     # Admin xabarnomalari uchun faqat admin chat ID sini ro'yxatga olamiz
     try:
-        admin_ids = {x.strip() for x in (ADMIN_TELEGRAM_ID or "8692713738").split(",") if x.strip()}
+        admin_ids = {x.strip() for x in ADMIN_TELEGRAM_ID.split(",") if x.strip()}
         if str(user_id) in admin_ids:
             from app.services.telegram_notify import register_admin_chat
             register_admin_chat(user_id)
@@ -297,7 +295,7 @@ async def start_handler(message: types.Message, state: FSMContext):
 
         current_player = await asyncio.wait_for(asyncio.to_thread(_get_player_sync), timeout=1.2)
     except Exception as e:
-        print(f"[DB Check in /start]: {e}")
+        print(f"[DB Check in /start] ({type(e).__name__}).")
 
     if current_player:
         safe_player_name = html.escape(current_player["full_name"] or full_name)
@@ -602,7 +600,7 @@ async def process_foot(message: types.Message, state: FSMContext):
             db.commit()
             db_saved = True
     except Exception as e:
-        print(f"[Direct DB save in registration]: {e}")
+        print(f"[Direct DB save in registration] ({type(e).__name__}).")
 
     # 2. Agar lokal DB ishlamagan bo'lsa, API ga jo'natamiz
     if not db_saved:
@@ -621,7 +619,7 @@ async def process_foot(message: types.Message, state: FSMContext):
             async with httpx.AsyncClient(timeout=5) as client:
                 await client.post(f"{API_BASE_URL}/players", json=payload, headers=BOT_HEADERS)
         except Exception as api_err:
-            print(f"[API registration fallback error]: {api_err}")
+            print(f"[API registration fallback error] ({type(api_err).__name__}).")
 
     await state.clear()
     await message.answer(
@@ -672,7 +670,7 @@ async def show_profile(message: types.Message, state: FSMContext):
                     "rating": ovr_val,
                 }
     except Exception as e:
-        print(f"[Profile DB Error]: {e}")
+        print(f"[Profile DB Error] ({type(e).__name__}).")
 
     # 2. Agar lokal DB da topilmasa, API orqali tezkor tekshirish
     if not user:
@@ -830,7 +828,7 @@ async def _save_tg_photo_for_user(tg_user_id: int, photo_url: str) -> bool:
 
         return await asyncio.to_thread(_sync)
     except Exception as e:
-        print(f"[Save TG Photo Error]: {e}")
+        print(f"[Save TG Photo Error] ({type(e).__name__}).")
         return False
 
 
@@ -1017,7 +1015,7 @@ async def process_caption(message: types.Message, state: FSMContext):
         elif db_res == "no_player":
             no_profile = True
     except Exception as db_err:
-        print(f"[Direct DB submit-goal fallback notice]: {db_err}")
+        print(f"[Direct DB submit-goal fallback notice] ({type(db_err).__name__}).")
 
     # 2. Agar lokal DB da topilmasa yoki DB ishlamasa, API orqali urinamiz
     if not saved_ok:
@@ -1037,7 +1035,7 @@ async def process_caption(message: types.Message, state: FSMContext):
                     if submit_res.status_code == 200:
                         saved_ok = True
         except Exception as api_err:
-            print(f"[API submit-goal error]: {api_err}")
+            print(f"[API submit-goal error] ({type(api_err).__name__}).")
 
     await state.clear()
     if no_profile and not saved_ok:
@@ -1190,7 +1188,7 @@ async def _persist_bot_feedback(text: str, user_id: int) -> None:
         await asyncio.to_thread(_save_sync)
         saved = True
     except Exception as db_err:
-        print(f"Bot feedback DB save fallback notice: {db_err}")
+        print(f"Bot feedback DB save fallback notice ({type(db_err).__name__}).")
 
     if not saved and BOT_API_KEY:
         try:
@@ -1201,7 +1199,7 @@ async def _persist_bot_feedback(text: str, user_id: int) -> None:
                     headers=BOT_HEADERS,
                 )
         except Exception as api_err:
-            print(f"Bot feedback API error: {api_err}")
+            print(f"Bot feedback API error ({type(api_err).__name__}).")
 
 
 @dp.message(FeedbackState.waiting_text, F.photo)
@@ -1214,7 +1212,7 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan skrinshotni yuboramiz
     import html
-    target_admin = ADMIN_TELEGRAM_ID or "8692713738"
+    target_admin = ADMIN_TELEGRAM_ID
     try:
         await bot.send_photo(
             target_admin,
@@ -1228,7 +1226,7 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
             parse_mode="HTML"
         )
     except Exception as e:
-        print(f"Admin photo alert error: {e}")
+        print(f"Admin photo alert error ({type(e).__name__}).")
 
     # 2. Bazaga / API ga saqlaymiz (BOT_API_KEY bo'lmasa ham ishlaydi)
     await _persist_bot_feedback(f"[Skrinşot/Rasm]: {caption}", user_id)
@@ -1261,7 +1259,7 @@ async def feedback_receive(message: types.Message, state: FSMContext):
     username = f"@{message.from_user.username}" if message.from_user.username else "username yõq"
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan xabar yuboramiz
-    target_admin = ADMIN_TELEGRAM_ID or "8692713738"
+    target_admin = ADMIN_TELEGRAM_ID
     try:
         await bot.send_message(
             target_admin,
@@ -1272,7 +1270,7 @@ async def feedback_receive(message: types.Message, state: FSMContext):
             parse_mode="HTML"
         )
     except Exception as e:
-        print(f"Admin alert error: {e}")
+        print(f"Admin alert error ({type(e).__name__}).")
 
     # 2. Bazaga / API ga saqlaymiz
     await _persist_bot_feedback(text, user_id)
@@ -1378,7 +1376,7 @@ async def admin_reply_feedback_handler(message: types.Message):
                 parse_mode="HTML"
             )
         except Exception as e:
-            await message.reply(f"⚠️ Foydalanuvçiga yuborişda xatolik: {e}")
+            await message.reply(f"⚠️ Foydalanuvçiga yuborişda xatolik ({type(e).__name__}).")
 
         # 2. Abdulbosit agenti: Obsidian FAQ bazasiga o'rganish sifatida qo'shish
         save_to_knowledge_base(orig_question, admin_answer)
@@ -1620,7 +1618,7 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
                     parse_mode="HTML"
                 )
             except Exception as e:
-                print(f"Admin alert error: {e}")
+                print(f"Admin alert error ({type(e).__name__}).")
 
         await message.answer(
             "⚡️ <b>Agent Rustam (Boşqaruvçi):</b>\n\n"

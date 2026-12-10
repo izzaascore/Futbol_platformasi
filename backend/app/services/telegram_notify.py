@@ -18,7 +18,7 @@ BACKUP_LOG_FILE = LOGS_DIR / "feedback_backup.jsonl"
 def get_bot_token() -> str:
     token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     if not token or token == "your_bot_token_here" or token.startswith("1234567890"):
-        return "9026677560:AAGN8_bXDm5GgxQcE3AW5w4tEVN3MH1UDfU"
+        return ""
     return token
 
 
@@ -39,17 +39,11 @@ def register_admin_chat(chat_id: int | str):
         logger.warning(f"Admin chat saqlashda ogohlantirish: {e}")
 
 
-DEFAULT_ADMIN_CHAT_ID = "8692713738"
-
 def get_target_admin_chats(bot_token: str) -> set[str]:
     """Barcha faol admin chat ID larini yig'ish."""
     target_chats = set()
 
-    # 1. Asosiy administrator (fallback)
-    if DEFAULT_ADMIN_CHAT_ID:
-        target_chats.add(DEFAULT_ADMIN_CHAT_ID)
-
-    # 2. Muhit o'zgaruvchisidan (.env / Render)
+    # Muhit o'zgaruvchisidan (.env / Render)
     env_admin = (os.getenv("ADMIN_TELEGRAM_ID") or "").strip()
     if env_admin:
         for cid in env_admin.split(","):
@@ -82,7 +76,7 @@ def get_target_admin_chats(bot_token: str) -> set[str]:
                         target_chats.add(str(cid))
                         register_admin_chat(cid)
         except Exception as e:
-            logger.debug(f"getUpdates tekshirishda xatolik: {e}")
+            logger.debug("getUpdates request failed (%s).", type(e).__name__)
 
     return target_chats
 
@@ -161,6 +155,6 @@ def notify_admin_about_feedback(text: str, page: str | None = None, user_info: s
                 urllib.request.urlopen(req, timeout=8)
                 success = True
             except Exception as e2:
-                logger.warning(f"Telegram yuborishda xato ({chat_id}): {e2}")
+                logger.warning("Telegram send failed for chat %s (%s).", chat_id, type(e2).__name__)
 
     return success

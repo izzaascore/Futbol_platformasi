@@ -2,7 +2,7 @@ import os
 import sys
 import asyncio
 import logging
-import traceback
+import re
 import httpx
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -26,80 +26,15 @@ from starlette.responses import JSONResponse, RedirectResponse, FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import Base, engine, get_db
-from app.core.security import rate_limiter, detect_malicious_payload, get_client_ip
+from app.core.migrations import upgrade_database
+from app.core.security import rate_limiter, detect_malicious_payload, get_client_ip, safe_equals
 import app.models  # noqa: F401
 from app.api.shop import Product, ShopOrder, ShopNotifyRequest  # noqa: F401
 
 
 # Ma'lumotlar bazasi jadvallarini avtomatik yaratish
 Base.metadata.create_all(bind=engine)
-
-
-def auto_migrate_db():
-    """
-    Self-healing database schema synchronizer.
-    Ensures existing SQLite / Postgres tables contain newly added model columns.
-    Uses PostgreSQL-compliant single quotes for DEFAULT string literals.
-    """
-    try:
-        from sqlalchemy import inspect, text
-        inspector = inspect(engine)
-        tables = inspector.get_table_names()
-
-        # 1. User videos columns (title, duration)
-        if "user_videos" in tables:
-            uv_cols = [c["name"] for c in inspector.get_columns("user_videos")]
-            if "title" not in uv_cols:
-                try:
-                    with engine.begin() as conn:
-                        conn.execute(text("ALTER TABLE user_videos ADD COLUMN title VARCHAR(255)"))
-                        print("[Auto-Migration] 'user_videos' jadvaliga 'title' ustuni qõşildi.")
-                except Exception as e:
-                    print(f"[Auto-Migration Notice title] {e}")
-
-            if "duration" not in uv_cols:
-                try:
-                    with engine.begin() as conn:
-                        conn.execute(text("ALTER TABLE user_videos ADD COLUMN duration VARCHAR(50) DEFAULT '00:00'"))
-                        print("[Auto-Migration] 'user_videos' jadvaliga 'duration' ustuni qõşildi.")
-                except Exception as e:
-                    print(f"[Auto-Migration Notice duration] {e}")
-
-            if "telegram_file_id" not in uv_cols:
-                try:
-                    with engine.begin() as conn:
-                        conn.execute(text("ALTER TABLE user_videos ADD COLUMN telegram_file_id VARCHAR(255)"))
-                        print("[Auto-Migration] 'user_videos' jadvaliga 'telegram_file_id' ustuni qõşildi.")
-                except Exception as e:
-                    print(f"[Auto-Migration Notice telegram_file_id] {e}")
-
-        # 2. Players table photo_url column
-        if "players" in tables:
-            player_cols = [c["name"] for c in inspector.get_columns("players")]
-            if "photo_url" not in player_cols:
-                try:
-                    with engine.begin() as conn:
-                        conn.execute(text("ALTER TABLE players ADD COLUMN photo_url VARCHAR(255)"))
-                        print("[Auto-Migration] 'players' jadvaliga 'photo_url' ustuni qõşildi.")
-                except Exception as e:
-                    print(f"[Auto-Migration Notice photo_url] {e}")
-
-        # 3. Scout invitations check
-        if "scout_invitations" in tables:
-            scout_cols = [c["name"] for c in inspector.get_columns("scout_invitations")]
-            if "status" not in scout_cols:
-                try:
-                    with engine.begin() as conn:
-                        conn.execute(text("ALTER TABLE scout_invitations ADD COLUMN status VARCHAR(30) DEFAULT 'kutilmoqda'"))
-                        print("[Auto-Migration] 'scout_invitations' jadvaliga 'status' ustuni qõşildi.")
-                except Exception as e:
-                    print(f"[Auto-Migration Notice status] {e}")
-
-    except Exception as e:
-        print(f"[Auto-Migration Notice] {e}")
-
-
-auto_migrate_db()
+upgrade_database()
 
 IS_PRODUCTION = (
     os.getenv("ENVIRONMENT", "development").lower() == "production"
@@ -112,25 +47,28 @@ IS_PRODUCTION = (
 logger = logging.getLogger("football_platform.webhook")
 
 
+def _valid_webhook_secret(secret: str) -> bool:
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,256}", secret))
+
+
 def _log_webhook_task_result(task: asyncio.Task) -> None:
-    """Webhook fon vazifasidagi har qanday yashirin xatolikni to'liq traceback bilan log qiladi."""
     if task.cancelled():
         return
     try:
         exc = task.exception()
-    except Exception as err:
-        logger.exception("Webhook task holatini tekşirişda xato: %s", err)
+    except Exception as exc:
+        logger.error("Webhook task status check failed (%s).", type(exc).__name__)
         return
     if exc is not None:
-        tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-        logger.error("Telegram webhook update bajarişda içki xatolik: %s\n%s", exc, tb)
+        logger.error("Telegram webhook update failed (%s).", type(exc).__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    DEFAULT_BOT_TOKEN = "9026677560:AAGN8_bXDm5GgxQcE3AW5w4tEVN3MH1UDfU"
-    raw_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or DEFAULT_BOT_TOKEN).strip()
-    bot_token = raw_token if (":" in raw_token and not raw_token.startswith("1234567890") and raw_token != "your_bot_token_here") else DEFAULT_BOT_TOKEN
+    bot_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+    webhook_secret = (os.getenv("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+    if not bot_token:
+        logger.warning("Telegram bot disabled: BOT_TOKEN is not configured.")
 
     # --- WEBHOOK yoki POLLING rejimini xavfsiz tanlash ---
     RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
@@ -144,15 +82,23 @@ async def lifespan(app: FastAPI):
             # === WEBHOOK rejimi (Render production) ===
             WEBHOOK_PATH = "/bot/webhook"
             WEBHOOK_URL = f"{RENDER_URL}{WEBHOOK_PATH}"
-            try:
-                await bot.set_webhook(
-                    url=WEBHOOK_URL,
-                    allowed_updates=["message", "callback_query", "inline_query"],
-                    drop_pending_updates=False,  # navbatdagi foydalanuvchi xabarlarini tashlab yubormaslik
-                )
-                print(f"✅ Telegram Webhook õrnatildi: {WEBHOOK_URL}")
-            except Exception as e:
-                logger.exception("⚠️ Webhook õrnatişda xato: %s", e)
+            if _valid_webhook_secret(webhook_secret):
+                try:
+                    await bot.set_webhook(
+                        url=WEBHOOK_URL,
+                        secret_token=webhook_secret,
+                        allowed_updates=["message", "callback_query", "inline_query"],
+                        drop_pending_updates=False,
+                    )
+                    logger.info("Telegram webhook configured.")
+                except Exception as exc:
+                    logger.error("Telegram webhook configuration failed (%s).", type(exc).__name__)
+            else:
+                logger.error("Telegram webhook disabled: TELEGRAM_WEBHOOK_SECRET is missing or invalid.")
+                try:
+                    await bot.delete_webhook(drop_pending_updates=False)
+                except Exception as exc:
+                    logger.error("Could not disable Telegram webhook (%s).", type(exc).__name__)
 
             await configure_bot_commands_and_menu(bot)
 
@@ -166,8 +112,8 @@ async def lifespan(app: FastAPI):
                     await dp.start_polling(bot, handle_signals=False)
                 except asyncio.CancelledError:
                     print("🛑 Telegram bot polling tõxtatildi.")
-                except Exception as e:
-                    logger.exception("⚠️ Telegram bot polling xatosi: %s", e)
+                except Exception as exc:
+                    logger.error("Telegram bot polling failed (%s).", type(exc).__name__)
 
             asyncio.create_task(run_bot_polling())
         else:
@@ -393,7 +339,7 @@ async def stream_telegram_image(file_id: str):
     """Telegram profil rasmi yoki yuklangan avatarni keshdan yoki Telegram bulutidan uzatadi."""
     import re
     import hashlib
-    from app.services.telegram_storage import restore_video_from_telegram
+    from app.services.telegram_storage import MAX_AVATAR_BYTES, restore_video_from_telegram
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", file_id):
         raise HTTPException(status_code=400, detail="Notõğri Telegram file_id")
@@ -406,7 +352,7 @@ async def stream_telegram_image(file_id: str):
             return FileResponse(cand, media_type=_guess_image_media_type(cand))
 
     cache_path = avatars_dir / f"tg_img_{file_hash}.jpg"
-    restored = await restore_video_from_telegram(file_id, str(cache_path))
+    restored = await restore_video_from_telegram(file_id, str(cache_path), max_bytes=MAX_AVATAR_BYTES)
     if restored and cache_path.exists() and cache_path.stat().st_size > 0:
         return FileResponse(cache_path, media_type=_guess_image_media_type(cache_path))
 
@@ -424,6 +370,14 @@ def health_check():
 # Telegram har bir xabarni shu manzilga POST qiladi (Webhook rejimida)
 @app.post("/bot/webhook")
 async def telegram_webhook(request: Request):
+    webhook_secret = (os.getenv("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+    if not _valid_webhook_secret(webhook_secret):
+        raise HTTPException(status_code=503, detail="Telegram webhook autentifikatsiyasi sozlanmagan.")
+    if not safe_equals(request.headers.get("X-Telegram-Bot-Api-Secret-Token"), webhook_secret):
+        raise HTTPException(status_code=403, detail="Webhook autentifikatsiyasi xato.")
+    if not (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip():
+        raise HTTPException(status_code=503, detail="Telegram bot sozlanmagan.")
+
     try:
         from bot.bot import bot, dp
         from aiogram.types import Update
@@ -433,9 +387,9 @@ async def telegram_webhook(request: Request):
         task = asyncio.create_task(dp.feed_update(bot=bot, update=update))
         task.add_done_callback(_log_webhook_task_result)
         return {"ok": True}
-    except Exception as e:
-        logger.exception("[Webhook Error]: %s", e)
-        return {"ok": False, "error": str(e)}
+    except Exception as exc:
+        logger.error("Telegram webhook request failed (%s).", type(exc).__name__)
+        raise HTTPException(status_code=400, detail="Webhook update yaroqsiz yoki qayta ishlanmadi.")
 
 
 # Barcha API marshrutlarini ulash

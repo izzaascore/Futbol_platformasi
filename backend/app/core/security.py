@@ -9,11 +9,13 @@ from app.models.models import User, UserStatus, UserRole
 import os
 import hmac
 import hashlib
+import json
 import urllib.parse
 import time
 import logging
 from collections import defaultdict
 from dotenv import load_dotenv
+import redis
 
 # .env fayldan barcha maxfiy ma'lumotlarni yuklash
 load_dotenv()
@@ -43,7 +45,11 @@ IS_PRODUCTION = (
 SECRET_KEY = _require_env("SECRET_KEY", 32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 7)))
-BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+BOT_TOKEN = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+TELEGRAM_AUTH_MAX_AGE_SECONDS = int(os.getenv("TELEGRAM_AUTH_MAX_AGE_SECONDS", "600"))
+TELEGRAM_AUTH_FUTURE_TOLERANCE_SECONDS = int(os.getenv("TELEGRAM_AUTH_FUTURE_TOLERANCE_SECONDS", "30"))
+if TELEGRAM_AUTH_MAX_AGE_SECONDS <= 0 or TELEGRAM_AUTH_FUTURE_TOLERANCE_SECONDS < 0:
+    raise RuntimeError("Telegram auth time-window settings must be positive (age) and non-negative (future tolerance).")
 
 # Admin boshqaruv kalitlari
 ADMIN_USERNAME = _require_env("ADMIN_USERNAME", 3)
@@ -202,49 +208,53 @@ def check_ownership(resource_owner_id: int, current_user: User, resource_name: s
 # ==============================================================
 # 2. TELEGRAM HMAC-SHA256 KRIPTOGRAFIK IMZO TEKSHIRUVI
 # ==============================================================
-def verify_telegram_init_data(init_data: str, bot_token: str = None) -> bool:
-    """
-    Telegram Mini App rasmiy HMAC-SHA256 tekshiruvi.
-    Foydalanuvchi so'rovni bot orqali yuborganini va Telegram ID soxtalashtirilmaganini kafolatlaydi.
-    """
+def get_verified_telegram_user(init_data: str, bot_token: str = None) -> dict | None:
+    """Return Telegram's signed user object only after signature and freshness checks."""
     if not init_data:
-        return False
+        return None
         
-    token = bot_token or BOT_TOKEN
+    token = BOT_TOKEN if bot_token is None else bot_token
     if not token or ":" not in token or token.startswith("1234567890"):
-        # Faqat lokal ishlab chiqishda ruxsat; productionda HECH QACHON
-        if IS_PRODUCTION:
-            logger.error("BOT_TOKEN sozlanmagan: Telegram autentifikatsiyasi rad etildi.")
-            return False
-        logger.warning("Telegram Bot Token test rejimida, HMAC tekshiruvi bypass qilindi (faqat dev).")
-        return True
+        return None
 
     try:
-        parsed_data = dict(urllib.parse.parse_qsl(init_data))
-        if "hash" not in parsed_data:
-            return False
+        pairs = urllib.parse.parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
+        parsed_data = dict(pairs)
+        if len(parsed_data) != len(pairs) or "hash" not in parsed_data:
+            return None
 
         received_hash = parsed_data.pop("hash")
+        if len(received_hash) != 64:
+            return None
 
-        # auth_date tekshiruvi (Replay attack oldini olish: 48 soat)
         auth_date = int(parsed_data.get("auth_date", 0))
         current_ts = int(time.time())
-        if current_ts - auth_date > 86400 * 2:
-            return False
+        if (
+            auth_date <= 0
+            or auth_date > current_ts + TELEGRAM_AUTH_FUTURE_TOLERANCE_SECONDS
+            or current_ts - auth_date > TELEGRAM_AUTH_MAX_AGE_SECONDS
+        ):
+            return None
 
-        # Alfavit tartibida data_check_string hosil qilish
         data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
 
-        # Telegram spec: secret_key = HMAC_SHA256("WebAppData", bot_token)
         secret_key = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
-
-        # calculated_hash = HMAC_SHA256(secret_key, data_check_string)
         calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated_hash, received_hash):
+            return None
+        user_data = parsed_data.get("user")
+        if not user_data:
+            return None
+        user = json.loads(user_data)
+        if not isinstance(user, dict) or type(user.get("id")) is not int or user["id"] <= 0:
+            return None
+        return user
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return None
 
-        return hmac.compare_digest(calculated_hash, received_hash)
-    except Exception as e:
-        logger.error(f"Telegram HMAC tekshirishda xatolik: {e}")
-        return False
+
+def verify_telegram_init_data(init_data: str, bot_token: str = None) -> bool:
+    return get_verified_telegram_user(init_data, bot_token) is not None
 
 
 # ==============================================================
@@ -307,7 +317,79 @@ class InMemoryRateLimiter:
         self.failed_logins.pop(ip, None)
 
 
-rate_limiter = InMemoryRateLimiter()
+class RedisRateLimiter(InMemoryRateLimiter):
+    _CHECK_SCRIPT = """
+        redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[1] - ARGV[2])
+        local count = redis.call('ZCARD', KEYS[1])
+        if count >= tonumber(ARGV[3]) then return 0 end
+        redis.call('ZADD', KEYS[1], ARGV[1], ARGV[4])
+        redis.call('EXPIRE', KEYS[1], ARGV[2] + 1)
+        return 1
+    """
+
+    def __init__(self, redis_url: str):
+        super().__init__()
+        self.client = redis.Redis.from_url(redis_url, decode_responses=True, socket_timeout=1)
+
+    def is_blocked(self, ip: str) -> bool:
+        try:
+            return bool(self.client.exists(f"future:blocked:{ip}"))
+        except redis.exceptions.RedisError:
+            logger.exception("Redis rate limiter unavailable; using process-local fallback.")
+            return super().is_blocked(ip)
+
+    def check(self, ip: str, is_auth: bool = False) -> tuple[bool, str]:
+        try:
+            if self.is_blocked(ip):
+                remaining = self.client.ttl(f"future:blocked:{ip}")
+                return False, f"Xavfsizlik tizimi: IP manzilingiz vaqtincha bloklangan. Qayta urinish: {max(remaining, 0)} soniya."
+            now = time.time()
+            limit = 10 if is_auth else 120
+            key = f"future:requests:{ip}"
+            accepted = self.client.eval(
+                self._CHECK_SCRIPT,
+                1,
+                key,
+                now,
+                60,
+                limit,
+                f"{now}:{os.urandom(8).hex()}",
+            )
+            if not accepted:
+                return False, f"Juda ko'p so'rov yuborildi! Iltimos, 1 daqiqadan keyin qayta urining (Rate limit: {limit}/min)."
+            return True, "OK"
+        except redis.exceptions.RedisError:
+            logger.exception("Redis rate limiter unavailable; using process-local fallback.")
+            return super().check(ip, is_auth)
+
+    def record_failed_auth(self, ip: str):
+        try:
+            key = f"future:failed-auth:{ip}"
+            attempts = self.client.incr(key)
+            self.client.expire(key, 600)
+            if attempts >= 5:
+                self.client.setex(f"future:blocked:{ip}", 600, "1")
+                logger.warning("An IP was temporarily blocked after repeated failed authentication.")
+        except redis.exceptions.RedisError:
+            logger.exception("Redis rate limiter unavailable; using process-local fallback.")
+            super().record_failed_auth(ip)
+
+    def record_success_auth(self, ip: str):
+        try:
+            self.client.delete(f"future:failed-auth:{ip}")
+        except redis.exceptions.RedisError:
+            logger.exception("Redis rate limiter unavailable; using process-local fallback.")
+            super().record_success_auth(ip)
+
+
+_redis_url = os.getenv("REDIS_URL", "").strip()
+if _redis_url:
+    rate_limiter = RedisRateLimiter(_redis_url)
+    logger.info("Using Redis-backed shared rate limiter.")
+else:
+    rate_limiter = InMemoryRateLimiter()
+    if IS_PRODUCTION:
+        logger.warning("REDIS_URL is not configured; rate limits are process-local in production.")
 
 
 # ==============================================================

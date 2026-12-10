@@ -28,6 +28,8 @@ services:
         value: https://futbol-platformasi-alpha.vercel.app
       - key: BOT_TOKEN
         sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
       - key: BOT_API_KEY
         generateValue: true
       - key: ADMIN_TELEGRAM_ID

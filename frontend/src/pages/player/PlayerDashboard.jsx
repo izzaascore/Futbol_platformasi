@@ -106,7 +106,11 @@ const PlayerDashboard = () => {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const upRes = await fetch(`${API_URL}/api/auth/upload-avatar`, { method: 'POST', body: fd });
+      const upRes = await fetch(`${API_URL}/api/auth/upload-avatar`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd
+      });
       if (!upRes.ok) throw new Error("Rasm yuklanmadi");
       const upData = await upRes.json();
       const newUrl = upData.url || upData.avatar_url;

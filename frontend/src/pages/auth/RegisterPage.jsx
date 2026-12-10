@@ -58,20 +58,6 @@ const RegisterPage = () => {
     setIsSubmitting(true);
     setError('');
     try {
-      let uploadedAvatarUrl = null;
-      if (avatarFile) {
-        const formData = new FormData();
-        formData.append('file', avatarFile);
-        const upRes = await fetch(`${API_URL}/api/auth/upload-avatar`, {
-          method: 'POST',
-          body: formData
-        });
-        if (upRes.ok) {
-          const upData = await upRes.json();
-          uploadedAvatarUrl = upData.avatar_url || upData.url || null;
-        }
-      }
-
       if (form.password.length < 6) {
         setError("Parol kamida 6 ta belgidan iborat bõlişi kerak (tavsiya: 8 belgi).");
         setIsSubmitting(false);
@@ -86,7 +72,7 @@ const RegisterPage = () => {
         address: form.city || 'Toşkent şahri',
         city: form.city || 'Toşkent şahri',
         role: role,
-        profile_image: uploadedAvatarUrl
+        profile_image: null
       };
 
       if (role === 'player') {
@@ -130,8 +116,36 @@ const RegisterPage = () => {
 
       const data = await res.json();
       if (data.access_token) {
-        const userObj = data.user || data;
+        const userObj = { ...(data.user || data) };
         const resolvedRole = data.role || userObj.role || role;
+        if (avatarFile) {
+          try {
+            const formData = new FormData();
+            formData.append('file', avatarFile);
+            const uploadRes = await fetch(`${API_URL}/api/auth/upload-avatar`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${data.access_token}` },
+              body: formData
+            });
+            if (!uploadRes.ok) throw new Error('Profil rasmi serverga yuklanmadi.');
+            const uploadData = await uploadRes.json();
+            const imageUrl = uploadData.avatar_url || uploadData.url;
+            if (!imageUrl) throw new Error('Server rasm manzilini qaytarmadi.');
+
+            const updateRes = await fetch(`${API_URL}/users/${userObj.id}/profile-image`, {
+              method: 'PATCH',
+              headers: {
+                Authorization: `Bearer ${data.access_token}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ profile_image: imageUrl })
+            });
+            if (!updateRes.ok) throw new Error('Profil rasmi profilingizga saqlanmadi.');
+            userObj.profile_image = imageUrl;
+          } catch (uploadError) {
+            window.alert(`Profil yaratildi, ammo rasm yuklanmadi: ${uploadError.message}`);
+          }
+        }
         localStorage.setItem('token', data.access_token);
         localStorage.setItem('role', resolvedRole);
         localStorage.setItem('talaqCurrentUser', JSON.stringify(userObj));

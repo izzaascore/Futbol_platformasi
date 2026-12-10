@@ -12,11 +12,9 @@ for p in [str(ROOT_DIR / "backend"), str(ROOT_DIR)]:
 
 load_dotenv(ROOT_DIR / ".env")
 
-DEFAULT_BOT_TOKEN = "9026677560:AAGN8_bXDm5GgxQcE3AW5w4tEVN3MH1UDfU"
-raw_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or DEFAULT_BOT_TOKEN).strip()
-token = raw_token if (":" in raw_token and not raw_token.startswith("1234567890") and raw_token != "your_bot_token_here") else DEFAULT_BOT_TOKEN
-print("Token starts with:", token[:10] if token else None)
-print("Env BOT_TOKEN present:", bool(os.getenv("BOT_TOKEN")))
+token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+if not token or ":" not in token:
+    raise SystemExit("Set BOT_TOKEN in the environment before checking the Telegram bot.")
 
 
 async def check_bot():
@@ -33,7 +31,7 @@ async def check_bot():
         else:
             print("Last webhook error: None")
     except Exception as e:
-        print("Bot error:", e)
+        print("Bot check failed:", type(e).__name__)
     finally:
         await bot.session.close()
 
