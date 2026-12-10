@@ -1,16 +1,30 @@
-# React + Vite
+# FUTURE frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19, Vite, Tailwind CSS 4 va React Router asosidagi FUTURE futbolchi/skaut platformasi.
 
-Currently, two official plugins are available:
+## Lokal ishga tushirish
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+npm ci
+npm run dev
+```
 
-## React Compiler
+Frontend Vite orqali `http://localhost:5173` da ochiladi. Backendni alohida terminalda loyiha ildizidan ishga tushiring:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn backend.main:app --reload --port 8000
+```
 
-## Expanding the Oxlint configuration
+Vite lokal backend uchun `http://localhost:8000` manzilidan foydalanadi. Boshqa muhitlarda `VITE_API_URL` orqali API manzilini sozlash mumkin. Maxfiy qiymatlarni frontend o'zgaruvchilariga qo'ymang: `VITE_*` qiymatlari brauzer bundle'ida ko'rinadi.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Tekshiruvlar va build
+
+```powershell
+npm run lint -- src
+npm run build
+```
+
+Build `dist/` ichiga yoziladi. Render backend bu katalogni tarqatsa, yangi build assetlarini ham deploy qiluvchi jarayonga yetkazish kerak.
