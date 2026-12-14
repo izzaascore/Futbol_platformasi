@@ -20,3 +20,4 @@ echo ===============================================================
 echo   Barcha serverlar muvaffaqiyatli ishga tushirildi!
 echo   ABDULBOSIT loglarni kuzatyapti va o'zini-o'zi tiklaydi.
 echo ===============================================================
+ 

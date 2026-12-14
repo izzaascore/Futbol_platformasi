@@ -1,5 +1,5 @@
 import re
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from datetime import datetime
 from app.models.models import VerificationStatus, UserRole, UserStatus
 
@@ -488,8 +488,8 @@ class TournamentOut(TournamentCreate):
 # --- AI PRE-MATCH PREDICTION & SOS MATCHMAKER SCHEMAS ---
 
 class MatchPredictionCreate(BaseModel):
-    predicted_home_score: int
-    predicted_away_score: int
+    predicted_home_score: int = Field(ge=0, le=50)
+    predicted_away_score: int = Field(ge=0, le=50)
 
 class MatchPredictionOut(BaseModel):
     id: int
@@ -507,15 +507,30 @@ class PreMatchAnalysisOut(BaseModel):
     match_id: int
     home_team: str
     away_team: str
-    win_probability_home: int
-    draw_probability: int
-    win_probability_away: int
-    home_attack_rating: int
-    away_attack_rating: int
-    home_defense_rating: int
-    away_defense_rating: int
+    insufficient_data: bool = False
+    win_probability_home: int = 0
+    draw_probability: int = 0
+    win_probability_away: int = 0
+    home_attack_rating: int = 0
+    away_attack_rating: int = 0
+    home_defense_rating: int = 0
+    away_defense_rating: int = 0
     ai_tactical_breakdown: str
     community_votes: dict
+
+    @model_validator(mode="after")
+    def sync_insufficient_data_flag(self):
+        if (
+            self.win_probability_home == 0
+            and self.draw_probability == 0
+            and self.win_probability_away == 0
+        ):
+            self.insufficient_data = True
+            if "yetarli" not in (self.ai_tactical_breakdown or "").lower():
+                self.ai_tactical_breakdown = (
+                    f"{self.home_team} va {self.away_team} jamoalari bo'yicha tasdiqlangan tarixiy o'yin statistikasi yetarli emas."
+                )
+        return self
 
 class CalloutResponseCreate(BaseModel):
     note: str | None = None

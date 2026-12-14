@@ -427,12 +427,28 @@ export default function MatchCenterPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {matches.map((m, idx) => (
+                  {matches.map((m, idx) => {
+                  const isLiveMatch = ['live', 'first_half', 'second_half', 'extra_time', 'penalties'].includes(m.status);
+                  const minuteOrStatus = m.current_minute || m.minute || (
+                    m.status === 'completed'
+                      ? 'Yakunlangan'
+                      : m.status === 'halftime'
+                        ? 'Tanaffus'
+                        : m.status === 'postponed'
+                          ? 'Qoldirilgan'
+                          : m.status === 'cancelled'
+                            ? 'Bekor qilingan'
+                            : m.status === 'scheduled'
+                              ? 'Rejalashtirilgan'
+                              : "Daqiqa ko'rsatilmagan"
+                  );
+                  const eventCount = Array.isArray(m.events) ? m.events.length : 0;
+                  return (
                   <div key={m.id || idx} className="bg-white/[0.03] border border-white/10 hover:border-white/30 transition-all p-6 rounded-2xl relative overflow-hidden shadow-xl">
                     <div className="flex justify-between items-center text-[10px] font-bold text-stone-400 uppercase tracking-widest pb-3 mb-4 border-b border-white/10">
-                      <span>{m.tournament || "Rasmiy Turnir"}</span>
+                      <span>{m.tournament || (m.tournament_id ? `Turnir #${m.tournament_id}` : "O'yin")}</span>
                       <span className="text-white font-mono font-black flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> {m.minute || "65'"}
+                        {isLiveMatch && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>} {minuteOrStatus}
                       </span>
                     </div>
 
@@ -443,7 +459,7 @@ export default function MatchCenterPage() {
                       </div>
                       <div className="w-1/5 flex justify-center">
                         <div className="px-5 py-2.5 bg-black/80 border border-white/15 rounded-xl text-2xl font-black text-white font-mono shadow-inner">
-                          {m.home_score !== undefined ? m.home_score : 1} : {m.away_score !== undefined ? m.away_score : 0}
+                          {m.home_score ?? '—'} : {m.away_score ?? '—'}
                         </div>
                       </div>
                       <div className="w-2/5 text-center">
@@ -453,11 +469,13 @@ export default function MatchCenterPage() {
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-white/10 flex justify-between items-center text-xs text-stone-400">
-                      <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-stone-300" /> {m.stadium || "Markaziy Stadion"}</span>
-                      <span className="text-white font-bold hover:underline cursor-pointer">Batafsil & Stats &rarr;</span>
+                      <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-stone-300" /> {m.stadium || "Stadion ko'rsatilmagan"}</span>
+                      <span className="text-stone-300 font-semibold">
+                        {eventCount > 0 ? `${eventCount} ta voqea qayd etilgan` : 'Voqealar kiritilmagan'}
+                      </span>
                     </div>
                   </div>
-                ))}
+                );})}
                 </div>
               )}
             </motion.div>

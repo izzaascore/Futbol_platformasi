@@ -482,7 +482,7 @@ async def process_name(message: types.Message, state: FSMContext):
         resize_keyboard=True
     )
     await message.answer(
-        f"Ajoyib, <b>{name}</b>! 👍\n\n"
+        f"Ajoyib, <b>{html.escape(name)}</b>! 👍\n\n"
         "2/5. Yoşingiz neçida? (Tugmalardan tanlang yoki yozing):",
         parse_mode="HTML",
         reply_markup=age_kb
@@ -617,9 +617,19 @@ async def process_foot(message: types.Message, state: FSMContext):
                 "goals_claimed": 0
             }
             async with httpx.AsyncClient(timeout=5) as client:
-                await client.post(f"{API_BASE_URL}/players", json=payload, headers=BOT_HEADERS)
+                response = await client.post(f"{API_BASE_URL}/players", json=payload, headers=BOT_HEADERS)
+                response.raise_for_status()
+                db_saved = True
         except Exception as api_err:
             print(f"[API registration fallback error] ({type(api_err).__name__}).")
+
+    if not db_saved:
+        await message.answer(
+            "⚠️ Profilingiz saqlanmadi: hozir server bilan bog‘lanib bo‘lmadi. "
+            "Iltimos, birozdan keyin qayta urinib ko‘ring.",
+            reply_markup=get_cancel_kb()
+        )
+        return
 
     await state.clear()
     await message.answer(
@@ -1050,7 +1060,7 @@ async def process_caption(message: types.Message, state: FSMContext):
     if saved_ok:
         await message.answer(
             "✅ <b>Videongiz qabul qilindi va tekşiruvga yuborildi!</b>\n\n"
-            f"📌 <b>Nomi:</b> {desc}\n"
+            f"📌 <b>Nomi:</b> {html.escape(desc)}\n"
             "Moderatorlar videoni kõrib çiqib tasdiqlagaç, profilingizdagi "
             "<b>Tasdiqlangan gollar</b> soni oşadi.",
             parse_mode="HTML",
@@ -1127,7 +1137,11 @@ async def show_leaderboard(message: types.Message, state: FSMContext):
     for i, p in enumerate(sorted_players, 1):
         medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else f"{i}."
         ovr_val = p.get("ovr", p.get("rating", 0)) or 0
-        text += f"{medal} <b>{p['full_name']}</b> ({p.get('city') or 'Nomaʼlum'}) — <b>OVR {ovr_val}</b> ({p.get('goals_verified', 0)} ta gol)\n"
+        text += (
+            f"{medal} <b>{html.escape(str(p.get('full_name') or 'Futbolchi'))}</b> "
+            f"({html.escape(str(p.get('city') or 'Nomaʼlum'))}) — "
+            f"<b>OVR {ovr_val}</b> ({p.get('goals_verified', 0)} ta gol)\n"
+        )
 
     await message.answer(text, parse_mode="HTML", reply_markup=get_main_menu())
 
@@ -1165,7 +1179,7 @@ async def feedback_cancel(message: types.Message, state: FSMContext):
     await message.answer("Bekor qilindi.", reply_markup=get_main_menu())
 
 
-async def _persist_bot_feedback(text: str, user_id: int) -> None:
+async def _persist_bot_feedback(text: str, user_id: int) -> bool:
     """Botdan kelgan fikrni bazaga to'g'ridan-to'g'ri saqlaydi; aks holda API orqali urinib ko'radi."""
     saved = False
     try:
@@ -1197,9 +1211,11 @@ async def _persist_bot_feedback(text: str, user_id: int) -> None:
                     f"{API_BASE_URL}/api/bot/feedback",
                     json={"text": text.strip(), "telegram_id": user_id},
                     headers=BOT_HEADERS,
-                )
+                ).raise_for_status()
+                saved = True
         except Exception as api_err:
             print(f"Bot feedback API error ({type(api_err).__name__}).")
+    return saved
 
 
 @dp.message(FeedbackState.waiting_text, F.photo)
@@ -1212,32 +1228,37 @@ async def feedback_receive_photo(message: types.Message, state: FSMContext):
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan skrinshotni yuboramiz
     import html
-    target_admin = ADMIN_TELEGRAM_ID
-    try:
-        await bot.send_photo(
-            target_admin,
-            photo=photo_id,
-            caption=(
-                f"📸 <b>BOTDAN YANGI SKRINŞOT / MUAMMO KELDI!</b>\n\n"
-                f"👤 <b>Kimdan:</b> {html.escape(user_name or 'Foydalanuvçi')} ({html.escape(username)})\n"
-                f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n"
-                f"📝 <b>Izoh / Muammo:</b>\n<i>{html.escape(caption)}</i>"
-            ),
-            parse_mode="HTML"
-        )
-    except Exception as e:
-        print(f"Admin photo alert error ({type(e).__name__}).")
+    admin_notified = False
+    for target_admin in [value.strip() for value in ADMIN_TELEGRAM_ID.split(",") if value.strip()]:
+        try:
+            await bot.send_photo(
+                target_admin,
+                photo=photo_id,
+                caption=(
+                    f"📸 <b>BOTDAN YANGI SKRINŞOT / MUAMMO KELDI!</b>\n\n"
+                    f"👤 <b>Kimdan:</b> {html.escape(user_name or 'Foydalanuvçi')} ({html.escape(username)})\n"
+                    f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n"
+                    f"📝 <b>Izoh / Muammo:</b>\n<i>{html.escape(caption)}</i>"
+                ),
+                parse_mode="HTML"
+            )
+            admin_notified = True
+        except Exception as e:
+            print(f"Admin photo alert error ({type(e).__name__}).")
 
     # 2. Bazaga / API ga saqlaymiz (BOT_API_KEY bo'lmasa ham ishlaydi)
-    await _persist_bot_feedback(f"[Skrinşot/Rasm]: {caption}", user_id)
+    persisted = await _persist_bot_feedback(f"[Skrinşot/Rasm]: {caption}", user_id)
 
     await state.clear()
-    await message.answer(
-        "✅ <b>Katta rahmat!</b>\n\n"
-        "Skrinşot va xabaringiz tõğridan-tõğri platforma rahbariga yetkazildi. Tez orada kõrib çiqiladi!",
-        parse_mode="HTML",
-        reply_markup=get_main_menu()
-    )
+    if admin_notified and persisted:
+        reply = "✅ <b>Rahmat!</b> Xabaringiz adminga yuborildi va tizimda saqlandi."
+    elif persisted:
+        reply = "⚠️ Xabaringiz tizimda saqlandi, ammo adminga Telegram orqali yuborilmadi."
+    elif admin_notified:
+        reply = "⚠️ Xabaringiz adminga Telegram orqali yuborildi, ammo tizimda saqlanmadi."
+    else:
+        reply = "⚠️ Xabaringiz adminga yuborilmadi va tizimda saqlanmadi. Iltimos, keyinroq qayta urinib ko‘ring."
+    await message.answer(reply, parse_mode="HTML", reply_markup=get_main_menu())
 
 
 @dp.message(FeedbackState.waiting_text, F.text)
@@ -1259,29 +1280,34 @@ async def feedback_receive(message: types.Message, state: FSMContext):
     username = f"@{message.from_user.username}" if message.from_user.username else "username yõq"
 
     # 1. Adminga to'g'ridan-to'g'ri Telegramdan xabar yuboramiz
-    target_admin = ADMIN_TELEGRAM_ID
-    try:
-        await bot.send_message(
-            target_admin,
-            f"📬 <b>BOTDAN YANGI FIKR / MUAMMO KELDI!</b>\n\n"
-            f"👤 <b>Kimdan:</b> {html.escape(user_name)} ({html.escape(username)})\n"
-            f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n\n"
-            f"📝 <b>Matn:</b>\n<i>{html.escape(text)}</i>",
-            parse_mode="HTML"
-        )
-    except Exception as e:
-        print(f"Admin alert error ({type(e).__name__}).")
+    admin_notified = False
+    for target_admin in [value.strip() for value in ADMIN_TELEGRAM_ID.split(",") if value.strip()]:
+        try:
+            await bot.send_message(
+                target_admin,
+                f"📬 <b>BOTDAN YANGI FIKR / MUAMMO KELDI!</b>\n\n"
+                f"👤 <b>Kimdan:</b> {html.escape(user_name)} ({html.escape(username)})\n"
+                f"🆔 <b>Telegram ID:</b> <code>{user_id}</code>\n\n"
+                f"📝 <b>Matn:</b>\n<i>{html.escape(text)}</i>",
+                parse_mode="HTML"
+            )
+            admin_notified = True
+        except Exception as e:
+            print(f"Admin alert error ({type(e).__name__}).")
 
     # 2. Bazaga / API ga saqlaymiz
-    await _persist_bot_feedback(text, user_id)
+    persisted = await _persist_bot_feedback(text, user_id)
 
     await state.clear()
-    await message.answer(
-        "✅ <b>Rahmat! Fikr-mulohazangiz qabul qilindi.</b>\n"
-        "Xabaringiz tõğridan-tõğri platforma rahbariga yetkazildi!",
-        parse_mode="HTML",
-        reply_markup=get_main_menu()
-    )
+    if admin_notified and persisted:
+        reply = "✅ <b>Rahmat!</b> Fikr-mulohazangiz adminga yuborildi va tizimda saqlandi."
+    elif persisted:
+        reply = "⚠️ Fikr-mulohazangiz tizimda saqlandi, ammo adminga Telegram orqali yuborilmadi."
+    elif admin_notified:
+        reply = "⚠️ Fikr-mulohazangiz adminga Telegram orqali yuborildi, ammo tizimda saqlanmadi."
+    else:
+        reply = "⚠️ Fikr-mulohazangiz adminga yuborilmadi va tizimda saqlanmadi. Iltimos, keyinroq qayta urinib ko‘ring."
+    await message.answer(reply, parse_mode="HTML", reply_markup=get_main_menu())
 
 
 @dp.message(FeedbackState.waiting_text)
@@ -1355,7 +1381,8 @@ async def reject_room_callback(query: types.CallbackQuery):
 # ==============================================================
 @dp.message(F.reply_to_message)
 async def admin_reply_feedback_handler(message: types.Message):
-    if not ADMIN_TELEGRAM_ID or str(message.from_user.id) != str(ADMIN_TELEGRAM_ID):
+    admin_ids = {value.strip() for value in ADMIN_TELEGRAM_ID.split(",") if value.strip()}
+    if str(message.from_user.id) not in admin_ids:
         return
 
     reply_to_id = message.reply_to_message.message_id
@@ -1366,28 +1393,32 @@ async def admin_reply_feedback_handler(message: types.Message):
         orig_question = pending["question"]
         admin_answer = message.text.strip()
 
-        # 1. Foydalanuvchiga admin javobini yetkazish
+        delivered = False
         try:
             await bot.send_message(
                 target_user_id,
                 f"💬 <b>Loyiha rahbari savolingizga javob berdi:</b>\n\n"
-                f"❓ <i>Savolingiz:</i> {orig_question}\n\n"
-                f"✅ <b>Javob:</b>\n{admin_answer}",
+                f"❓ <i>Savolingiz:</i> {html.escape(orig_question)}\n\n"
+                f"✅ <b>Javob:</b>\n{html.escape(admin_answer)}",
                 parse_mode="HTML"
             )
+            delivered = True
         except Exception as e:
             await message.reply(f"⚠️ Foydalanuvçiga yuborişda xatolik ({type(e).__name__}).")
 
-        # 2. Abdulbosit agenti: Obsidian FAQ bazasiga o'rganish sifatida qo'shish
-        save_to_knowledge_base(orig_question, admin_answer)
+        saved = save_to_knowledge_base(orig_question, admin_answer)
 
-        await message.reply(
-            f"🎉 <b>Muvaffaqiyatli!</b>\n\n"
-            f"1. Javob <b>{target_user_name}</b> ga yetkazildi.\n"
-            f"2. <b>Agent Abdulbosit:</b> Savol-javob <code>docs/obsidian_sync/Bilimlar_Bazasi_FAQ.md</code> bazasiga saqlandi! "
-            f"Endi bot xuddi şu yoki õxşaş savol berilganda mustaqil javob bera oladi (Continuous Learning).",
-            parse_mode="HTML"
-        )
+        if delivered and saved:
+            result = (
+                f"✅ Javob <b>{html.escape(target_user_name)}</b> ga yetkazildi va bilimlar bazasiga saqlandi."
+            )
+        elif delivered:
+            result = f"⚠️ Javob <b>{html.escape(target_user_name)}</b> ga yetkazildi, lekin bilimlar bazasiga saqlanmadi."
+        elif saved:
+            result = "⚠️ Javob bilimlar bazasiga saqlandi, ammo foydalanuvchiga yetkazilmadi."
+        else:
+            result = "⚠️ Javob foydalanuvchiga yetkazilmadi va bilimlar bazasiga saqlanmadi."
+        await message.reply(result, parse_mode="HTML")
 
 
 # ==============================================================
@@ -1406,7 +1437,7 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
         try:
             await bot.send_message(
                 peer_id,
-                f"💬 <b>{user_name}:</b>\n{text}",
+                f"💬 <b>{html.escape(user_name)}:</b>\n{html.escape(text)}",
                 parse_mode="HTML"
             )
         except Exception:
@@ -1553,7 +1584,7 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
         player = await search_player_by_name(API_BASE_URL, query_player)
         if player and player.get("telegram_id"):
             target_tg_id = player["telegram_id"]
-            player_full_name = player.get("full_name", "Futbolçi")
+            player_full_name = html.escape(str(player.get("full_name") or "Futbolçi"))
 
             invite_kb = InlineKeyboardMarkup(inline_keyboard=[
                 [
@@ -1566,7 +1597,7 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
                 await bot.send_message(
                     target_tg_id,
                     f"⚡️ <b>Hurmatli {player_full_name}!</b>\n\n"
-                    f"Siz bilan <b>{user_name}</b> ({username}) maxsus virtual xonada boğlanmoqçi va suhbatlaşişni sõramoqda.\n\n"
+                    f"Siz bilan <b>{html.escape(user_name)}</b> ({html.escape(username)}) maxsus virtual xonada boğlanmoqçi va suhbatlaşişni sõramoqda.\n\n"
                     f"<i>Suhbatga rozimisiz? Ikkala tomon uçun ham şaxsiy raqamlar sir saqlanadi.</i>",
                     parse_mode="HTML",
                     reply_markup=invite_kb
@@ -1580,53 +1611,55 @@ async def adaptive_ai_handler(message: types.Message, state: FSMContext):
             except Exception:
                 await message.answer(
                     f"🎯 <b>{player_full_name}</b> topildi, lekin u hali botni faollaştirmagan. "
-                    f"Murojaatingiz ma'murlar e'tiboriga yetkazildi!",
+                    "Administratorga murojaat yuborish uchun /fikr buyrug‘idan foydalaning.",
                     parse_mode="HTML"
                 )
-        else:
-            await message.answer(
-                "🔍 <b>Rustam Agent xulosasi:</b>\n"
-                "Siz sõragan futbolçi profil bõyiça qidirildi. "
-                "Hozirda u bilan tõğridan-tõğri boğlaniş uçun sõrov tizimga kiritildi. "
-                "Şuningdek, uşbu murojaat platforma rahbariga yetkazildi!",
-                parse_mode="HTML"
-            )
 
-        if ADMIN_TELEGRAM_ID:
+        admin_notified = False
+        for target_admin in [value.strip() for value in ADMIN_TELEGRAM_ID.split(",") if value.strip()]:
             try:
                 await bot.send_message(
-                    ADMIN_TELEGRAM_ID,
+                    target_admin,
                     f"🤝 <b>Yangi Aloqa Sõrovi (Matchmaking):</b>\n"
-                    f"Kimdan: {user_name} ({username})\n"
-                    f"Sõrov matni: {text}",
+                    f"Kimdan: {html.escape(user_name)} ({html.escape(username)})\n"
+                    f"Sõrov matni: {html.escape(text)}",
                     parse_mode="HTML"
                 )
-            except Exception:
-                pass
+                admin_notified = True
+            except Exception as e:
+                print(f"Admin player-contact alert error ({type(e).__name__}).")
+
+        if not player or not player.get("telegram_id"):
+            if admin_notified:
+                reply = "🔍 Profil topilmadi; so‘rovingiz adminga yuborildi."
+            else:
+                reply = "🔍 Profil topilmadi va so‘rov adminga yuborilmadi. /fikr orqali qayta murojaat qiling."
+            await message.answer(reply)
         return
 
     # D) Muhim shaxsiy masala / shikoyat / pul
     elif intent == INTENT_ADMIN_ALERT:
+        admin_notified = False
         if ADMIN_TELEGRAM_ID:
-            try:
-                await bot.send_message(
-                    ADMIN_TELEGRAM_ID,
-                    f"🚨 <b>MUHIM ŞAXSIY MUROJAAT:</b>\n\n"
-                    f"👤 <b>Foydalanuvçi:</b> {user_name} ({username})\n"
-                    f"🆔 <b>ID:</b> <code>{user_id}</code>\n"
-                    f"📝 <b>Murojaat matni:</b>\n<i>{text}</i>",
-                    parse_mode="HTML"
-                )
-            except Exception as e:
-                print(f"Admin alert error ({type(e).__name__}).")
+            for target_admin in [value.strip() for value in ADMIN_TELEGRAM_ID.split(",") if value.strip()]:
+                try:
+                    await bot.send_message(
+                        target_admin,
+                        f"🚨 <b>MUHIM ŞAXSIY MUROJAAT:</b>\n\n"
+                        f"👤 <b>Foydalanuvçi:</b> {html.escape(user_name)} ({html.escape(username)})\n"
+                        f"🆔 <b>ID:</b> <code>{user_id}</code>\n"
+                        f"📝 <b>Murojaat matni:</b>\n<i>{html.escape(text)}</i>",
+                        parse_mode="HTML"
+                    )
+                    admin_notified = True
+                except Exception as e:
+                    print(f"Admin alert error ({type(e).__name__}).")
 
-        await message.answer(
-            "⚡️ <b>Agent Rustam (Boşqaruvçi):</b>\n\n"
-            "Sizning murojaatingiz <b>yuqori ustuvorlikdagi şaxsiy masala</b> sifatida qayd etildi va "
-            "tõğridan-tõğri platforma rahbariyatiga yetkazildi. "
-            "Tez orada siz bilan şaxsan aloqaga çiqiladi.",
-            parse_mode="HTML"
-        )
+        if admin_notified:
+            reply = "✅ Murojaatingiz adminga yuborildi. Ko‘rib chiqilgach, siz bilan bog‘lanishadi."
+        else:
+            reply = "⚠️ Murojaatni adminga yuborib bo‘lmadi. Iltimos, keyinroq qayta urinib ko‘ring."
+        await message.answer(reply)
         return
 
     # E) SOS Matchmaker: Odam yetmayapti / O'yinchi qidirish

@@ -7,7 +7,7 @@ from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user, require_bot_key, RequireRole
 from app.models import (
     ShowcaseEvent, VideoBattle, VideoBattleEntry, Referee,
-    Academy, Player, Stadium, User, UserRole
+    Academy, Player, PlayerMatchStat, Stadium, User, UserRole
 )
 from app.schemas import (
     ShowcaseEventCreate, ShowcaseEventOut,
@@ -152,21 +152,88 @@ def ai_compare_players(req: AICompareRequest, db: Session = Depends(get_db)):
     p2 = db.query(Player).filter(Player.id == req.player2_id).first()
     if not p1 or not p2:
         raise HTTPException(status_code=404, detail="Õyinçilar topilmadi")
-    
-    # Mock AI logic for comparison matrix and summary
-    summary = (
-        f"{p1.full_name} tezlik va çidamlilik bõyiça kuçli, ammo pas aniqligida ozgina ustida işlaşi kerak. "
-        f"{p2.full_name} texnik õyinçi, maydonni yaxşi kõradi, biroq jismoniy kuraşlarda oqsaydi."
+
+    def age_category(age: int | None) -> str | None:
+        if age is None:
+            return None
+        if age <= 14:
+            return "U-14"
+        if age <= 16:
+            return "U-16"
+        if age <= 18:
+            return "U-18"
+        return "Kattalar"
+
+    def player_evidence(player: Player) -> dict:
+        stats = db.query(PlayerMatchStat).filter(PlayerMatchStat.player_id == player.id).all()
+        ratings = [float(stat.rating) for stat in stats if stat.rating is not None]
+        return {
+            "player_id": player.id,
+            "name": player.full_name,
+            "position": player.position,
+            "age": player.age,
+            "age_category": age_category(player.age),
+            "sprint_speed": player.sprint_speed,
+            "top_speed_kmh": player.top_speed_kmh or None,
+            "pass_accuracy": player.pass_accuracy,
+            "stamina": player.stamina,
+            "distance_covered_km": player.distance_covered_km or None,
+            "goals_verified": player.goals_verified or 0,
+            "match_count": len(stats),
+            "match_goals": sum(stat.goals or 0 for stat in stats),
+            "match_assists": sum(stat.assists or 0 for stat in stats),
+            "match_passes": sum(stat.passes or 0 for stat in stats),
+            "match_saves": sum(stat.saves or 0 for stat in stats),
+            "match_tackles": sum(stat.tackles or 0 for stat in stats),
+            "average_match_rating": round(sum(ratings) / len(ratings), 2) if ratings else None,
+        }
+
+    evidence1 = player_evidence(p1)
+    evidence2 = player_evidence(p2)
+    metrics = (
+        "position", "age", "sprint_speed", "pass_accuracy", "stamina",
+        "match_count", "average_match_rating",
     )
-    matrix = {
-        "sprint_speed": {p1.full_name: p1.sprint_speed or 0, p2.full_name: p2.sprint_speed or 0},
-        "pass_accuracy": {p1.full_name: p1.pass_accuracy or 0, p2.full_name: p2.pass_accuracy or 0},
-        "stamina": {p1.full_name: p1.stamina or 0, p2.full_name: p2.stamina or 0}
-    }
-    
+    missing = []
+    for key in metrics:
+        if key == "match_count":
+            if evidence1[key] == 0 and evidence2[key] == 0:
+                missing.append(key)
+        elif evidence1[key] is None and evidence2[key] is None:
+            missing.append(key)
+    available = sum(
+        evidence1[key] not in (None, 0) or evidence2[key] not in (None, 0)
+        for key in metrics
+    )
+    if available == 0:
+        summary = (
+            "Ikkala futbolchi uchun yetarli tasdiqlangan statistika topilmadi. "
+            "Xulosa chiqarish uchun pozitsiya, yosh va o‘yinga oid ma’lumotlar kerak."
+        )
+        evidence_status = "insufficient_data"
+    else:
+        summary = (
+            "Taqqoslash faqat bazadagi futbolchi profili va o‘yin statistikalariga asoslanadi. "
+            "Noto‘g‘ri yoki yetishmayotgan qiymatlar taxmin qilinmaydi."
+        )
+        evidence_status = "partial_data" if missing else "sufficient_data"
+
     return {
         "summary": summary,
-        "matrix": matrix
+        "evidence_status": evidence_status,
+        "missing_metrics": missing,
+        "matrix": {
+            "sprint_speed": {str(p1.id): evidence1["sprint_speed"], str(p2.id): evidence2["sprint_speed"]},
+            "pass_accuracy": {str(p1.id): evidence1["pass_accuracy"], str(p2.id): evidence2["pass_accuracy"]},
+            "stamina": {str(p1.id): evidence1["stamina"], str(p2.id): evidence2["stamina"]},
+            "goals_verified": {str(p1.id): evidence1["goals_verified"], str(p2.id): evidence2["goals_verified"]},
+            "match_count": {str(p1.id): evidence1["match_count"], str(p2.id): evidence2["match_count"]},
+            "average_match_rating": {
+                str(p1.id): evidence1["average_match_rating"],
+                str(p2.id): evidence2["average_match_rating"],
+            },
+        },
+        "players": [evidence1, evidence2],
     }
 
 # Crowdfunding Support

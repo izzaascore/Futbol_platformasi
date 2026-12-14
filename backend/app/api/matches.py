@@ -198,22 +198,56 @@ def get_prematch_ai_analysis(match_id: int, db: Session = Depends(get_db)):
     if not match:
         raise HTTPException(status_code=404, detail="Õyin topilmadi")
 
-    # Jamoalar nomidan deterministik va realistik kuch parametrlarini hisoblash
-    import hashlib
-    h_seed = int(hashlib.md5(match.home_team.lower().encode()).hexdigest()[:4], 16) % 25 + 70
-    a_seed = int(hashlib.md5(match.away_team.lower().encode()).hexdigest()[:4], 16) % 25 + 68
+    # Soxta MD5 hash o'rniga faqat bazadagi yakunlangan o'yinlardan haqiqiy tarixiy statistika hisoblanadi
+    def _team_history_stats(team_name: str) -> tuple[int, int, int, float]:
+        target = (team_name or "").strip().lower()
+        played = 0
+        goals_for = 0
+        goals_against = 0
+        points = 0.0
+        rows = (
+            db.query(Match)
+            .filter(Match.id != match.id, Match.status.in_(["completed", "finished"]))
+            .all()
+        )
+        for item in rows:
+            h_name = (item.home_team or "").strip().lower()
+            a_name = (item.away_team or "").strip().lower()
+            if h_name == target:
+                played += 1
+                gf, ga = max(0, item.home_score or 0), max(0, item.away_score or 0)
+            elif a_name == target:
+                played += 1
+                gf, ga = max(0, item.away_score or 0), max(0, item.home_score or 0)
+            else:
+                continue
+            goals_for += gf
+            goals_against += ga
+            points += 1.0 if gf > ga else (0.5 if gf == ga else 0.0)
+        return played, goals_for, goals_against, points
 
-    home_attack = min(98, h_seed + 3)
-    away_attack = min(96, a_seed)
-    home_defense = min(95, (h_seed * 2 + 15) % 22 + 73)
-    away_defense = min(95, (a_seed * 2 + 10) % 22 + 72)
+    h_played, h_gf, h_ga, h_pts = _team_history_stats(match.home_team)
+    a_played, a_gf, a_ga, a_pts = _team_history_stats(match.away_team)
 
-    power_diff = (home_attack - away_attack) + (home_defense - away_defense)
-    
-    # Ehtimolliklar
-    win_h = max(20, min(70, 44 + power_diff))
-    draw = max(18, min(30, 26 - abs(power_diff) // 2))
-    win_a = 100 - win_h - draw
+    if h_played < 3 or a_played < 3:
+        home_attack = 0
+        away_attack = 0
+        home_defense = 0
+        away_defense = 0
+        win_h = 0
+        draw = 0
+        win_a = 0
+    else:
+        home_attack = max(0, min(99, round((h_gf / h_played) * 25)))
+        away_attack = max(0, min(99, round((a_gf / a_played) * 25)))
+        home_defense = max(0, min(99, round(99 - (h_ga / h_played) * 20)))
+        away_defense = max(0, min(99, round(99 - (a_ga / a_played) * 20)))
+        h_rate = h_pts / h_played
+        a_rate = a_pts / a_played
+        diff = round((h_rate - a_rate) * 35)
+        draw = 25
+        win_h = max(10, min(70, 38 + diff))
+        win_a = 100 - win_h - draw
 
     # AI Taktik xulosasi
     if win_h > win_a + 10:
@@ -241,9 +275,9 @@ def get_prematch_ai_analysis(match_id: int, db: Session = Depends(get_db)):
 
     comm = {
         "total_votes": total_preds,
-        "home_pct": round((h_votes / total_preds * 100) if total_preds else win_h),
-        "draw_pct": round((d_votes / total_preds * 100) if total_preds else draw),
-        "away_pct": round((a_votes / total_preds * 100) if total_preds else win_a),
+        "home_pct": round(h_votes / total_preds * 100) if total_preds else 0,
+        "draw_pct": round(d_votes / total_preds * 100) if total_preds else 0,
+        "away_pct": round(a_votes / total_preds * 100) if total_preds else 0,
     }
 
     return {

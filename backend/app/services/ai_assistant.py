@@ -11,6 +11,7 @@ Arxitektura:
 import os
 import re
 import glob
+import html
 import httpx
 from datetime import datetime
 
@@ -80,6 +81,18 @@ def classify_intent(text: str) -> str:
     """
     clean = text.lower().strip()
 
+    # Explicit complaints must win over the subject they mention (scout, training, etc.).
+    if any(k in clean for k in ["shikoyat", "shikoyat qil", "nohaqlik", "aldashdi", "jiddiy masala", "admin bilan gaplashmoqchiman"]):
+        return INTENT_ADMIN_ALERT
+
+    # Agent questions are distinct from questions about scouts and clubs.
+    if any(k in clean for k in ["agentlar kim", "agent jamoasi", "mahoraga kim", "rustam kim", "farrux kim", "abdulbosit kim", "ikrom kim", "qaysi agent", "kim javob beradi", "masul agent", "mas'ul agent"]):
+        return INTENT_AGENTS_INFO
+
+    # SOS requests take priority over the general team-rules keyword "tarkib".
+    if any(k in clean for k in ["odam yetmayapti", "odam kerak", "o'yinchi kerak", "futbolga odam", "tarkib to'lmayapti", "zaxira kerak", "bitta odam kerak", "ikkita odam kerak", "matchmaker", "sos e'lon"]):
+        return INTENT_MATCHMAKER_SOS
+
     # 1. Professional futbolchi bo'lish, kelajak va skautlar e'tibori
     if any(k in clean for k in ["pro futbolchi", "professional futbolchi", "futbolchi bo'la", "futbolchi bola", "futbolchi bo'lish", "futbolchi bolish", "pro bo'lish", "pro bolish", "katta futbol", "kelajagim", "istiqbolim", "ko'rikka", "prosmotr", "ko'rik"]):
         return INTENT_BECOME_PRO
@@ -89,7 +102,7 @@ def classify_intent(text: str) -> str:
         return INTENT_SURPRISE_SKEPTICISM
 
     # 3. Skautlar, klublar va kimlar ko'rishi
-    if any(k in clean for k in ["skautlar kim", "qaysi klublar", "qaysi skautlar", "kimlar ko'radi", "kimlar koradi", "superliga", "pro liga", "agentlar", "murabbiylar ko'radimi", "klublar bormi", "paxtakor", "nasaf", "bunyodkor", "navbahor", "skaut"]):
+    if any(k in clean for k in ["skautlar kim", "qaysi klublar", "qaysi skautlar", "kimlar ko'radi", "kimlar koradi", "superliga", "pro liga", "murabbiylar ko'radimi", "klublar bormi", "paxtakor", "nasaf", "bunyodkor", "navbahor", "skaut"]):
         return INTENT_SCOUTS_INFO
 
     # 4. Narx, to'lov va bepullik
@@ -122,7 +135,7 @@ def classify_intent(text: str) -> str:
         return INTENT_GRATITUDE
 
     # 11. Agentlar jamoasi va mas'uliyat haqida
-    if any(k in clean for k in ["kim masul", "kim mas'ul", "qaysi agent", "agentlar kim", "agent jamoasi", "mahoraga kim", "rustam kim", "farrux kim", "abdulbosit kim", "ikrom kim", "qaysi agent masul", "kim javob beradi", "masul agent"]):
+    if any(k in clean for k in ["kim masul", "kim mas'ul", "qaysi agent masul"]):
         return INTENT_AGENTS_INFO
 
     # 12. Loyiha egasi, asoschisi va rahbar haqida savollar
@@ -138,7 +151,7 @@ def classify_intent(text: str) -> str:
         return INTENT_COMMUNITY_PLAYERS
 
     # 15. Reyting, ball, OVR va video ta'siri haqida
-    if any(k in clean for k in ["nega reytingim", "reyting qanday", "video qo'ymadim", "video qoymadim", "reytingim 0", "0 ovr", "ovr qanday", "ball qanday", "ball qanday beriladi", "reyting oshirish", "ochko qanday", "ovr nima", "reyting nima"]):
+    if any(k in clean for k in ["nega reytingim", "reyting qanday", "reytingim qanday", "reytingimni oshir", "reytingim osh", "video qo'ymadim", "video qoymadim", "reytingim 0", "0 ovr", "ovr qanday", "ball qanday", "ball qanday beriladi", "reyting oshirish", "ochko qanday", "ovr nima", "reyting nima"]):
         return INTENT_RATING_INFO
 
     # 16. Jamoa tarkibi, 10 kishi, 11-13 kishi, texnik mag'lubiyat
@@ -154,12 +167,8 @@ def classify_intent(text: str) -> str:
         return INTENT_CONNECT_PLAYER
 
     # 19. Muhim shaxsiy murojaatlar (pul, nohaqlik, homiy, shikoyat)
-    if any(k in clean for k in ["shikoyat", "pul", "to'lov", "nohaqlik", "hakam sotilgan", "homiy", "sponsor", "aldashdi", "jiddiy masala", "admin bilan gaplashmoqchiman"]):
+    if any(k in clean for k in ["pul", "to'lov", "hakam sotilgan", "homiy", "sponsor"]):
         return INTENT_ADMIN_ALERT
-
-    # 20. SOS Matchmaker: Odam yetmayapti, futbolga odam kerak
-    if any(k in clean for k in ["odam yetmayapti", "odam kerak", "o'yinchi kerak", "futbolga odam", "tarkib to'lmayapti", "zaxira kerak", "bitta odam kerak", "ikkita odam kerak", "matchmaker", "sos e'lon"]):
-        return INTENT_MATCHMAKER_SOS
 
     # 21. AI Pre-Match: Kim yutadi, ehtimollik qanaqa, o'yin bashorati
     if any(k in clean for k in ["kim yutadi", "yutish ehtimoli", "pre-match", "prematch", "o'yin bashorati", "kim kuchli", "ehtimollik qanaqa", "tahlil qilib ber", "taktik tahlil", "bashorat qil"]):
@@ -219,29 +228,35 @@ async def get_tournament_status_response(api_base_url: str) -> str:
     """
     API orqali turnirlarning haqiqiy jonli holatini olib keladi.
     """
-    tournaments = []
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
             res = await client.get(f"{api_base_url}/tournaments")
-            if res.status_code == 200:
-                tournaments = res.json()
-    except Exception:
-        pass
+            res.raise_for_status()
+            tournaments = res.json()
+    except (httpx.HTTPError, ValueError):
+        return (
+            "🏆 Turnirlar holatini hozir tekshirib bo‘lmadi. "
+            "Iltimos, keyinroq urinib ko‘ring yoki Mini App’dagi Turnirlar bo‘limini tekshiring."
+        )
+
+    if not isinstance(tournaments, list) or any(not isinstance(t, dict) for t in tournaments):
+        return (
+            "🏆 Turnirlar holatini hozir tekshirib bo‘lmadi. "
+            "Iltimos, keyinroq urinib ko‘ring yoki Mini App’dagi Turnirlar bo‘limini tekshiring."
+        )
 
     if not tournaments:
         return (
-            "🏆 <b>Turnirlar Grafigi (Reja asosida):</b>\n\n"
-            "• <b>Qashqadaryo BOSM Kubogi:</b> Hozirda pley-off bosqichi davom etmoqda!\n"
-            "• <b>U-16 Respublika SSOR Ligasi:</b> Yaqin kunlarda start oladi (Toshkent, Paxtakor stadioni).\n\n"
-            "📱 Barcha o'yinlar hisobi va jadvallarni botdagi <b>'⚡️ FootballRise Mini App' -> 'Live Center'</b> bo'limida jonli kuzatib borishingiz mumkin!"
+            "🏆 Hozircha API’da tasdiqlangan turnir ma’lumoti topilmadi. "
+            "Yangi ma’lumot uchun Mini App’dagi Turnirlar bo‘limini tekshiring."
         )
 
     msg = "🏆 <b>FootballRise Jonli Turnirlar Markazi:</b>\n\n"
     for t in tournaments[:3]:
-        name = t.get("name", "Noma'lum Turnir")
-        status = t.get("status", "Rejada")
-        start = t.get("start_date", "Yaqinda")
-        loc = t.get("location", "O'zbekiston")
+        name = html.escape(str(t.get("name") or "Noma'lum turnir"))
+        status = html.escape(str(t.get("status") or "Holati noma’lum"))
+        start = html.escape(str(t.get("start_date") or "Sana ko‘rsatilmagan"))
+        loc = html.escape(str(t.get("location") or "Joy ko‘rsatilmagan"))
 
         if "aktiv" in status.lower() or "davom" in status.lower():
             msg += f"🟢 <b>{name}</b> — <i>Ayni vaqtda davom etmoqda!</i>\n📍 Joy: {loc}\n\n"
@@ -461,14 +476,16 @@ async def get_sos_callouts_response(api_base_url: str) -> str:
     """
     Ochiq SOS e'lonlarni olib kelib, bot foydalanuvchisiga taqdim etadi.
     """
-    callouts = []
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
             res = await client.get(f"{api_base_url}/api/match-callouts?status=open")
-            if res.status_code == 200:
-                callouts = res.json()
-    except Exception:
-        pass
+            res.raise_for_status()
+            callouts = res.json()
+    except (httpx.HTTPError, ValueError):
+        return "⚠️ SOS e’lonlarini hozir tekshirib bo‘lmadi. Iltimos, keyinroq Mini App’dan qayta tekshiring."
+
+    if not isinstance(callouts, list) or any(not isinstance(c, dict) for c in callouts):
+        return "⚠️ SOS e’lonlarini hozir tekshirib bo‘lmadi. Iltimos, keyinroq Mini App’dan qayta tekshiring."
 
     if not callouts:
         return (
@@ -481,13 +498,14 @@ async def get_sos_callouts_response(api_base_url: str) -> str:
 
     msg = "⚡️ <b>Ayni Vaqtdagi Qaynoq SOS O'yinlar (Odam Yetmayapti):</b>\n\n"
     for c in callouts[:3]:
-        title = c.get("title", "O'yin")
-        stadium = c.get("stadium_name", "Noma'lum stadion")
-        m_time = c.get("match_time", "Bugun")
+        title = html.escape(str(c.get("title") or "O'yin"))
+        stadium = html.escape(str(c.get("stadium_name") or "Noma'lum stadion"))
+        m_time = html.escape(str(c.get("match_time") or "Vaqt ko‘rsatilmagan"))
         needed = c.get("players_needed", 1)
-        pos = c.get("position_needed", "Ixtiyoriy")
+        pos = html.escape(str(c.get("position_needed") or "Ixtiyoriy"))
         price = c.get("price_per_person", 0)
-        price_str = f"{price:,} so'm" if price > 0 else "Tekin"
+        price_str = f"{price:,} so'm" if isinstance(price, (int, float)) and price > 0 else "Tekin"
+        needed = needed if isinstance(needed, int) and needed > 0 else 1
 
         msg += (
             f"⚽️ <b>{title}</b>\n"
@@ -518,7 +536,7 @@ async def get_prematch_ai_response(api_base_url: str, text: str) -> str:
 
 def get_become_pro_response(user_name: str = "Do'stim") -> str:
     return (
-        f"⚽️ <b>Ha, albatta! {user_name}, Future aynan shuning uchun yaratilgan!</b>\n\n"
+        f"⚽️ <b>Ha, albatta! {html.escape(user_name)}, Future aynan shuning uchun yaratilgan!</b>\n\n"
         "Bizning asosiy maqsadimiz — O'zbekistondagi har bir iqtidorli yosh futbolchini mahalla va havaskorlikdan <b>katta professional futbolga</b> olib chiqishdir! 🚀\n\n"
         "<b>Qanday qilib professional futbolchi bo'lasiz?</b>\n"
         "1. 📹 <b>Gollaringiz videosini yuklang:</b> O'yin yoki mashg'ulotdagi eng chiroyli gollaringizni '⚽️ Gol videosini yuborish' tugmasi orqali yuborasiz.\n"
@@ -531,7 +549,7 @@ def get_become_pro_response(user_name: str = "Do'stim") -> str:
 
 def get_surprise_skepticism_response(user_name: str = "Do'stim") -> str:
     return (
-        f"😄 <b>Yo'g'-e emas, haqiqat, {user_name}!</b>\n\n"
+        f"😄 <b>Yo'g'-e emas, haqiqat, {html.escape(user_name)}!</b>\n\n"
         "Bu hazil yoki shunchaki gap emas — <b>Future</b> O'zbekiston yosh futbolchilari uchun maxsus yaratilgan professional raqamli skauting ekotizimidir! ⚡️\n\n"
         "Bu yerda:\n"
         "• Hech qanday tanish-bilishchilik yo'q — faqat o'yin mahoratingiz va tasdiqlangan videolaringiz gapiradi.\n"
@@ -612,26 +630,27 @@ def get_training_advice_response() -> str:
 
 def get_casual_chat_response(text: str, user_name: str = "Do'stim") -> str:
     clean = text.lower()
+    safe_user_name = html.escape(user_name)
     if any(w in clean for w in ["tinchlikmi", "nima gap", "ishlar qalay", "charchamang"]):
         return (
-            f"🤝 <b>Rahmat, {user_name}! Hamma ishlar a'lo darajada!</b>\n\n"
+            f"🤝 <b>Rahmat, {safe_user_name}! Hamma ishlar a'lo darajada!</b>\n\n"
             "Future agentlar jamoasi 24/7 rejimida maydonlar va futbolchilarni kuzatmoqda. "
             "Sizda nima yangiliklar? Bugun futbol bormi yoki mashg'ulot o'tkazdingizmi? ⚽️"
         )
     if any(w in clean for w in ["tushunarli", "tushundim"]):
         return (
-            f"👍 <b>Juda soz, {user_name}!</b>\n\n"
+            f"👍 <b>Juda soz, {safe_user_name}!</b>\n\n"
             "Agar yangi savol tug'ilsa yoki video yuklashni xohlasangiz, istalgan paytda yozing! 🚀"
         )
     return (
-        f"😊 <b>Siz bilan suhbatlashishdan mamnunmiz, {user_name}!</b>\n\n"
+        f"😊 <b>Siz bilan suhbatlashishdan mamnunmiz, {safe_user_name}!</b>\n\n"
         "Future jamoasi doimo sizning xizmatingizda. Futbolga oid nima savolingiz yoki maqsadingiz bo'lsa, bemalol aytavering! ⚽️"
     )
 
 
 def get_farewell_response(user_name: str = "Do'stim") -> str:
     return (
-        f"👋 <b>Ko'rishguncha, {user_name}!</b>\n\n"
+        f"👋 <b>Ko'rishguncha, {html.escape(user_name)}!</b>\n\n"
         "Vaqtingizni ajratib Future platformasiga tashrif buyurganingiz uchun katta rahmat! ⚽️\n\n"
         "Sizni maydonda va platformamizda yangi gollar, yuqori reytinglar bilan yana intizorlik bilan kutib qolamiz. "
         "Sog'-salomat bo'ling, omad va g'alabalar doim yor bo'lsin! 🏆"
@@ -640,7 +659,7 @@ def get_farewell_response(user_name: str = "Do'stim") -> str:
 
 def get_gratitude_response(user_name: str = "Do'stim") -> str:
     return (
-        f"🤝 <b>Arzimaydi, {user_name}!</b>\n\n"
+        f"🤝 <b>Arzimaydi, {html.escape(user_name)}!</b>\n\n"
         "Future agentlar jamoasi doimo sizga yordam berishdan mamnun! "
         "Har qanday savol yoki qiziqqan mavzuingiz bo'lsa, istalgan vaqtda yozavering. "
         "Futboldagi orzularingizga yetishingizda sizga kuch-quvvat tilaymiz! ⚡️⚽️"
@@ -649,7 +668,7 @@ def get_gratitude_response(user_name: str = "Do'stim") -> str:
 
 def get_greeting_response(user_name: str = "Do'stim") -> str:
     return (
-        f"👋 <b>Assalomu alaykum, {user_name}!</b>\n\n"
+        f"👋 <b>Assalomu alaykum, {html.escape(user_name)}!</b>\n\n"
         "<b>Future</b> — O'zbekiston yosh futbol iqtidorlari ekotizimiga xush kelibsiz! ⚽️\n\n"
         "Men <b>Agent Rustam</b> — platformaning bosh koordinatori va concierge mas'uliman. "
         "Bizning avtonom agentlar jamoamiz sizga quyidagi yo'nalishlarda yordam beradi:\n\n"
@@ -742,61 +761,8 @@ def get_help_response() -> str:
 
 
 def get_mahoraga_general_response(text: str, user_name: str = "Do'stim") -> str:
-    clean = text.lower().strip()
-
-    # 1. Ruxsat yoki imkoniyat so'ralganda
-    if any(q in clean for q in ["mumkinmi", "bo'ladimi", "boladimi", "mumkunmi", "ruxsat"]):
-        return (
-            f"✅ <b>Albatta bo'ladi, {user_name}!</b>\n\n"
-            f"Future platformasida o'z futbol mahoratingizni ko'rsatish va rivojlanish uchun barcha imkoniyatlar yaratilgan.\n\n"
-            "• Profilingizni ko'rish yoki ochish uchun: <b>👤 Profilim</b>\n"
-            "• Gollar videosini yuklash uchun: <b>⚽️ Gol videosini yuborish</b>\n"
-            "• Butun O'zbekiston bo'yicha reytingni ko'rish uchun: <b>🏆 Reyting</b>\n"
-            "• Maydonlar va o'yinlar uchun: <b>⚡️ Future Mini App</b> ilovasini oching!"
-        )
-
-    # 2. Qanday qilish usuli so'ralganda
-    if any(q in clean for q in ["qanday", "qanaqa", "qanday qilib", "qanaqasiga"]):
-        return (
-            f"💡 <b>{user_name}, buning yo'li juda oson:</b>\n\n"
-            "1. Bot menyusidagi kerakli bo'limni tanlang (Profil, Gol yuborish yoki Reyting).\n"
-            "2. Bot sizga qadam-baqadam yo'l ko'rsatadi.\n"
-            "3. Shuningdek, <b>⚡️ Future Mini App</b> tugmasini bosib, barcha funksiyalarni qulay vizual ekranda boshqarishingiz mumkin!\n\n"
-            "<i>Aniqroq savolingiz bo'lsa, bemalol yozing — agentlarimiz darhol tushuntiradi.</i>"
-        )
-
-    # 3. Joylashuv yoki qayerdan topish so'ralganda
-    if any(q in clean for q in ["qayerda", "qayerdan", "qayoqda"]):
-        return (
-            f"📍 <b>Bu bo'limlar to'g'ridan-to'g'ri shu bot ichida va Mini App'da joylashgan, {user_name}!</b>\n\n"
-            "• O'z o'yinchi profilingiz: <b>👤 Profilim</b> tugmasida\n"
-            "• Yetakchilar jadvali: <b>🏆 Reyting</b> tugmasida\n"
-            "• Stadionlar xaritasi va o'yinlar: <b>📱 Future Mini App</b> ichida!\n\n"
-            "Bosh menyudagi tugmalardan birini tanlang."
-        )
-
-    # 4. Kim mas'ul yoki kimlar qatnashadi so'ralganda
-    if any(q in clean for q in ["kim", "kimlar", "kimga"]):
-        return (
-            f"👥 <b>Future Jamiyati va Mutasaddilari:</b>\n\n"
-            "Platformamizda minglab yosh futbolchilar, professional skautlar va doimiy yordam beruvchi AI agentlar jamoasi (Rustam, Farrux, Abdulbosit, Ikrom) jamlangan.\n\n"
-            "<i>Siz ham o'z profilingizni faollashtirib, jamiyatimizning to'laqonli a'zosiga aylaning!</i>"
-        )
-
-    # 5. Qisqa replikalar yoki hayratlar
-    if len(clean.split()) <= 2:
-        return (
-            f"⚽️ <b>{user_name}, savolingizni to'liqroq yozsangiz bir zumda yordam beramiz!</b>\n\n"
-            "Men Agent Rustam va Mahoraga adaptiv intellektiman. Future platformasi, profilingiz, gollaringiz, reyting yoki futbol bo'yicha har qanday savolingizga javob berishga tayyorman!\n\n"
-            "<i>Masalan: 'qanday qilib gol yuklayman', 'pro futbolchi bo'lish yo'li' yoki 'skautlar kimlar' deb so'rang!</i>"
-        )
-
-    # 6. Boshqa ixtiyoriy matnlar uchun tabiiy javob
     return (
-        f"🤖 <b>Agent Rustam & Mahoraga:</b>\n\n"
-        f"Hurmatli {user_name}, fikringizni qabul qildik!\n\n"
-        "Future — sizning futbol mahoratingizni yangi bosqichga olib chiquvchi maydon. "
-        "Har qanday maqsad yoki savolingiz bo'lsa, botimiz orqali profilingizni yuritib, gollaringizni yuklab boring. "
-        "Biz sizning natijalaringizni professional darajada ko'rsatishga tayyormiz!\n\n"
-        "<i>Kerakli amalni pastdagi bosh menyu tugmalari orqali boshlashingiz mumkin! ⚡️</i>"
+        f"🤖 <b>{html.escape(user_name)}, bu savolga tasdiqlangan javob topa olmadim.</b>\n\n"
+        "Qaysi bo‘lim yoki holat haqida so‘rayotganingizni aniqroq yozing. "
+        "Zarur bo‘lsa, murojaatingizni administratorga yuboring."
     )
