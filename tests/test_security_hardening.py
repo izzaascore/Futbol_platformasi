@@ -24,6 +24,29 @@ from app.models.models import User, UserRole, UserStatus
 TEST_BOT_TOKEN = "123456789:TEST_ONLY_TOKEN"
 
 
+def test_production_secret_validation_rejects_placeholders(monkeypatch):
+    monkeypatch.setattr(security, "IS_PRODUCTION", True)
+    problems = security.validate_production_secrets(
+        {
+            "SECRET_KEY": "replace-with-a-real-random-secret",
+            "ADMIN_PASSKEY": "your_secure_admin_passkey_here",
+        }
+    )
+    assert "SECRET_KEY" in problems
+    assert "ADMIN_PASSKEY" in problems
+
+
+def test_production_secret_validation_accepts_strong_values(monkeypatch):
+    monkeypatch.setattr(security, "IS_PRODUCTION", True)
+    problems = security.validate_production_secrets(
+        {
+            "SECRET_KEY": "a" * 64,
+            "ADMIN_PASSKEY": "b" * 24,
+        }
+    )
+    assert problems == []
+
+
 @pytest.fixture
 def db():
     engine = create_engine(

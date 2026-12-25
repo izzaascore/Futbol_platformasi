@@ -140,40 +140,19 @@ const PlayerDashboard = () => {
   const fetchInvitations = async () => {
     setLoadingInvites(true);
     try {
-      const res = await fetch(`${API_URL}/api/player/${playerId}/invitations`);
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/player/${playerId}/invitations`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         const data = await res.json();
         setInvitations(data);
       } else {
-        // Fallback demo invitations for player
-        setInvitations([
-          {
-            id: 101,
-            club_name: 'FC Pakhtakor U-19',
-            title: "Rasmiy Kõrikka Taklifnoma",
-            tryout_date: '2026-11-05 10:00',
-            location: 'Jar Arena, Toşkent',
-            message: "Hurmatli futbolçi! Sizning platformadagi dribling va tezlik kõrsatkiçlaringiz mutaxassislarimizda katta qiziqiş uyğotdi. Sizni klubimiz akademiyasi asosiy kõrigiga taklif qilamiz.",
-            contact_phone: '+998 90 123 45 67',
-            status: 'kutilmoqda',
-            created_at: new Date().toISOString()
-          }
-        ]);
+        setInvitations([]);
       }
     } catch (err) {
-      setInvitations([
-        {
-          id: 101,
-          club_name: 'FC Pakhtakor U-19',
-          title: "Rasmiy Kõrikka Taklifnoma",
-          tryout_date: '2026-11-05 10:00',
-          location: 'Jar Arena, Toşkent',
-          message: "Hurmatli futbolçi! Sizning platformadagi dribling va tezlik kõrsatkiçlaringiz mutaxassislarimizda katta qiziqiş uyğotdi. Sizni klubimiz akademiyasi asosiy kõrigiga taklif qilamiz.",
-          contact_phone: '+998 90 123 45 67',
-          status: 'kutilmoqda',
-          created_at: new Date().toISOString()
-        }
-      ]);
+      console.error('Taklifnomalarni yuklashda xatolik:', err);
+      setInvitations([]);
     } finally {
       setLoadingInvites(false);
     }

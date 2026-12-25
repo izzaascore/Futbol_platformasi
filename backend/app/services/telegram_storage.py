@@ -1,7 +1,7 @@
 import os
 import logging
 import httpx
-from typing import BinaryIO
+from typing import BinaryIO, Protocol
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -12,6 +12,105 @@ logger = logging.getLogger(__name__)
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
 MAX_VIDEO_BYTES = 100 * 1024 * 1024
 MAX_TELEGRAM_FILE_BYTES = MAX_VIDEO_BYTES
+
+
+class StorageProvider(Protocol):
+    async def upload(self, file_obj: BinaryIO, filename: str, mime_type: str, max_bytes: int) -> str | None: ...
+
+    async def download(self, storage_key: str, target_path: str, max_bytes: int) -> bool: ...
+
+    async def delete(self, storage_key: str) -> bool: ...
+
+    async def exists(self, storage_key: str) -> bool: ...
+
+    async def get_metadata(self, storage_key: str) -> dict | None: ...
+
+    async def health_check(self) -> bool: ...
+
+
+class LocalStorageProvider:
+    """Development storage provider backed by uploads/."""
+
+    def __init__(self, root: Path | None = None):
+        self.root = root or (ROOT_DIR / "uploads")
+
+    async def upload(self, file_obj: BinaryIO, filename: str, mime_type: str, max_bytes: int) -> str | None:
+        del mime_type
+        file_obj.seek(0)
+        size = 0
+        target = self.root / "media" / filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.{os.urandom(8).hex()}.part")
+        try:
+            with temporary.open("xb") as output:
+                while chunk := file_obj.read(64 * 1024):
+                    size += len(chunk)
+                    if size > max_bytes:
+                        temporary.unlink(missing_ok=True)
+                        return None
+                    output.write(chunk)
+            if size == 0:
+                temporary.unlink(missing_ok=True)
+                return None
+            os.replace(temporary, target)
+            return str(target.relative_to(ROOT_DIR)).replace("\\", "/")
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            return None
+        finally:
+            file_obj.seek(0)
+
+    async def download(self, storage_key: str, target_path: str, max_bytes: int) -> bool:
+        source = ROOT_DIR / storage_key
+        if not source.is_file() or source.stat().st_size > max_bytes:
+            return False
+        target = Path(target_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.{os.urandom(8).hex()}.part")
+        try:
+            import shutil
+            with source.open("rb") as src, temporary.open("xb") as dst:
+                shutil.copyfileobj(src, dst, 64 * 1024)
+            os.replace(temporary, target)
+            return True
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            return False
+
+    async def delete(self, storage_key: str) -> bool:
+        target = ROOT_DIR / storage_key
+        try:
+            target.unlink(missing_ok=True)
+            return True
+        except OSError:
+            return False
+
+    async def exists(self, storage_key: str) -> bool:
+        return (ROOT_DIR / storage_key).is_file()
+
+    async def get_metadata(self, storage_key: str) -> dict | None:
+        target = ROOT_DIR / storage_key
+        if not target.is_file():
+            return None
+        return {"size_bytes": target.stat().st_size, "mime_type": None, "storage_key": storage_key}
+
+    async def health_check(self) -> bool:
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            return True
+        except OSError:
+            return False
+
+
+def get_media_storage_provider() -> StorageProvider:
+    provider_name = (os.getenv("MEDIA_STORAGE_PROVIDER") or "local").strip().lower()
+    if provider_name in ("local", "telegram"):
+        return LocalStorageProvider()
+    if provider_name in ("s3", "s3_compatible"):
+        logger.warning("S3-compatible media storage is not configured; falling back to local storage.")
+        return LocalStorageProvider()
+    logger.warning("Unknown MEDIA_STORAGE_PROVIDER=%s; falling back to local storage.", provider_name)
+    return LocalStorageProvider()
 
 
 def get_bot_token() -> str:

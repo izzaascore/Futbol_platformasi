@@ -1,0 +1,1 @@
+import{r as e,t}from"./jsx-runtime-CDmrBqrj.js";import n from"./ScoutsPage-Ucd2gbMn.js";e();var r=t(),i=()=>(0,r.jsx)(n,{initialTab:`dashboard`});export{i as default};

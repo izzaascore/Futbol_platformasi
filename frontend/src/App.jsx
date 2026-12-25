@@ -1,34 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { ShieldHalf, Menu, X, Activity, Flame, Home, Users, Search, Target, ShoppingBag, User, MapPin, Trophy, LogOut } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import FeedbackButton from './components/FeedbackButton';
-import AdminLayout from './layouts/AdminLayout';
-import ScoutLayout from './layouts/ScoutLayout';
-import PlayerLayout from './layouts/PlayerLayout';
 import { API_URL, ADMIN_PATH, ADMIN_BASE } from './config';
 import PlayerSectionNav from './components/PlayerSectionNav';
 
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import ScoutDashboard from './pages/scout/ScoutDashboard';
-import PlayerDashboard from './pages/player/PlayerDashboard';
-
-import HomePage from './pages/HomePage';
-import PlayersPage from './pages/PlayersPage';
-import ScoutsPage from './pages/ScoutsPage';
-import TournamentsPage from './pages/TournamentsPage';
-import NewsPage from './pages/NewsPage';
-import RankingsPage from './pages/RankingsPage';
-import ProfilePage from './pages/ProfilePage';
-import MatchCenterPage from './pages/MatchCenterPage';
-import ReelsPage from './pages/ReelsPage';
-import ManifestoPage from './pages/ManifestoPage';
-import StadiumsPage from './pages/StadiumsPage';
-import DailyDrillsPage from './pages/DailyDrillsPage';
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const ScoutLayout = lazy(() => import('./layouts/ScoutLayout'));
+const PlayerLayout = lazy(() => import('./layouts/PlayerLayout'));
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const ScoutDashboard = lazy(() => import('./pages/scout/ScoutDashboard'));
+const PlayerDashboard = lazy(() => import('./pages/player/PlayerDashboard'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const PlayersPage = lazy(() => import('./pages/PlayersPage'));
+const ScoutsPage = lazy(() => import('./pages/ScoutsPage'));
+const TournamentsPage = lazy(() => import('./pages/TournamentsPage'));
+const NewsPage = lazy(() => import('./pages/NewsPage'));
+const RankingsPage = lazy(() => import('./pages/RankingsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const MatchCenterPage = lazy(() => import('./pages/MatchCenterPage'));
+const ReelsPage = lazy(() => import('./pages/ReelsPage'));
+const ManifestoPage = lazy(() => import('./pages/ManifestoPage'));
+const StadiumsPage = lazy(() => import('./pages/StadiumsPage'));
+const DailyDrillsPage = lazy(() => import('./pages/DailyDrillsPage'));
+const PlayerPassportPage = lazy(() => import('./pages/PlayerPassportPage'));
+const TrialsPage = lazy(() => import('./pages/TrialsPage'));
 import UserAvatar from './components/UserAvatar';
 import ThemeToggle from './components/ThemeToggle';
 import { ThemeProvider } from './context/ThemeContext';
@@ -44,6 +45,12 @@ const readStoredUser = () => {
     return null;
   }
 };
+
+const RouteLoading = () => (
+  <div className="min-h-[60vh] flex items-center justify-center text-sm text-stone-400" role="status">
+    Sahifa yuklanmoqda...
+  </div>
+);
 
 function PublicLayout({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -81,6 +88,7 @@ function PublicLayout({ children }) {
     { to: '/stadiums', label: 'Maydonlar', icon: <MapPin className="w-3.5 h-3.5 text-white" /> },
     { to: '/rankings', label: 'Reyting' },
     { to: '/tournaments', label: 'Turnirlar' },
+    { to: '/trials', label: 'Saralashlar' },
     { 
       to: '/live', 
       label: 'Jonli Efir', 
@@ -99,7 +107,7 @@ function PublicLayout({ children }) {
           {/* Brand: Eagle Crest + Future Logo */}
           <Link to="/" className="flex items-center gap-3.5 group flex-shrink-0">
             <div className="w-11 h-11 rounded-xl border border-white/20 overflow-hidden bg-black/60 p-0.5 flex items-center justify-center group-hover:border-white transition-all shadow-glow">
-              <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="w-full h-full object-cover rounded-lg" />
+              <img src="/brand/logo-symbol.svg" alt="FUTURE" className="w-full h-full object-cover rounded-lg" />
             </div>
             <div className="flex flex-col justify-center">
               <span className="font-heading font-black text-2xl tracking-wider text-white uppercase leading-none group-hover:text-stone-200 transition">
@@ -294,7 +302,7 @@ function PublicLayout({ children }) {
             <div className="lg:col-span-2 flex flex-col gap-4">
               <Link to="/" className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl border border-white/20 overflow-hidden bg-black/60 p-0.5 shadow-glow">
-                  <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="w-full h-full object-cover rounded-lg" />
+                  <img src="/brand/logo-symbol.svg" alt="FUTURE" className="w-full h-full object-cover rounded-lg" />
                 </div>
                 <div className="flex flex-col">
                   <span className="font-heading font-black text-2xl tracking-wider text-white uppercase">
@@ -330,6 +338,7 @@ function PublicLayout({ children }) {
                 <li><Link to="/rankings" className="hover:text-white transition">Milliy reyting</Link></li>
                 <li><Link to="/stadiums" className="hover:text-white transition">Maydonlar bron qiliş</Link></li>
                 <li><Link to="/tournaments" className="hover:text-white transition">Turnirlar va Kuboklar</Link></li>
+                <li><Link to="/trials" className="hover:text-white transition">Future Trials</Link></li>
               </ul>
             </div>
 
@@ -340,7 +349,6 @@ function PublicLayout({ children }) {
               </h4>
               <ul className="flex flex-col gap-2.5 text-xs text-stone-400">
                 <li><Link to="/live" className="hover:text-red-400 transition flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> Live Center</Link></li>
-                <li><Link to="/shop" className="hover:text-white transition">Future Dõkoni</Link></li>
                 <li><Link to="/manifesto" className="hover:text-white transition">Bizning Manifest</Link></li>
                 <li><Link to="/drills" className="hover:text-white transition">Kunlik maşğulotlar</Link></li>
               </ul>
@@ -421,6 +429,15 @@ function PublicLayout({ children }) {
         >
           <Trophy className={`w-5 h-5 ${location.pathname.startsWith('/tournaments') ? 'text-amber-400 scale-110' : 'text-stone-400'}`} />
           <span>Turnir</span>
+        </Link>
+        <Link
+          to="/trials"
+          className={`flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold uppercase tracking-wider p-1.5 rounded-lg transition-colors ${
+            location.pathname.startsWith('/trials') ? 'text-white' : 'text-stone-400 hover:text-stone-200'
+          }`}
+        >
+          <ShieldHalf className={`w-5 h-5 ${location.pathname.startsWith('/trials') ? 'text-emerald-400 scale-110' : 'text-stone-400'}`} />
+          <span>Saralash</span>
         </Link>
         <Link
           to="/manifesto"
@@ -543,6 +560,7 @@ function App() {
           <span>Server uyğonmoqda, iltimos kuting... ⏳</span>
         </div>
       )}
+      <Suspense fallback={<RouteLoading />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -555,11 +573,13 @@ function App() {
         <Route path="/players" element={<PublicLayout><PlayersPage /></PublicLayout>} />
         <Route path="/scouts" element={<PublicLayout><ScoutsPage /></PublicLayout>} />
         <Route path="/tournaments" element={<PublicLayout><TournamentsPage /></PublicLayout>} />
+        <Route path="/trials" element={<PublicLayout><TrialsPage /></PublicLayout>} />
         <Route path="/rankings" element={<PublicLayout><RankingsPage /></PublicLayout>} />
         <Route path="/reels" element={<PublicLayout><ReelsPage /></PublicLayout>} />
         <Route path="/news" element={<PublicLayout><NewsPage /></PublicLayout>} />
         <Route path="/drills" element={<PublicLayout><DailyDrillsPage /></PublicLayout>} />
         <Route path="/profile" element={<PublicLayout><ProfilePage /></PublicLayout>} />
+        <Route path="/players/:playerId/passport" element={<PublicLayout><PlayerPassportPage /></PublicLayout>} />
         
         {/* Admin Routes: faqat yashirin manzilda (VITE_ADMIN_PATH). O'rnatilmagan bo'lsa umuman yo'q */}
         {ADMIN_PATH && (
@@ -594,6 +614,7 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
+      </Suspense>
     </BrowserRouter>
     </ThemeProvider>
   );

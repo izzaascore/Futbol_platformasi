@@ -120,7 +120,7 @@ const LoginPage = () => {
         {/* Header Icon */}
         <div className="flex justify-center mb-6">
           <Link to="/" className="w-14 h-14 rounded-2xl bg-gradient-to-br from-stone-900 to-stone-950 border border-white/20/80 flex items-center justify-center text-amber-500 shadow-xl hover:scale-105 transition-transform">
-            <img src="/images/future_crest.jpg" alt="Future" className="w-full h-full object-cover rounded-xl" />
+            <img src="/brand/logo-symbol.svg" alt="FUTURE" className="w-full h-full object-cover rounded-xl" />
           </Link>
         </div>
 

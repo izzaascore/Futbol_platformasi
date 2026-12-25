@@ -81,7 +81,15 @@ def create_scout_invitation(
     return invitation
 
 @router.get("/api/player/{player_id}/invitations", response_model=list[ScoutInvitationOut])
-def get_player_invitations(player_id: int, db: Session = Depends(get_db)):
+def get_player_invitations(
+    player_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    player = db.get(Player, player_id)
+    if player is None:
+        raise HTTPException(status_code=404, detail="O'yinchi topilmadi")
+    check_ownership(player.user_id, current_user, "taklifnoma")
     return db.query(ScoutInvitation).filter(ScoutInvitation.player_id == player_id).order_by(ScoutInvitation.created_at.desc()).all()
 
 @router.get("/api/scout/my-invitations", response_model=list[ScoutInvitationOut])
@@ -208,5 +216,41 @@ def reject_scout(user_id: int, db: Session = Depends(get_db)):
             f"Qõşimça savollar bõlsa, @FutureAdminBot ga murojaat qilişingiz mumkin."
         )
     return {"message": "Skaut arizasi rad etildi", "user_id": user.id, "status": "banned"}
+
+
+@router.get("/api/scout/bookmarks")
+def get_scout_bookmarks(
+    current: User = Depends(RequireRole(["scout", "admin"])),
+    db: Session = Depends(get_db),
+):
+    from app.models import Bookmark
+    from app.services.rating import attach_ovr_to_players
+
+    players = (
+        db.query(Player)
+        .join(Bookmark, Bookmark.player_id == Player.id)
+        .filter(Bookmark.owner == current.id)
+        .all()
+    )
+    return attach_ovr_to_players(players, db)
+
+
+@router.put("/api/scout/bookmarks/{player_id}")
+def set_scout_bookmark(
+    player_id: int,
+    active: bool,
+    current: User = Depends(RequireRole(["scout", "admin"])),
+    db: Session = Depends(get_db),
+):
+    from app.models import Bookmark
+
+    if not db.get(Player, player_id):
+        raise HTTPException(status_code=404, detail="Futbolchi topilmadi")
+    if active:
+        db.merge(Bookmark(owner=current.id, player_id=player_id))
+    else:
+        db.query(Bookmark).filter_by(owner=current.id, player_id=player_id).delete()
+    db.commit()
+    return {"active": active}
 
 

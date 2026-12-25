@@ -7,13 +7,13 @@ from __future__ import annotations
 import os
 import json
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import (
     Boolean, Column, DateTime, Float, ForeignKey,
-    Integer, String, Text, BigInteger
+    Integer, String, Text, BigInteger, update
 )
 from sqlalchemy.orm import Session, Mapped, mapped_column
 
@@ -85,8 +85,7 @@ class ProductOut(BaseModel):
     is_active: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ProductCreate(BaseModel):
@@ -99,12 +98,9 @@ class ProductCreate(BaseModel):
     stock: int = Field(default=10, ge=0)
 
 
-class OrderItemSchema(BaseModel):
+class OrderItemIn(BaseModel):
     id: int
-    name: str
-    price: int
-    qty: int
-    image_url: str | None = None
+    qty: int = Field(ge=1, le=20)
 
 
 class OrderCreate(BaseModel):
@@ -113,7 +109,7 @@ class OrderCreate(BaseModel):
     shipping_city: str = "Toşkent"
     shipping_address: str | None = None
     payment_method: str = "click"
-    items: list[OrderItemSchema]
+    items: list[OrderItemIn] = Field(min_length=1, max_length=50)
 
 
 class OrderOut(BaseModel):
@@ -128,8 +124,7 @@ class OrderOut(BaseModel):
     status: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class OrderStatusUpdate(BaseModel):
@@ -144,8 +139,7 @@ class NotifyCreate(BaseModel):
 class NotifyOut(BaseModel):
     id: int
     phone: str
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==============================================================
@@ -262,33 +256,41 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
 # ==============================================================
 
 @router.post("/api/shop/orders", response_model=OrderOut)
-def create_order(data: OrderCreate, db: Session = Depends(get_db)):
-    """Yangi buyurtma yaratish. Auth shart emas (mehmon ham xarid qila oladi)."""
-    total = sum(item.price * item.qty for item in data.items)
-    items_json = json.dumps(
-        [i.model_dump() for i in data.items], ensure_ascii=False
-    )
+def create_order(data: OrderCreate, db: Annotated[Session, Depends(get_db)]):
+    """Yangi buyurtma yaratish (narx va ombor serverda atomik tekshiriladi)."""
+    total = 0
+    lines: list[dict[str, Any]] = []
+    for item in data.items:
+        row = db.execute(
+            update(Product)
+            .where(Product.id == item.id, Product.is_active == True, Product.stock >= item.qty)  # noqa: E712
+            .values(stock=Product.stock - item.qty)
+            .returning(Product.name, Product.price)
+        ).first()
+        if row is None:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Mahsulot yetarli emas")
+        total += row.price * item.qty
+        lines.append({
+            "id": item.id,
+            "name": row.name,
+            "price": row.price,
+            "qty": item.qty,
+        })
+
     order = ShopOrder(
         customer_name=data.customer_name,
         customer_phone=data.customer_phone,
         shipping_city=data.shipping_city,
         shipping_address=data.shipping_address,
         payment_method=data.payment_method,
-        items_json=items_json,
+        items_json=json.dumps(lines, ensure_ascii=False),
         total_price=total,
         status="yangi",
     )
     db.add(order)
     db.commit()
     db.refresh(order)
-
-    # Stokni kamaytirish (imkon bo'lsa)
-    for item in data.items:
-        p = db.query(Product).filter(Product.id == item.id).first()
-        if p and p.stock > 0:
-            p.stock = max(0, p.stock - item.qty)
-    db.commit()
-
     return _order_to_out(order)
 
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">FUTURE Concept B - geometric eagle</title>
+  <desc id="desc">A minimal geometric eagle and football symbol for scouting and growth.</desc>
+  <rect width="512" height="512" rx="96" fill="#0B1120"/>
+  <circle cx="256" cy="256" r="178" fill="none" stroke="#35D399" stroke-width="18"/>
+  <path d="M256 96L304 178L398 218L322 270L350 350L256 318L162 350L190 270L114 218L208 178L256 96Z" fill="#F1F5F9"/>
+  <circle cx="256" cy="256" r="62" fill="#35D399"/>
+  <path d="M256 212L282 236L272 270H240L230 236L256 212Z" fill="#0B1120"/>
+  <path d="M230 236L198 252M282 236L314 252M240 270L226 302M272 270L286 302" fill="none" stroke="#0B1120" stroke-width="10" stroke-linecap="round"/>
+  <path d="M256 318L256 390" fill="none" stroke="#F5C451" stroke-width="12" stroke-linecap="round"/>
+</svg>

@@ -1,6 +1,7 @@
 import os
+from typing import Annotated
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -57,14 +58,53 @@ def create_video_battle(battle_data: VideoBattleCreate, db: Session = Depends(ge
     return battle
 
 @router.get("/video-battles", response_model=list[VideoBattleOut])
-def get_video_battles(db: Session = Depends(get_db)):
-    return db.query(VideoBattle).all()
+def get_video_battles(
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    db: Session = Depends(get_db),
+):
+    return db.query(VideoBattle).order_by(VideoBattle.id.desc()).offset(offset).limit(limit).all()
 
-@router.post("/video-battles/entries", response_model=VideoBattleEntryOut, dependencies=[Depends(get_current_user)])
-def add_video_battle_entry(entry_data: VideoBattleEntryCreate, db: Session = Depends(get_db)):
+@router.post("/video-battles/entries", response_model=VideoBattleEntryOut)
+def add_video_battle_entry(
+    entry_data: VideoBattleEntryCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.core.security import check_ownership
+    from app.models import UserVideo
+
+    battle = db.get(VideoBattle, entry_data.battle_id)
+    if not battle:
+        raise HTTPException(status_code=404, detail="Video battle topilmadi")
+
+    player = db.get(Player, entry_data.player_id)
+    if not player:
+        raise HTTPException(status_code=404, detail="O'yinchi topilmadi")
+    check_ownership(player.user_id, current_user, "o'yinchi")
+
+    owned_video = db.query(UserVideo).filter(
+        UserVideo.user_id == player.user_id,
+        UserVideo.video_url == entry_data.video_url,
+    ).first()
+    if not owned_video:
+        raise HTTPException(status_code=403, detail="Bu video ushbu o'yinchiga tegishli emas")
+
+    dup = db.query(VideoBattleEntry).filter(
+        VideoBattleEntry.battle_id == entry_data.battle_id,
+        VideoBattleEntry.player_id == entry_data.player_id,
+        VideoBattleEntry.video_url == entry_data.video_url,
+    ).first()
+    if dup:
+        raise HTTPException(status_code=409, detail="Bu video battle ga allaqachon yuborilgan")
+
     entry = VideoBattleEntry(**entry_data.model_dump())
     db.add(entry)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Bu video battle ga allaqachon yuborilgan")
     db.refresh(entry)
     return entry
 
@@ -101,20 +141,53 @@ def create_referee(ref_data: RefereeCreate, db: Session = Depends(get_db)):
     return ref
 
 @router.get("/referees", response_model=list[RefereeOut])
-def get_referees(db: Session = Depends(get_db)):
-    return db.query(Referee).all()
+def get_referees(
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    db: Session = Depends(get_db),
+):
+    return db.query(Referee).order_by(Referee.rating.desc()).offset(offset).limit(limit).all()
 
-@router.post("/referees/{ref_id}/rate", dependencies=[Depends(get_current_user)])
-def rate_referee(ref_id: int, rating: float, db: Session = Depends(get_db)):
-    ref = db.query(Referee).filter(Referee.id == ref_id).first()
+def _record_rating_vote(db: Session, user_id: int, target_type: str, target_id: int, value: float) -> tuple[float, int]:
+    from sqlalchemy import func
+    from app.models import RatingVote
+
+    existing = db.query(RatingVote).filter(
+        RatingVote.user_id == user_id,
+        RatingVote.target_type == target_type,
+        RatingVote.target_id == target_id,
+    ).first()
+    if existing:
+        existing.value = value
+    else:
+        db.add(RatingVote(user_id=user_id, target_type=target_type, target_id=target_id, value=value))
+    db.flush()
+
+    avg_val, count_val = db.query(
+        func.avg(RatingVote.value),
+        func.count(RatingVote.id),
+    ).filter(
+        RatingVote.target_type == target_type,
+        RatingVote.target_id == target_id,
+    ).one()
+    return float(avg_val or 0.0), int(count_val or 0)
+
+
+@router.post("/referees/{ref_id}/rate")
+def rate_referee(
+    ref_id: int,
+    rating: Annotated[float, Query(ge=1, le=5)],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    ref = db.get(Referee, ref_id)
     if not ref:
         raise HTTPException(status_code=404, detail="Hakam topilmadi")
-    # Simple average calculation
-    total = ref.rating * ref.rating_count + rating
-    ref.rating_count += 1
-    ref.rating = total / ref.rating_count
+    avg_val, count_val = _record_rating_vote(db, current_user.id, "referee", ref_id, rating)
+    ref.rating = avg_val
+    ref.rating_count = count_val
     db.commit()
-    return {"message": "Baholandi", "new_rating": ref.rating}
+    return {"message": "Baholandi", "new_rating": ref.rating, "rating_count": ref.rating_count}
 
 # Academies
 @router.post("/academies", response_model=AcademyOut, dependencies=[Depends(RequireRole(["admin"]))])
@@ -126,19 +199,28 @@ def create_academy(acad_data: AcademyCreate, db: Session = Depends(get_db)):
     return acad
 
 @router.get("/academies", response_model=list[AcademyOut])
-def get_academies(db: Session = Depends(get_db)):
-    return db.query(Academy).all()
+def get_academies(
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    db: Session = Depends(get_db),
+):
+    return db.query(Academy).order_by(Academy.rating.desc()).offset(offset).limit(limit).all()
 
-@router.post("/academies/{acad_id}/rate", dependencies=[Depends(get_current_user)])
-def rate_academy(acad_id: int, rating: float, db: Session = Depends(get_db)):
-    acad = db.query(Academy).filter(Academy.id == acad_id).first()
+@router.post("/academies/{acad_id}/rate")
+def rate_academy(
+    acad_id: int,
+    rating: Annotated[float, Query(ge=1, le=5)],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    acad = db.get(Academy, acad_id)
     if not acad:
         raise HTTPException(status_code=404, detail="Akademiya topilmadi")
-    total = acad.rating * acad.rating_count + rating
-    acad.rating_count += 1
-    acad.rating = total / acad.rating_count
+    avg_val, count_val = _record_rating_vote(db, current_user.id, "academy", acad_id, rating)
+    acad.rating = avg_val
+    acad.rating_count = count_val
     db.commit()
-    return {"message": "Baholandi", "new_rating": acad.rating}
+    return {"message": "Baholandi", "new_rating": acad.rating, "rating_count": acad.rating_count}
 
 # AI Scouting Comparison Endpoint
 from pydantic import BaseModel
@@ -567,4 +649,160 @@ def admin_send_telegram_message(data: AdminTelegramReply, db: Session = Depends(
             db.commit()
 
     return {"ok": True, "message": "Xabar foydalanuvçining Telegramiga yuborildi"}
+
+
+# --- DB-BACKED TEAMS & GROUP CHAT ---
+
+class TeamCreateForm(BaseModel):
+    name: str
+    city: str
+
+
+class TeamMessageForm(BaseModel):
+    body: str
+
+
+def _team_player_only(current: User = Depends(get_current_user)) -> User:
+    if current.role not in (UserRole.PLAYER, UserRole.ADMIN):
+        raise HTTPException(status_code=403, detail="Faqat futbolchilar uchun")
+    return current
+
+
+@router.get("/api/team")
+def read_team(user: User = Depends(_team_player_only), db: Session = Depends(get_db)):
+    from app.models import Membership, Team, TeamPost
+
+    member = db.get(Membership, user.id)
+    if not member:
+        return {"state": "none"}
+    team = db.get(Team, member.team_id)
+    if not team:
+        return {"state": "none"}
+    if not member.approved:
+        return {"state": "pending", "name": team.name}
+    is_captain = team.captain == user.id
+    names = {
+        u.id: f"{u.first_name} {u.last_name}".strip()
+        for u in db.query(User)
+        .join(Membership, Membership.user_id == User.id)
+        .filter(Membership.team_id == team.id)
+        .all()
+    }
+    members = [
+        {"id": m.user_id, "name": names.get(m.user_id, "Futbolchi"), "approved": m.approved}
+        for m in db.query(Membership).filter_by(team_id=team.id).all()
+        if m.approved or is_captain
+    ]
+    posts = [
+        {
+            "id": p.id,
+            "body": p.body,
+            "name": names.get(p.author, "Futbolchi"),
+            "time": p.created.isoformat() + "Z" if p.created else None,
+        }
+        for p in db.query(TeamPost)
+        .filter_by(team_id=team.id)
+        .order_by(TeamPost.id.desc())
+        .limit(50)
+        .all()
+    ]
+    return {
+        "state": "active",
+        "name": team.name,
+        "city": team.city,
+        "code": team.code if is_captain else None,
+        "members": members,
+        "posts": posts[::-1],
+    }
+
+
+def _add_team_member(db: Session, user: User, team, approved: bool) -> dict:
+    from app.models import Membership
+
+    db.add(Membership(user_id=user.id, team_id=team.id, approved=approved))
+    if approved:
+        db.query(Player).filter_by(user_id=user.id).update({"team": team.name})
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/api/team")
+def create_team(
+    form: TeamCreateForm,
+    user: User = Depends(_team_player_only),
+    db: Session = Depends(get_db),
+):
+    import secrets
+    from app.models import Membership, Team
+
+    name = form.name.strip()
+    city = form.city.strip()
+    if len(name) < 2 or len(name) > 80 or len(city) < 2 or len(city) > 80:
+        raise HTTPException(status_code=422, detail="Jamoa nomi va shahar 2–80 belgi bo'lsin")
+    if db.get(Membership, user.id):
+        raise HTTPException(status_code=409, detail="Jamoa yoki ariza mavjud")
+    team = Team(name=name, city=city, captain=user.id, code=secrets.token_hex(6))
+    db.add(team)
+    db.flush()
+    return _add_team_member(db, user, team, True)
+
+
+@router.post("/api/team/join")
+def join_team(
+    form: TeamMessageForm,
+    user: User = Depends(_team_player_only),
+    db: Session = Depends(get_db),
+):
+    from app.models import Membership, Team
+
+    if db.get(Membership, user.id):
+        raise HTTPException(status_code=409, detail="Jamoa yoki ariza mavjud")
+    code = form.body.strip().lower()
+    team = db.query(Team).filter_by(code=code).first()
+    if not team:
+        raise HTTPException(status_code=404, detail="Jamoa kodi topilmadi")
+    return _add_team_member(db, user, team, False)
+
+
+@router.post("/api/team/review/{uid}")
+def review_team_member(
+    uid: int,
+    accept: bool,
+    user: User = Depends(_team_player_only),
+    db: Session = Depends(get_db),
+):
+    from app.models import Membership, Team
+
+    membership = db.get(Membership, uid)
+    if not membership or membership.approved:
+        raise HTTPException(status_code=404, detail="Ariza yo'q")
+    team = db.get(Team, membership.team_id)
+    if not team or user.id != team.captain:
+        raise HTTPException(status_code=403, detail="Ruxsat yo'q")
+    if accept:
+        membership.approved = True
+        db.query(Player).filter_by(user_id=uid).update({"team": team.name})
+    else:
+        db.delete(membership)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/api/team/chat")
+def send_team_message(
+    form: TeamMessageForm,
+    user: User = Depends(_team_player_only),
+    db: Session = Depends(get_db),
+):
+    from app.models import Membership, TeamPost
+
+    body = form.body.strip()
+    if not body or len(body) > 500:
+        raise HTTPException(status_code=422, detail="Xabar 1–500 belgi bo'lsin")
+    member = db.get(Membership, user.id)
+    if not member or not member.approved:
+        raise HTTPException(status_code=403, detail="Ruxsat yo'q")
+    db.add(TeamPost(team_id=member.team_id, author=user.id, body=body))
+    db.commit()
+    return {"ok": True}
 

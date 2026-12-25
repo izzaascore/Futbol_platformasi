@@ -6,6 +6,7 @@ import {
 import UserAvatar from '../components/UserAvatar';
 import PlayerSectionNav from '../components/PlayerSectionNav';
 import ThemeToggle from '../components/ThemeToggle';
+import GlobalSearchBell from '../components/GlobalSearchBell';
 
 const readStoredPlayer = () => {
   try {
@@ -87,7 +88,7 @@ const PlayerLayout = () => {
         <div className="mx-auto flex h-20 max-w-[1700px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-black/60 p-0.5">
-              <img src="/images/future_crest.jpg" alt="Future Eagle Crest" className="h-full w-full rounded-lg object-cover" />
+              <img src="/brand/logo-symbol.svg" alt="FUTURE" className="h-full w-full rounded-lg object-cover" />
             </div>
             <div className="flex flex-col">
               <span className="font-heading text-2xl font-black uppercase leading-none tracking-wider text-white">FUTURE</span>
@@ -100,6 +101,7 @@ const PlayerLayout = () => {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <GlobalSearchBell />
             <ThemeToggle />
             <Link to="/profile" className="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 transition hover:bg-white/10 sm:flex">
               <UserAvatar name={displayName} src={user?.profile_image} size="xs" rounded="xl" />

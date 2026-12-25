@@ -277,8 +277,12 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         existing_email = db.query(User).filter(User.email == user_data.email).first()
         if existing_email:
             raise HTTPException(status_code=400, detail="Email allaqaçon rõyxatdan õtgan")
+    if user_data.phone:
+        clean_phone = user_data.phone.strip()
+        if clean_phone and db.query(User).filter(User.phone == clean_phone).first():
+            raise HTTPException(status_code=400, detail="Telefon raqami allaqaçon rõyxatdan õtgan")
     
-    user_dict = user_data.model_dump()
+    user_dict = user_data.model_dump(exclude={"telegram_id"})
     user_dict["first_name"] = " ".join((user_dict.get("first_name") or "").strip().split())
     user_dict["last_name"] = " ".join((user_dict.get("last_name") or "").strip().split())
     password = user_dict.pop("password")
@@ -304,34 +308,19 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     if user.role == UserRole.PLAYER:
         player_name = f"{user.first_name} {user.last_name}".strip()
         resolved_city = player_fields.get("city") or user.address
-        existing_p = db.query(Player).filter(
-            (Player.user_id == user.id) | (Player.full_name == player_name)
-        ).first()
-        if existing_p:
-            existing_p.user_id = user.id
-            existing_p.age = user.age
-            existing_p.city = resolved_city
-            existing_p.position = player_fields["position"]
-            existing_p.height = player_fields["height"]
-            existing_p.weight = player_fields["weight"]
-            existing_p.preferred_foot = player_fields["preferred_foot"]
-            existing_p.team = player_fields["team"]
-            existing_p.photo_url = user.profile_image
-            player = existing_p
-        else:
-            player = Player(
-                user_id=user.id,
-                full_name=player_name,
-                age=user.age,
-                city=resolved_city,
-                position=player_fields["position"],
-                height=player_fields["height"],
-                weight=player_fields["weight"],
-                preferred_foot=player_fields["preferred_foot"],
-                team=player_fields["team"],
-                photo_url=user.profile_image
-            )
-            db.add(player)
+        player = Player(
+            user_id=user.id,
+            full_name=player_name,
+            age=user.age,
+            city=resolved_city,
+            position=player_fields["position"],
+            height=player_fields["height"],
+            weight=player_fields["weight"],
+            preferred_foot=player_fields["preferred_foot"],
+            team=player_fields["team"],
+            photo_url=user.profile_image
+        )
+        db.add(player)
         db.commit()
         db.refresh(player)
         if player_fields["video_link"]:
@@ -384,16 +373,37 @@ async def _send_telegram_async(chat_id: int | str, message: str):
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:
                 url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-                await client.post(url, json={"chat_id": str(chat_id), "text": message, "parse_mode": "HTML"})
-        except Exception:
-            pass
+                resp = await client.post(url, json={"chat_id": str(chat_id), "text": message, "parse_mode": "HTML"})
+                if resp.status_code >= 400:
+                    logger.warning("Telegram notification returned HTTP %s.", resp.status_code)
+        except Exception as exc:
+            logger.warning("Telegram notification failed (%s).", type(exc).__name__)
+
+
+def _send_telegram_sync(chat_id: int | str, message: str) -> None:
+    bot_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+    if bot_token and ":" in bot_token and not bot_token.startswith("1234567890") and chat_id:
+        try:
+            with httpx.Client(timeout=4.0) as client:
+                url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+                resp = client.post(url, json={"chat_id": str(chat_id), "text": message, "parse_mode": "HTML"})
+                if resp.status_code >= 400:
+                    logger.warning("Telegram notification returned HTTP %s.", resp.status_code)
+        except Exception as exc:
+            logger.warning("Telegram notification failed (%s).", type(exc).__name__)
+
 
 def notify_telegram_user(chat_id: int | str, message: str):
     try:
         loop = asyncio.get_running_loop()
-        loop.create_task(_send_telegram_async(chat_id, message))
-    except Exception:
-        pass
+        task = loop.create_task(_send_telegram_async(chat_id, message))
+        task.add_done_callback(
+            lambda t: logger.warning("Telegram notification task failed (%s).", type(t.exception()).__name__)
+            if not t.cancelled() and t.exception() is not None
+            else None
+        )
+    except RuntimeError:
+        _send_telegram_sync(chat_id, message)
 
 def notify_admin_bot(message: str):
     admin_id = (os.getenv("ADMIN_TELEGRAM_ID") or "").strip()
@@ -402,36 +412,52 @@ def notify_admin_bot(message: str):
 
 @router.post("/api/auth/login")
 def login(login_data: UserLogin, db: Session = Depends(get_db)):
-    clean_first = " ".join((login_data.firstName or "").strip().split())
-    clean_last = " ".join((login_data.lastName or "").strip().split())
-    norm_first = _normalize_name_for_match(clean_first)
-    norm_last = _normalize_name_for_match(clean_last)
-
-    # Avval tezkor SQL qidiruv, so'ng o'zbekcha apostrof va bo'sh joylar uchun normallashtirilgan qidiruv
-    fast_candidates = db.query(User).filter(
-        User.role != UserRole.ADMIN,
-        User.first_name.ilike(clean_first),
-        User.last_name.ilike(clean_last)
-    ).all()
-
     matched_user = None
-    for candidate in fast_candidates:
-        if verify_password(login_data.password, candidate.password_hash):
-            matched_user = candidate
-            break
+    normalized_candidates = []
 
-    normalized_candidates = fast_candidates
-    if not matched_user:
-        all_non_admin = db.query(User).filter(User.role != UserRole.ADMIN).all()
-        normalized_candidates = [
-            u for u in all_non_admin
-            if _normalize_name_for_match(u.first_name) == norm_first
-            and _normalize_name_for_match(u.last_name) == norm_last
-        ]
-        for candidate in normalized_candidates:
+    identifier = (login_data.identifier or "").strip()
+    if identifier:
+        candidate = (
+            db.query(User)
+            .filter(
+                User.role != UserRole.ADMIN,
+                (User.email == identifier) | (User.phone == identifier),
+            )
+            .first()
+        )
+        if candidate and verify_password(login_data.password, candidate.password_hash):
+            matched_user = candidate
+        elif candidate:
+            normalized_candidates = [candidate]
+    else:
+        clean_first = " ".join((login_data.firstName or "").strip().split())
+        clean_last = " ".join((login_data.lastName or "").strip().split())
+        norm_first = _normalize_name_for_match(clean_first)
+        norm_last = _normalize_name_for_match(clean_last)
+
+        fast_candidates = db.query(User).filter(
+            User.role != UserRole.ADMIN,
+            User.first_name.ilike(clean_first),
+            User.last_name.ilike(clean_last)
+        ).all()
+
+        for candidate in fast_candidates:
             if verify_password(login_data.password, candidate.password_hash):
                 matched_user = candidate
                 break
+
+        normalized_candidates = fast_candidates
+        if not matched_user:
+            all_non_admin = db.query(User).filter(User.role != UserRole.ADMIN).all()
+            normalized_candidates = [
+                u for u in all_non_admin
+                if _normalize_name_for_match(u.first_name) == norm_first
+                and _normalize_name_for_match(u.last_name) == norm_last
+            ]
+            for candidate in normalized_candidates:
+                if verify_password(login_data.password, candidate.password_hash):
+                    matched_user = candidate
+                    break
 
     # Admin oddiy login orqali KIRA OLMAYDI: faqat /admin/login
     if not matched_user:
@@ -462,20 +488,31 @@ def get_current_user_profile(
 
 @router.post("/api/auth/logout")
 def logout(request: Request, db: Session = Depends(get_db)):
-    # Tizimdan chiqish tugmasi bosilganda is_logged_in = False bo'ladi
+    from datetime import datetime, timezone
+    from app.models import Revoked
+
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):
-        token = auth_header.split(" ")[1]
+        token = auth_header.split(" ", 1)[1].strip()
         try:
-            # decode_access_token imported from app.core.security
             payload = decode_access_token(token)
+            jti = payload.get("jti")
+            exp_ts = payload.get("exp")
+            if jti:
+                exp_dt = (
+                    datetime.fromtimestamp(exp_ts, tz=timezone.utc).replace(tzinfo=None)
+                    if exp_ts
+                    else datetime.utcnow()
+                )
+                if db.get(Revoked, str(jti)) is None:
+                    db.add(Revoked(key=str(jti), expires=exp_dt))
             user_id = int(payload.get("sub"))
             user = db.query(User).filter(User.id == user_id).first()
             if user:
                 user.is_logged_in = False
-                db.commit()
+            db.commit()
         except Exception:
-            pass
+            db.rollback()
     return {"message": "Tizimdan muvaffaqiyatli çiqildi (Logged out)"}
 
 @router.patch("/users/{user_id}/profile-image", response_model=UserOut)
@@ -625,6 +662,7 @@ async def upload_user_video(
     )
 
     tg_file_id = None
+    cloudinary_public_id = None
     if use_cloudinary:
         # Haqiqiy Cloudinary yuklash
         try:
@@ -644,6 +682,7 @@ async def upload_user_video(
                 overwrite=True
             )
             video_url = result.get("secure_url", "")
+            cloudinary_public_id = result.get("public_id")
         except Exception as e:
             logger.error("Cloudinary video upload failed (%s).", type(e).__name__)
             raise HTTPException(status_code=500, detail="Videoni bulutli saqlash xizmatiga yuklab bo'lmadi.")
@@ -674,7 +713,8 @@ async def upload_user_video(
         video_url=video_url,
         title=video_title,
         duration=video_duration,
-        telegram_file_id=tg_file_id
+        telegram_file_id=tg_file_id,
+        cloudinary_public_id=cloudinary_public_id,
     )
     db.add(user_video)
     db.commit()
@@ -714,8 +754,9 @@ def delete_user_video(
     
     # Cloudinary dan ham o'chirish
     try:
+        from app.core.database import ROOT_DIR
         cloudinary_name = os.getenv("CLOUDINARY_CLOUD_NAME")
-        if cloudinary_name and "cloudinary.com" in (video.video_url or ""):
+        if cloudinary_name and video.cloudinary_public_id:
             import cloudinary
             import cloudinary.uploader
             cloudinary.config(
@@ -723,18 +764,15 @@ def delete_user_video(
                 api_key=os.getenv("CLOUDINARY_API_KEY"),
                 api_secret=os.getenv("CLOUDINARY_API_SECRET")
             )
-            # URL dan public_id olish
-            parts = video.video_url.split("/upload/")
-            if len(parts) > 1:
-                public_id = parts[1].rsplit(".", 1)[0]
-                cloudinary.uploader.destroy(public_id, resource_type="video")
-        elif "uploads/" in (video.video_url or ""):
-            # Lokal fayl
-            file_path = video.video_url.replace("http://localhost:8000/", "")
-            if os.path.exists(file_path):
-                os.remove(file_path)
-    except Exception:
-        pass  # O'chirishda xatolik bo'lsa DB dan o'chirishni to'xtatmaymiz
+            cloudinary.uploader.destroy(video.cloudinary_public_id, resource_type="video")
+        elif "/uploads/videos/" in (video.video_url or ""):
+            videos_dir = (ROOT_DIR / "uploads" / "videos").resolve()
+            safe_name = pathlib.Path(video.video_url).name
+            file_path = (videos_dir / safe_name).resolve()
+            if file_path.parent == videos_dir and file_path.exists():
+                file_path.unlink()
+    except Exception as exc:
+        logger.warning("Video faylini o'chirishda xatolik (%s).", type(exc).__name__)
 
     db.delete(video)
     db.commit()

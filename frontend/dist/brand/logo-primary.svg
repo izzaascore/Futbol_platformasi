@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 512" role="img" aria-label="FUTURE football technology">
+  <rect width="760" height="512" rx="96" fill="#0B1120"/>
+  <g transform="translate(54 0)">
+    <path d="M72 112H332V168H144V228H288V284H144V400H72V112Z" fill="#F1F5F9"/>
+    <path d="M144 228H288V284H144V228Z" fill="#35D399"/>
+    <circle cx="288" cy="256" r="28" fill="#0B1120" stroke="#35D399" stroke-width="10"/>
+    <path d="M288 244L298 250V264L288 270L278 264V250L288 244Z" fill="#35D399"/>
+  </g>
+  <text x="430" y="286" fill="#F1F5F9" font-family="Montserrat, Inter, sans-serif" font-size="92" font-weight="900" letter-spacing="-4">FUTURE</text>
+</svg>

@@ -56,8 +56,8 @@ export default function ProfilePage() {
           const u = JSON.parse(savedUser);
           u.first_name = u.first_name || (u.full_name ? u.full_name.split(' ')[0] : (u.username || 'Futbolçi'));
           u.last_name = u.last_name || (u.full_name ? u.full_name.split(' ').slice(1).join(' ') : '');
-          u.age = u.age || 18;
-          u.address = u.address || 'Toşkent, O\'zbekiston';
+          u.age = u.age ?? null;
+          u.address = u.address ?? null;
           u.discipline_score = u.discipline_score ?? 100;
           u.streak = u.streak ?? 0;
           u.hardcore_mode = u.hardcore_mode ?? false;
@@ -127,16 +127,15 @@ export default function ProfilePage() {
   };
 
   const handleHardcoreToggle = async () => {
-    if (!user || !user.id) return;
+    if (!user || !user.id || user.id === 999) return;
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    if (!token) return;
     try {
-      // Mock toggle if fake user
-      if (user.id === 999) {
-        const updated = { ...user, hardcore_mode: !user.hardcore_mode };
-        setUser(updated);
-        return;
-      }
-      
-      const res = await fetch(`${API_URL}/users/${user.id}/hardcore`, { method: 'PATCH' });
+      const res = await fetch(`${API_URL}/users/${user.id}/hardcore`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('Hardcore rejimni yangilab bo‘lmadi');
       const data = await res.json();
       const updatedUser = { ...user, hardcore_mode: data.hardcore_mode };
       setUser(updatedUser);
@@ -290,7 +289,7 @@ export default function ProfilePage() {
             <div className="bg-stone-900/70 border border-white/10 rounded-2xl p-6 sm:p-10 backdrop-blur-xl shadow-2xl flex flex-col items-center text-center">
               {/* Crest Badge */}
               <div className="w-16 h-16 rounded-2xl border border-white/20 overflow-hidden bg-black/60 p-1 mb-6 shadow-glow">
-                <img src="/images/future_crest.jpg" alt="Future Crest" className="w-full h-full object-cover rounded-xl" />
+                <img src="/brand/logo-symbol.svg" alt="FUTURE" className="w-full h-full object-cover rounded-xl" />
               </div>
 
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest mb-3">

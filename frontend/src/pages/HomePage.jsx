@@ -177,7 +177,7 @@ export default function HomePage() {
                       </span>
                     </div>
                     <div className="w-8 h-8 rounded-full border border-white/20 overflow-hidden p-0.5 bg-black/60 shadow-sm">
-                      <img src="/images/future_icon.jpg" alt="Future Icon" className="w-full h-full object-cover rounded-full" />
+                      <img src="/brand/logo-symbol.svg" alt="FUTURE" className="w-full h-full object-cover rounded-full" />
                     </div>
                   </div>
 

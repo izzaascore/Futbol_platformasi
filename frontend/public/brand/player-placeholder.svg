@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Futbolchi rasmi mavjud emas">
+  <rect width="512" height="512" rx="96" fill="#111827"/>
+  <circle cx="256" cy="184" r="84" fill="#94A3B8"/>
+  <path d="M88 430C88 332 158 278 256 278C354 278 424 332 424 430V512H88V430Z" fill="#94A3B8"/>
+</svg>

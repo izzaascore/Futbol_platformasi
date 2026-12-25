@@ -27,7 +27,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import Base, engine, get_db
 from app.core.migrations import upgrade_database
-from app.core.security import rate_limiter, detect_malicious_payload, get_client_ip, safe_equals
+from app.core.security import rate_limiter, get_client_ip, safe_equals
+from app.core.security import validate_production_secrets
 import app.models  # noqa: F401
 from app.api.shop import Product, ShopOrder, ShopNotifyRequest  # noqa: F401
 
@@ -65,6 +66,13 @@ def _log_webhook_task_result(task: asyncio.Task) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    unsafe_secrets = validate_production_secrets()
+    if unsafe_secrets:
+        raise RuntimeError(
+            "Production startup blocked: unsafe or missing environment secrets: "
+            + ", ".join(unsafe_secrets)
+        )
+
     bot_token = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     webhook_secret = (os.getenv("TELEGRAM_WEBHOOK_SECRET") or "").strip()
     if not bot_token:
@@ -122,24 +130,33 @@ async def lifespan(app: FastAPI):
                 "Lokal polling kerak bõlsa: ENABLE_LOCAL_BOT_POLLING=true qilib işga tuşiring."
             )
 
-    # Render diskidan o'chib ketgan videolarni Telegramdan avtomatik tiklash (Self-Healing Storage)
+    # Render diskidan o'chib ketgan videolarni Telegramdan cheklangan partiyada tiklash (Self-Healing Storage)
     async def auto_restore_all_videos():
         await asyncio.sleep(5)
         try:
             from app.core.database import SessionLocal
             from app.models.models import UserVideo
             from app.services.telegram_storage import restore_video_from_telegram
+            batch_limit = max(0, min(int(os.getenv("STARTUP_VIDEO_RESTORE_LIMIT", "20")), 100))
+            if batch_limit == 0:
+                return
             with SessionLocal() as db:
-                videos_with_tg = db.query(UserVideo).filter(UserVideo.telegram_file_id.isnot(None)).all()
+                videos_with_tg = (
+                    db.query(UserVideo)
+                    .filter(UserVideo.telegram_file_id.isnot(None))
+                    .order_by(UserVideo.id.desc())
+                    .limit(batch_limit)
+                    .all()
+                )
                 for v in videos_with_tg:
                     if v.video_url and not v.video_url.startswith("http"):
                         clean_fname = os.path.basename(v.video_url)
                         target_disk_path = ROOT_DIR / "uploads" / "videos" / clean_fname
                         if not target_disk_path.exists() or target_disk_path.stat().st_size == 0:
-                            print(f"🔄 [Self-Healing] Render diskidan õçgan video Telegramdan tiklanmoqda: {clean_fname}")
+                            logger.info("Restoring missing video from Telegram storage: %s", clean_fname)
                             await restore_video_from_telegram(v.telegram_file_id, str(target_disk_path))
         except Exception as e:
-            print(f"[Self-Healing Startup Notice]: {e}")
+            logger.warning("Startup video restore notice (%s).", type(e).__name__)
 
     asyncio.create_task(auto_restore_all_videos())
 
@@ -213,15 +230,7 @@ app.add_middleware(
 async def security_defense_middleware(request: Request, call_next):
     client_ip = get_client_ip(request)
 
-    # 1. Zararli so'rovlar / SQL Injection / Path Traversal tekshiruvi
-    if detect_malicious_payload(str(request.url.query)):
-        rate_limiter.block_ip(client_ip, 3600)
-        return JSONResponse(
-            status_code=403,
-            content={"detail": "Xavfsizlik tizimi: Noqonuniy sõrov (Inyeksiya/Buzish) aniqlandi va IP bloklandi."},
-        )
-
-    # 2. Agar brauzer sahifani ochayotgan bo'lsa (SPA marshrutlari: /players, /live, /stadiums, etc.)
+    # 1. Agar brauzer sahifani ochayotgan bo'lsa (SPA marshrutlari: /players, /live, /stadiums, etc.)
     path = request.url.path
     if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
         if not path.startswith(("/api/", "/uploads/", "/assets/", "/images/", "/docs", "/openapi.json", "/health", "/ws/", "/bot/")):
@@ -363,7 +372,23 @@ app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy", "service": "Football Platform API"}
+    return {"status": "alive", "service": "Football Platform API"}
+
+
+@app.get("/health/live")
+def health_live():
+    return {"status": "alive"}
+
+
+@app.get("/health/ready")
+def health_ready(db: Session = Depends(get_db)):
+    try:
+        from sqlalchemy import text
+        db.execute(text("SELECT 1"))
+        return {"status": "ready"}
+    except Exception as exc:
+        logger.error("Readiness database check failed: %s", type(exc).__name__)
+        return JSONResponse(status_code=503, content={"status": "not_ready"})
 
 
 # --- TELEGRAM WEBHOOK ENDPOINT ---
@@ -402,14 +427,17 @@ from app.api import (
     community_router,
     shop_router,
 )
+from app.api.inbox import router as inbox_router
 
 app.include_router(auth_router)
+app.include_router(inbox_router)
 app.include_router(players_router)
 app.include_router(matches_router)
 app.include_router(tournaments_router)
 app.include_router(scouts_router)
 app.include_router(community_router)
-app.include_router(shop_router)
+if os.getenv("SHOP_ENABLED", "false").strip().lower() in ("1", "true", "yes"):
+    app.include_router(shop_router)
 
 
 # Frontend statik fayllari va SPA integratsiyasi

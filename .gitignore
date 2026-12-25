@@ -20,6 +20,7 @@ data/
 uploads/
 logs/
 .vscode/
+.claude/settings.local.json
 node_modules/
 frontend/node_modules/
 /dist/

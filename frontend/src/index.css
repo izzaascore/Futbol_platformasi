@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-heading: 'Montserrat', sans-serif;
+  --font-sans: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: 'Barlow Condensed', 'Inter', sans-serif;
   --color-dark-bg: var(--color-page);
 }
 
@@ -21,19 +21,43 @@
   --color-accent-green: #15803D;
   --color-accent-gold: #A16207;
   --color-accent-blue: #1D4ED8;
+  --future-page: #F8FAFC;
+  --future-surface: #FFFFFF;
+  --future-surface-elevated: #F1F5F9;
+  --future-text-primary: #0F172A;
+  --future-text-secondary: #475569;
+  --future-border: #E2E8F0;
+  --future-primary: #15803D;
+  --future-primary-hover: #166534;
+  --future-achievement: #A16207;
+  --future-error: #DC2626;
+  --future-information: #1D4ED8;
+  --future-focus: #2563EB;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #0B0F17;
-  --color-surface: #111827;
-  --color-surface-muted: #1F2937;
+  --color-page: #0B1120;
+  --color-surface: #142033;
+  --color-surface-muted: #1D2A40;
   --color-text-primary: #F1F5F9;
-  --color-text-secondary: #CBD5E1;
+  --color-text-secondary: #94A3B8;
   --color-border-subtle: #334155;
-  --color-accent-green: #4ADE80;
-  --color-accent-gold: #FBBF24;
+  --color-accent-green: #35D399;
+  --color-accent-gold: #F5C451;
   --color-accent-blue: #60A5FA;
+  --future-page: #0B1120;
+  --future-surface: #142033;
+  --future-surface-elevated: #1D2A40;
+  --future-text-primary: #F1F5F9;
+  --future-text-secondary: #94A3B8;
+  --future-border: #334155;
+  --future-primary: #35D399;
+  --future-primary-hover: #4ADEB2;
+  --future-achievement: #F5C451;
+  --future-error: #EF4444;
+  --future-information: #60A5FA;
+  --future-focus: #93C5FD;
 }
 
 @layer base {
@@ -46,11 +70,30 @@
     color: var(--color-text-primary);
     overflow-x: hidden;
     margin: 0;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6, .font-heading {
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Barlow Condensed', 'Inter', sans-serif;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--future-focus);
+    outline-offset: 3px;
+  }
+
+  [aria-disabled="true"],
+  :disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .tabular-numbers {
+    font-variant-numeric: tabular-nums;
   }
 }
 

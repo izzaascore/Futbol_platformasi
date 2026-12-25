@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 260" role="img" aria-label="FUTURE">
+  <g transform="translate(20 15)">
+    <rect width="230" height="230" rx="44" fill="#0B1120"/>
+    <path d="M56 50H174V76H94V104H159V132H94V186H56V50Z" fill="#F1F5F9"/>
+    <path d="M94 104H159V132H94V104Z" fill="#35D399"/>
+  </g>
+  <text x="290" y="155" fill="#F1F5F9" font-family="Montserrat, Inter, sans-serif" font-size="96" font-weight="900" letter-spacing="-4">FUTURE</text>
+</svg>

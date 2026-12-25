@@ -2,9 +2,10 @@ import os
 import json
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.database import get_db
-from app.core.security import get_current_user, RequireRole
+from app.core.security import get_current_user, RequireRole, check_ownership
 from app.models import (
     Match, MatchEvent, PlayerMatchStat, Player,
     MatchPrediction, MatchCallout, CalloutResponse, User
@@ -14,7 +15,7 @@ from app.schemas import (
     PlayerMatchStatOut, PreMatchAnalysisOut,
     MatchPredictionCreate, MatchPredictionOut,
     MatchCalloutCreate, MatchCalloutOut,
-    CalloutResponseCreate, CalloutResponseOut
+    CalloutResponseCreate, CalloutResponseOut, CalloutApplicationDecision
 )
 
 router = APIRouter(tags=["Matches and Matchmaker"])
@@ -347,13 +348,19 @@ def create_match_callout(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    match_time = data.match_time
+    if not match_time and data.match_at is not None:
+        match_time = data.match_at.isoformat()
+    if not match_time:
+        raise HTTPException(status_code=422, detail="O‘yin vaqti ko‘rsatilishi kerak")
     callout = MatchCallout(
         creator_id=current_user.id,
         title=data.title,
         city=data.city,
         district=data.district,
         stadium_name=data.stadium_name,
-        match_time=data.match_time,
+        match_time=match_time,
+        match_at=data.match_at,
         players_needed=data.players_needed,
         position_needed=data.position_needed,
         price_per_person=data.price_per_person
@@ -380,7 +387,8 @@ def list_match_callouts(
     res = []
     for c in callouts:
         out = MatchCalloutOut.model_validate(c)
-        out.joined_count = len(c.responses)
+        out.joined_count = c.accepted_count
+        out.pending_count = sum(response.status == "pending" for response in c.responses)
         res.append(out)
     return res
 
@@ -392,38 +400,185 @@ def join_match_callout(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    callout = db.query(MatchCallout).filter(MatchCallout.id == callout_id).first()
+    callout = (
+        db.query(MatchCallout)
+        .filter(MatchCallout.id == callout_id)
+        .with_for_update()
+        .first()
+    )
     if not callout:
         raise HTTPException(status_code=404, detail="E'lon topilmadi")
 
-    if callout.status != "open":
-        raise HTTPException(status_code=400, detail="Bu õyin uçun qabul tõxtatilgan yoki tõlgan!")
-
-    # Oldin qo'shilganmi tekshiramiz
     existing = db.query(CalloutResponse).filter(
         CalloutResponse.callout_id == callout_id,
         CalloutResponse.user_id == current_user.id
     ).first()
     if existing:
+        if existing.status in {"pending", "accepted", "joined", "confirmed"}:
+            return existing
+        if callout.status != "open":
+            raise HTTPException(status_code=409, detail="Bu e'lon yangi arizalarni qabul qilmayapti")
+        existing.status = "pending"
+        existing.note = data.note
+        db.commit()
+        db.refresh(existing)
         return existing
+
+    if callout.creator_id == current_user.id:
+        raise HTTPException(status_code=400, detail="E'lon egasi o'z e'loniga ariza yubora olmaydi")
+    if callout.status != "open":
+        raise HTTPException(status_code=409, detail="Bu e'lon yangi arizalarni qabul qilmayapti")
 
     resp = CalloutResponse(
         callout_id=callout_id,
         user_id=current_user.id,
         note=data.note,
-        status="joined"
+        status="pending"
     )
     db.add(resp)
-    db.commit()
-    db.refresh(resp)
-
-    # Agar yetarlicha odam to'plangan bo'lsa, statusni 'filled' qilamiz
-    joined_count = db.query(CalloutResponse).filter(CalloutResponse.callout_id == callout_id).count()
-    if joined_count >= callout.players_needed:
-        callout.status = "filled"
+    try:
         db.commit()
-
+    except IntegrityError:
+        db.rollback()
+        existing = db.query(CalloutResponse).filter(
+            CalloutResponse.callout_id == callout_id,
+            CalloutResponse.user_id == current_user.id
+        ).first()
+        if existing:
+            return existing
+        raise HTTPException(status_code=409, detail="Arizani saqlab bo'lmadi, qayta urinib ko'ring")
+    db.refresh(resp)
     return resp
+
+
+@router.get(
+    "/api/match-callouts/{callout_id}/applications",
+    response_model=list[CalloutResponseOut],
+)
+def list_match_callout_applications(
+    callout_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    callout = db.query(MatchCallout).filter(MatchCallout.id == callout_id).first()
+    if not callout:
+        raise HTTPException(status_code=404, detail="E'lon topilmadi")
+    check_ownership(callout.creator_id, current_user, "e'lon")
+    applications = (
+        db.query(CalloutResponse)
+        .filter(CalloutResponse.callout_id == callout_id)
+        .order_by(CalloutResponse.created_at.asc())
+        .all()
+    )
+    return [
+        {
+            "id": application.id,
+            "callout_id": application.callout_id,
+            "user_id": application.user_id,
+            "applicant_name": " ".join(
+                part for part in (
+                    application.user.first_name,
+                    application.user.last_name,
+                ) if part
+            ).strip() or None,
+            "note": application.note,
+            "status": application.status,
+            "created_at": application.created_at,
+        }
+        for application in applications
+    ]
+
+
+@router.post(
+    "/api/match-callouts/{callout_id}/applications/{application_id}/decision",
+    response_model=CalloutResponseOut,
+)
+def decide_match_callout_application(
+    callout_id: int,
+    application_id: int,
+    data: CalloutApplicationDecision,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    callout = (
+        db.query(MatchCallout)
+        .filter(MatchCallout.id == callout_id)
+        .with_for_update()
+        .first()
+    )
+    if not callout:
+        raise HTTPException(status_code=404, detail="E'lon topilmadi")
+    check_ownership(callout.creator_id, current_user, "e'lon")
+
+    application = db.query(CalloutResponse).filter(
+        CalloutResponse.id == application_id,
+        CalloutResponse.callout_id == callout_id,
+    ).first()
+    if not application:
+        raise HTTPException(status_code=404, detail="Ariza topilmadi")
+    if application.status == data.status:
+        return application
+    if application.status not in {"pending"}:
+        raise HTTPException(status_code=409, detail="Faqat kutilayotgan arizani ko'rib chiqish mumkin")
+
+    if data.status == "accepted":
+        if callout.status != "open":
+            raise HTTPException(status_code=409, detail="Bu e'lon arizalarni qabul qilmayapti")
+        if callout.accepted_count >= callout.players_needed:
+            callout.status = "filled"
+            db.commit()
+            raise HTTPException(status_code=409, detail="E'londagi barcha joylar to'lgan")
+        callout.accepted_count += 1
+        application.status = "accepted"
+        if callout.accepted_count >= callout.players_needed:
+            callout.status = "filled"
+    else:
+        application.status = "rejected"
+
+    db.commit()
+    db.refresh(application)
+    return application
+
+
+@router.post(
+    "/api/match-callouts/{callout_id}/applications/{application_id}/withdraw",
+    response_model=CalloutResponseOut,
+)
+def withdraw_match_callout_application(
+    callout_id: int,
+    application_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    callout = (
+        db.query(MatchCallout)
+        .filter(MatchCallout.id == callout_id)
+        .with_for_update()
+        .first()
+    )
+    if not callout:
+        raise HTTPException(status_code=404, detail="E'lon topilmadi")
+    application = db.query(CalloutResponse).filter(
+        CalloutResponse.id == application_id,
+        CalloutResponse.callout_id == callout_id,
+    ).first()
+    if not application:
+        raise HTTPException(status_code=404, detail="Ariza topilmadi")
+    if application.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Bu ariza sizga tegishli emas")
+    if application.status == "withdrawn":
+        return application
+    if application.status not in {"pending", "accepted", "joined", "confirmed"}:
+        raise HTTPException(status_code=409, detail="Bu arizani qaytarib olib bo'lmaydi")
+
+    if application.status in {"accepted", "joined", "confirmed"}:
+        callout.accepted_count = max(0, callout.accepted_count - 1)
+        if callout.status == "filled":
+            callout.status = "open"
+    application.status = "withdrawn"
+    db.commit()
+    db.refresh(application)
+    return application
 
 
 @router.delete("/api/match-callouts/{callout_id}")
@@ -437,8 +592,10 @@ def delete_match_callout(
         raise HTTPException(status_code=404, detail="E'lon topilmadi")
 
     check_ownership(callout.creator_id, current_user, "e'lon")
-    db.delete(callout)
+    if callout.status in {"cancelled", "completed", "expired"}:
+        return {"message": "E'lon allaqachon yopilgan", "status": callout.status}
+    callout.status = "cancelled"
     db.commit()
-    return {"message": "E'lon muvaffaqiyatli õçirildi"}
+    return {"message": "E'lon bekor qilindi", "status": callout.status}
 
 

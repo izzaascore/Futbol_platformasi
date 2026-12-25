@@ -37,6 +37,7 @@ class User(Base):
     age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     email: Mapped[str | None] = mapped_column(String(100), unique=True, index=True, nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(30), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False) # Changed from plain password
     profile_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     
@@ -76,6 +77,7 @@ class UserVideo(Base):
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     duration: Mapped[str | None] = mapped_column(String(50), nullable=True, default="00:00")
     telegram_file_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    cloudinary_public_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[VerificationStatus] = mapped_column(Enum(VerificationStatus), default=VerificationStatus.PENDING)
     
     # AI Auto-Clipping (Avtomatik Highlights)
@@ -174,6 +176,8 @@ class GoalSubmission(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), nullable=False)
+    is_goal: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    video_id: Mapped[int | None] = mapped_column(Integer, nullable=True, unique=True)
     
     # Video manzili (Telegram file_id yoki web video URL)
     video_url: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -229,6 +233,40 @@ class ScoutInvitation(Base):
     status: Mapped[str] = mapped_column(String(30), default="kutilmoqda") # kutilmoqda, qabul_qilindi, rad_etildi
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+class FutureTrial(Base):
+    __tablename__ = "future_trials"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    creator_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    organization_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    location: Mapped[str] = mapped_column(String(150), nullable=False)
+    positions: Mapped[str] = mapped_column(String(255), default="Ixtiyoriy")
+    min_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    application_deadline: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class FutureTrialApplication(Base):
+    __tablename__ = "future_trial_applications"
+    __table_args__ = (
+        UniqueConstraint("trial_id", "player_id", name="uq_future_trial_application"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    trial_id: Mapped[int] = mapped_column(ForeignKey("future_trials.id"), nullable=False)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="pending")
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
 class Tournament(Base):
     __tablename__ = "tournaments"
 
@@ -246,6 +284,7 @@ class Tournament(Base):
 
 class TournamentParticipant(Base):
     __tablename__ = "tournament_participants"
+    __table_args__ = (UniqueConstraint("tournament_id", "player_id", name="uq_tournament_participant_player"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     tournament_id: Mapped[int] = mapped_column(ForeignKey("tournaments.id"), nullable=False)
@@ -359,6 +398,7 @@ class VideoBattle(Base):
 
 class VideoBattleEntry(Base):
     __tablename__ = "video_battle_entries"
+    __table_args__ = (UniqueConstraint("battle_id", "player_id", "video_url", name="uq_battle_entry_player_video"),)
     
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     battle_id: Mapped[int] = mapped_column(ForeignKey("video_battles.id"), nullable=False)
@@ -476,11 +516,13 @@ class MatchCallout(Base):
     city: Mapped[str] = mapped_column(String(100), nullable=False)
     district: Mapped[str | None] = mapped_column(String(100), nullable=True)
     stadium_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    match_time: Mapped[str] = mapped_column(String(100), nullable=False) # Masalan: "Bugun 20:00"
+    match_time: Mapped[str] = mapped_column(String(100), nullable=False) # Legacy display value
+    match_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     players_needed: Mapped[int] = mapped_column(Integer, default=1)
     position_needed: Mapped[str] = mapped_column(String(50), default="Ixtiyoriy")
     price_per_person: Mapped[int] = mapped_column(Integer, default=0) # So'mda yoki 0 (tekin)
     status: Mapped[str] = mapped_column(String(20), default="open") # "open", "filled", "cancelled"
+    accepted_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     creator: Mapped["User"] = relationship()
@@ -489,12 +531,13 @@ class MatchCallout(Base):
 
 class CalloutResponse(Base):
     __tablename__ = "callout_responses"
+    __table_args__ = (UniqueConstraint("callout_id", "user_id", name="uq_callout_response_user"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     callout_id: Mapped[int] = mapped_column(ForeignKey("match_callouts.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     note: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    status: Mapped[str] = mapped_column(String(20), default="joined") # "joined", "confirmed", "declined"
+    status: Mapped[str] = mapped_column(String(20), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     callout: Mapped["MatchCallout"] = relationship(back_populates="responses")
@@ -533,6 +576,44 @@ class VideoVote(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class RatingVote(Base):
+    """Foydalanuvchining hakam yoki akademiya bo'yicha yagona bahosi (1..5)."""
+    __tablename__ = "rating_votes"
+    __table_args__ = (UniqueConstraint("user_id", "target_type", "target_id", name="uq_rating_vote_user_target"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(30), nullable=False, index=True)  # "referee" | "academy"
+    target_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class Notification(Base):
+    """Foydalanuvchi bildirishnomalari (yagona markaz)."""
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False, default="system", index=True)
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class DirectMessage(Base):
+    """Foydalanuvchilar o'rtasidagi xavfsiz shaxsiy xabarlar."""
+    __tablename__ = "direct_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    recipient_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
 class Feedback(Base):
     """Foydalanuvchilar fikr-mulohazalari (sayt yoki Telegram bot orqali)."""
     __tablename__ = "feedback"
@@ -545,3 +626,65 @@ class Feedback(Base):
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class Revoked(Base):
+    """Bekor qilingan JWT sessiya tokenlari (jti)."""
+    __tablename__ = "revoked_tokens"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+
+
+class Bookmark(Base):
+    """Skaut kuzatuv ro'yxati (har bir hisob uchun alohida)."""
+    __tablename__ = "scout_bookmarks"
+
+    owner: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
+
+
+class Team(Base):
+    """Foydalanuvchi jamoalari (bazada saqlanadi)."""
+    __tablename__ = "teams"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    city: Mapped[str] = mapped_column(String(80), nullable=False)
+    captain: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    code: Mapped[str] = mapped_column(String(24), unique=True, nullable=False)
+
+
+class Membership(Base):
+    """Jamoaga a'zolik va kapitan tasdig'i."""
+    __tablename__ = "team_memberships"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), nullable=False)
+    approved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class TeamPost(Base):
+    """Jamoa ichki guruh suhbati xabarlari."""
+    __tablename__ = "team_posts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), nullable=False, index=True)
+    author: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class BotInbox(Base):
+    """Telegram webhook xabarlari uchun doimiy navbat."""
+    __tablename__ = "bot_inbox"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    payload: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class UpdateReceipt(Base):
+    """Qayta ishlangan Telegram update_id larni takrorlamaslik uchun yozuv."""
+    __tablename__ = "bot_update_receipts"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

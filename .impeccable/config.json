@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-27T10:35:29.322Z",
+        "reason": "Project design aesthetic requires these fonts"
+      },
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "createdAt": "2026-11-27T10:35:29.633Z",
+        "reason": "Project design aesthetic requires these fonts"
+      }
+    ]
+  }
+}

@@ -491,8 +491,8 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                        <div className="relative w-40 h-40 mb-4">
                           <div className="absolute inset-0 bg-amber-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
                           <img 
-                            src={resolveMediaUrl(topPlayer.photo_url, API_URL) || "/images/future_crest.jpg"} 
-                            onError={(e) => { e.currentTarget.src = "/images/future_crest.jpg"; }}
+                            src={resolveMediaUrl(topPlayer.photo_url, API_URL) || "/brand/player-placeholder.svg"} 
+                            onError={(e) => { e.currentTarget.src = "/brand/player-placeholder.svg"; }}
                             className="w-full h-full rounded-full object-cover border-4 border-white/10 relative z-10" 
                             alt={topPlayer.full_name} 
                           />
@@ -575,8 +575,8 @@ export default function ScoutsPage({ initialTab = 'dashboard' }) {
                     {shortlist.map((player) => (
                       <div key={player.id} className="flex bg-stone-900/50 border border-white/10 rounded-2xl p-4 gap-4 items-center hover:border-amber-500/50 transition-colors group">
                         <img 
-                          src={resolveMediaUrl(player.photo_url, API_URL) || "/images/future_crest.jpg"} 
-                          onError={(e) => { e.currentTarget.src = "/images/future_crest.jpg"; }}
+                          src={resolveMediaUrl(player.photo_url, API_URL) || "/brand/player-placeholder.svg"} 
+                          onError={(e) => { e.currentTarget.src = "/brand/player-placeholder.svg"; }}
                           className="w-20 h-20 rounded-xl object-cover grayscale group-hover:grayscale-0 transition-all border border-white/10" 
                           alt={player.full_name} 
                         />

@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 import app.api.shop  # noqa: F401
 import app.models  # noqa: F401
 from app.core.database import Base
+from app.core.database import validate_database_url
 from app.models.models import (
     Player,
     User,
@@ -60,6 +61,8 @@ EXPECTED_34_TABLES = {
     "shop_products",
     "shop_orders",
     "shop_notify_requests",
+    "future_trials",
+    "future_trial_applications",
 }
 
 
@@ -73,10 +76,37 @@ def _make_session():
     return engine, sessionmaker(bind=engine, autoflush=False, autocommit=False)()
 
 
-def test_schema_contains_all_34_audited_tables():
+def test_schema_contains_all_audited_tables():
     actual = set(Base.metadata.tables.keys())
-    assert len(actual) == 34
-    assert actual == EXPECTED_34_TABLES
+    assert len(actual) == 46
+    assert actual == EXPECTED_34_TABLES | {
+        "future_trials",
+        "future_trial_applications",
+        "rating_votes",
+        "notifications",
+        "direct_messages",
+        "revoked_tokens",
+        "scout_bookmarks",
+        "teams",
+        "team_memberships",
+        "team_posts",
+        "bot_inbox",
+        "bot_update_receipts",
+    }
+
+
+def test_production_database_url_rejects_missing_and_sqlite():
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        validate_database_url(None, is_production=True)
+    with pytest.raises(RuntimeError, match="SQLite"):
+        validate_database_url("sqlite:///./data/football.db", is_production=True)
+
+
+def test_production_database_url_accepts_postgresql():
+    assert validate_database_url(
+        "postgresql://user:password@localhost/database",
+        is_production=True,
+    ).startswith("postgresql+psycopg2://")
 
 
 def test_alembic_upgrade_is_idempotent_and_preserves_data(tmp_path):

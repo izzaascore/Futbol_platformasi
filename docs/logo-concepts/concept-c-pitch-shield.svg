@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">FUTURE Concept C - football pitch shield</title>
+  <desc id="desc">A modern scouting shield containing a football pitch and center ball.</desc>
+  <rect width="512" height="512" rx="96" fill="#0B1120"/>
+  <path d="M256 70L404 126V252C404 348 345 410 256 444C167 410 108 348 108 252V126L256 70Z" fill="#F1F5F9"/>
+  <path d="M256 96L378 142V250C378 330 329 382 256 414C183 382 134 330 134 250V142L256 96Z" fill="#35D399"/>
+  <rect x="164" y="158" width="184" height="176" rx="8" fill="none" stroke="#0B1120" stroke-width="12"/>
+  <line x1="256" y1="158" x2="256" y2="334" stroke="#0B1120" stroke-width="12"/>
+  <circle cx="256" cy="246" r="42" fill="#0B1120"/>
+  <circle cx="256" cy="246" r="18" fill="#F1F5F9"/>
+  <circle cx="256" cy="246" r="82" fill="none" stroke="#0B1120" stroke-width="12"/>
+  <path d="M256 96V158" stroke="#F5C451" stroke-width="12"/>
+</svg>

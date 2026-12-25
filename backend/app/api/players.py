@@ -134,8 +134,12 @@ def get_all_players(
     city: str | None = None,
     position: str | None = None,
     telegram_id: int | None = None,
+    limit: int = 100,
+    offset: int = 0,
     db: Session = Depends(get_db)
 ):
+    safe_limit = max(1, min(limit, 200))
+    safe_offset = max(0, offset)
     query = db.query(Player)
     if telegram_id:
         query = query.filter(Player.telegram_id == telegram_id)
@@ -144,7 +148,7 @@ def get_all_players(
     if position:
         query = query.filter(Player.position.ilike(f"%{position}%"))
     
-    all_players = query.order_by(Player.goals_verified.desc()).all()
+    all_players = query.order_by(Player.goals_verified.desc()).limit(500).all()
     
     # Deduplicate: har bir haqiqiy o'yinchi faqat 1 marta ko'rsatiladi
     # Priority: user_id > telegram_id > full_name
@@ -183,7 +187,7 @@ def get_all_players(
         key=lambda item: (getattr(item, "ovr", 0), item.goals_verified or 0),
         reverse=True,
     )
-    return unique_players
+    return unique_players[safe_offset:safe_offset + safe_limit]
 
 
 @router.get("/api/scout/players", response_model=list[PlayerOut], dependencies=[Depends(RequireRole(["scout", "admin"]))])
@@ -220,6 +224,7 @@ def get_players(
 
 
 @router.get("/players/{player_id}", response_model=PlayerOut)
+@router.get("/api/players/{player_id}", response_model=PlayerOut)
 def get_player(player_id: int, db: Session = Depends(get_db)):
     player = db.query(Player).filter(Player.id == player_id).first()
     if not player:
@@ -516,22 +521,12 @@ def get_public_reels(db: Session = Depends(get_db)):
 def verify_goal(
     submission_id: int,
     status: VerificationStatus,
+    is_goal: bool = False,
     db: Session = Depends(get_db)
 ):
-    submission = db.query(GoalSubmission).filter(GoalSubmission.id == submission_id).first()
-    if not submission:
-        raise HTTPException(status_code=404, detail="Video arizasi topilmadi")
+    from app.services.media_tickets import moderate_submission
 
-    # Agar oldin tasdiqlanmagan bo'lsa va hozir tasdiqlansa, verifikatsiya sonini oshiramiz
-    if submission.status != VerificationStatus.APPROVED and status == VerificationStatus.APPROVED:
-        submission.player.goals_verified += 1
-    
-    # Agar oldin tasdiqlangan bo'lib, endi rad etilsa, sonini kamaytiramiz
-    elif submission.status == VerificationStatus.APPROVED and status != VerificationStatus.APPROVED:
-        submission.player.goals_verified = max(0, submission.player.goals_verified - 1)
-
-    submission.status = status
-    db.commit()
+    submission = moderate_submission(db, submission_id, status, is_goal=is_goal)
     db.refresh(submission)
     return submission
 
@@ -583,46 +578,57 @@ def complete_drill(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
     check_ownership(user_id, current_user, "maşğulotlar")
-    user = db.query(User).filter(User.id == user_id).first()
+    q = db.query(User).filter(User.id == user_id)
+    if db.bind is not None and db.bind.dialect.name != "sqlite":
+        q = q.with_for_update()
+    user = q.first()
     if not user:
         raise HTTPException(status_code=404, detail="Foydalanuvçi topilmadi")
-    
-    now = datetime.utcnow()
-    
-    # Calculate difference in days since last training
-    if user.last_training_date:
-        delta_days = (now.date() - user.last_training_date.date()).days
-    else:
-        delta_days = 0
 
-    message = ""
-    if delta_days == 1 or delta_days == 0:
-        user.streak += 1
-        user.discipline_score += 5
+    try:
+        tz = ZoneInfo("Asia/Tashkent")
+    except ZoneInfoNotFoundError:
+        tz = timezone(timedelta(hours=5))
+    now_utc = datetime.now(timezone.utc)
+    today = now_utc.astimezone(tz).date()
+    last = user.last_training_date
+    last_day = (
+        (last if last.tzinfo is not None else last.replace(tzinfo=timezone.utc))
+        .astimezone(tz)
+        .date()
+        if last
+        else None
+    )
+
+    if last_day == today:
+        raise HTTPException(status_code=409, detail="Bugungi mashg'ulot hisoblangan")
+
+    delta_days = (today - last_day).days if last_day else 0
+    if last_day == today - timedelta(days=1):
+        user.streak = (user.streak or 0) + 1
+        user.discipline_score = (user.discipline_score or 0) + 5
         message = "Barakalla! Sen yana bir qadam oldindasan."
-    elif delta_days > 1:
+    elif last_day is None:
         user.streak = 1
-        # Penalty for missing days
-        user.discipline_score -= (delta_days * 5)
-        
-        # Tough love messages based on hardcore mode
+        user.discipline_score = (user.discipline_score or 0) + 5
+        message = "Barakalla! Birinchi mashg'ulot hisoblandi."
+    else:
+        user.streak = 1
+        user.discipline_score = (user.discipline_score or 0) - (delta_days * 5)
         if user.hardcore_mode:
             message = f"Qattiqqõl rejim: Sen {delta_days - 1} kun dangasalik qilding! Butun jamoang sening zaifligingni bilib oldi. Uyaltirmoqçi emasmiz, lekin bu senga dars bõlsin!"
-            # Simulated notification to coach/team could happen here.
         else:
             message = "Bugun yana dam olmoqçimisan? Ertaga katta õyinda senga õxşaganlar zaxirada õtiradi. Maqsading kuçli bõliş ediku, õzingni aldaşni tõxtat!"
-            
-    # Cap score
-    if user.discipline_score > 100:
-        user.discipline_score = 100
-    if user.discipline_score < 0:
-        user.discipline_score = 0
-        
-    user.last_training_date = now
+
+    user.discipline_score = max(0, min(100, user.discipline_score))
+    user.last_training_date = now_utc.replace(tzinfo=None)
     db.commit()
     db.refresh(user)
-    
+
     return {
         "message": message,
         "streak": user.streak,
@@ -653,4 +659,25 @@ def toggle_hardcore_mode(
 def donate_to_player(player_id: int, amount: int):
     # To'lov tizimi (Click/Payme) ulanmaguncha o'chirilgan: avval soxta "yig'ilgan mablag'" ko'rsatish mumkin edi
     raise HTTPException(status_code=503, detail="Xayriya hozirça õçirilgan: tõlov tizimi ulanmagan")
+
+
+@router.get("/api/bot/lookup")
+def bot_lookup(
+    telegram_id: int,
+    db: Session = Depends(get_db),
+    _: None = Depends(require_bot_key),
+):
+    user = db.query(User).filter(User.telegram_id == telegram_id).first()
+    if not user:
+        return {"found": False}
+    player = db.query(Player).filter(Player.user_id == user.id).first()
+    return {
+        "found": True,
+        "user_id": user.id,
+        "role": user.role.value if hasattr(user.role, "value") else str(user.role),
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "player_id": player.id if player else None,
+        "goals_verified": player.goals_verified if player else 0,
+    }
 

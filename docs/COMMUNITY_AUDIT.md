@@ -12,8 +12,11 @@ Bu dastlabki audit; production ma’lumotlari o‘zgartirilmagan, production yuk
 - `MatchCallout` va `CalloutResponse` modellari mavjud.
 - `/api/match-callouts` orqali e’lon yaratish va ro‘yxatlash mavjud.
 - `/api/match-callouts/{id}/join` orqali ariza yaratish mavjud.
-- E’lon egasi `/api/match-callouts/{id}` DELETE endpointi orqali o‘z e’lonini o‘chirishi mumkin.
-- E’lon va ariza hozircha `open/filled/cancelled` va `joined/confirmed/declined` string holatlariga ega.
+- E’lon egasi `/api/match-callouts/{id}` DELETE endpointi orqali e’lonni soft-cancel qiladi; yozuvlar o‘chirilmaydi.
+- E’lon statuslari amalda `open/filled/cancelled`; application holatlari `pending/accepted/rejected/withdrawn` ga o‘tkazildi. Eski `joined/confirmed` yozuvlari compatibility uchun qabul qilingan joy sifatida hisobga olinadi.
+- E’lon egasi arizalarni ko‘rishi va qaror berishi mumkin; applicant faqat o‘z arizasini qaytarib oladi.
+- `accepted_count` orqali faqat tasdiqlangan arizalar capacity’ga hisoblanadi; duplicate application unique index bilan bloklanadi.
+- `match_at` timezone-aware ustuni va ISO datetime API maydoni qo‘shildi; `match_time` eski mijozlar uchun qoldi, noaniq legacy matnlar taxmin bilan o‘zgartirilmaydi.
 - `VideoBattle`, `VideoBattleEntry`, `VideoVote`, `Academy`, `Referee`, `Stadium`, `ShowcaseEvent` va `Feedback` modellari mavjud.
 - `VideoVote` uchun user-entry UniqueConstraint mavjud.
 - Academy va Referee reytinglari mavjud, lekin alohida foydalanuvchi bahosi modeli yo‘q.
@@ -25,8 +28,8 @@ Bu dastlabki audit; production ma’lumotlari o‘zgartirilmagan, production yuk
 - To‘liq Team, TeamMember, TeamApplication, TeamInvitation frontend/backend lifecycle’i mavjud emas.
 - Youth consent, academy/coach verification, adult-minor private communication restrictions va report/block tizimi yetarli emas.
 - MatchCallout uchun expires_at, event_type, age_category, terms va verified stadium identifikatori yo‘q.
-- MatchCallout holatlari draft/open/filled/expired/cancelled/completed to‘liq standartlashmagan.
-- CalloutResponse holatlari pending/accepted/rejected/withdrawn standartlashmagan.
+- MatchCallout holatlari `draft/expired/completed` va avtomatik muddat tugashi hali to‘liq joriy qilinmagan.
+- CalloutResponse’da `pending/accepted/rejected/withdrawn` mavjud; eski `joined/confirmed` yozuvlari compatibility uchun qo‘llab-quvvatlanadi.
 - Academy verified directory fields va parent application workflows yetarli emas.
 - ShowcaseEvent organiser, youth category, application va participation lifecycle maydonlari yetarli emas.
 - Feedback ticket, category, priority, response history, delivery status va audit log maydonlari yetarli emas.
@@ -37,10 +40,10 @@ Bu dastlabki audit; production ma’lumotlari o‘zgartirilmagan, production yuk
 1. `/ai-compare` oldindan yozilgan umumiy tavsiflar va `or 0` bilan futbolchilarga yolg‘on kuchli/zaif fazilatlar yozardi. Bu ishonchsiz AI xulosa edi.
 2. Bir xil ismli futbolchilarni natural ism emas, Player ID bilan ajratish kerak; eski matrix buni ta’minlamaydi.
 3. Futbolchilar o‘rnini almashtirganda eski mock summary individual baholarni saqlamasligi mumkin edi.
-4. Matchmaker join endpointida duplicate response tekshirilsa-da, capacity tekshiruvi parallel transaction va database constraint bilan himoyalanmagan.
-5. Join endpointida takroriy ariza allaqachon mavjud bo‘lsa, qayta “joined” javobi bera olmaydi; u status va capacityni izchil himoyalamagan.
-6. MatchCallout `match_time` string; timezone-aware datetime migration, muddati o‘tgan e’lonlarni yopish va eski noaniq sanalarni taxmin asosida o‘zgartirish uchun xavfsiz mexanizm yo‘q.
-7. Frontend “Men Boraman” muvaffaqiyati va e’lon yaratishni `alert`/lokal success state orqali ko‘rsatadi; backend persistence hali ham arizani tasdiqlangan ishtirok sifatida ko‘rsatmasligi kerak.
+4. Dastlabki audit paytida Matchmaker join endpointida capacity tekshiruvi parallel transaction va database constraint bilan himoyalanmagan edi. Phase 2’da tasdiqlash transaction row-lock, `accepted_count` va unique migration index bilan himoyalandi.
+5. Dastlabki audit paytida join arizasi darhol “joined” bo‘lib ko‘rinardi; Phase 2’da tasdiqlanmaguncha `pending`.
+6. Legacy MatchCallout `match_time` string sifatida saqlanadi; aniq yangi uchrashuvlar `match_at` UTC vaqtiga ega. Muddati o‘tgan e’lonlarni yopish hali yo‘q, eski noaniq matnlar o‘zgartirilmaydi.
+7. Frontend arizani pending deb ko‘rsatadi; e’lon egasi qabul qilmaguncha tasdiqlangan qatnashuvchi hisoblanmaydi.
 8. FAQ va stadium sahifalarida rasmiy tasdiqlovchi maydonlar bo‘lmagani sababli hardcoded ma’lumotlarni verified deb ko‘rsatish xavfi bor.
 9. Feedback backend’da `except Exception: pass` orqali Telegram notification natijasini yashiradi; database va notification holatlari bir-biridan ajratilmagan.
 10. Academy va Referee rating endpointlari har safar qabul qilinadi, rating_count orqali o‘rtacha hisoblaydi, ammo maxsus rating yozuvi, duplicate, auth owner, conflict va moderatsiya endpointlari yo‘q.
@@ -55,11 +58,13 @@ Bu dastlabki audit; production ma’lumotlari o‘zgartirilmagan, production yuk
 - Foydalanuvchi beradigan `player1_id/player2_id` tartibi natijaning o‘zgaruvchanligini o‘zgartirmaydi; matrix player ID kalitlari bilan qaytariladi.
 - Ma’lumot yetishmasa `insufficient_data` yoki `partial_data` holati bildiriladi.
 - Hattoki bitta futbolchi bo‘lsa ham boshqa futbolchi ID va null qiymati alohida saqlanadi.
+- Phase 2: pending application, owner qarori, withdrawal, soft cancellation, accepted capacity counter va duplicate application index qo‘shildi.
+- Legacy application duplicate bo‘lsa migration to‘xtaydi; ma’lumotlarni avtomatik o‘chirmaydi.
+- Phase 3: timezone-aware `match_at` migration’i va ISO API; oldingi `match_time` API/yozuvlari saqlangan.
 
 ## Keyingi ustuvorlik
 
-1. Matchmaker schema va match_time migrationini o‘ylab o‘rnatish.
-2. Ariza holatlari, duplicate application va capacity uchun transaction + database constraint testlari.
+1. E’lon expiry lifecycle’i va statuslarni yakunlash.
+2. PostgreSQL’da parallel capacity approval sinovi.
 3. Youth safety/moderation.
 4. Academy, referee, showcase va feedback lifecycle’larini bosqichma-bosqich backend validation bilan to‘ldirish.
-5. Frontend Matchmaker holatlarini backend tasdig‘iga bog‘lash.

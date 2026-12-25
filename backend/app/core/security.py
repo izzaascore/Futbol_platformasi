@@ -1,15 +1,16 @@
 from jose import JWTError, jwt
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
-from app.models.models import User, UserStatus, UserRole
+from app.models.models import Revoked, User, UserStatus, UserRole
 
 import os
 import hmac
 import hashlib
 import json
+import secrets
 import urllib.parse
 import time
 import logging
@@ -40,6 +41,30 @@ IS_PRODUCTION = (
     or os.getenv("RAILWAY_PROJECT_ID") is not None
     or os.getenv("RENDER") is not None
 )
+
+
+def validate_production_secrets(environment: dict[str, str] | None = None) -> list[str]:
+    values = environment if environment is not None else os.environ
+    if not IS_PRODUCTION:
+        return []
+
+    problems: list[str] = []
+    secret_key = (values.get("SECRET_KEY") or "").strip()
+    admin_passkey = (values.get("ADMIN_PASSKEY") or "").strip()
+
+    placeholder_fragments = (
+        "replace",
+        "your_",
+        "changeme",
+        "change-me",
+        "test-only",
+    )
+    if len(secret_key) < 32 or any(fragment in secret_key.lower() for fragment in placeholder_fragments):
+        problems.append("SECRET_KEY")
+    if len(admin_passkey) < 12 or any(fragment in admin_passkey.lower() for fragment in placeholder_fragments):
+        problems.append("ADMIN_PASSKEY")
+
+    return problems
 
 # Standart (default) qiymatlar YO'Q: sirlar faqat muhit o'zgaruvchilaridan olinadi
 SECRET_KEY = _require_env("SECRET_KEY", 32)
@@ -88,10 +113,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire, "jti": secrets.token_hex(24)})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
@@ -118,6 +143,10 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     except (ValueError, TypeError):
         raise credentials_exception
 
+    jti = payload.get("jti")
+    if jti and db.get(Revoked, str(jti)) is not None:
+        raise credentials_exception
+
     user = db.query(User).filter(User.id == uid).first()
     if user is None:
         raise credentials_exception
@@ -138,6 +167,9 @@ def get_optional_user(token: str | None = Depends(oauth2_optional), db: Session 
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         uid = int(payload.get("sub"))
     except (JWTError, ValueError, TypeError):
+        return None
+    jti = payload.get("jti")
+    if jti and db.get(Revoked, str(jti)) is not None:
         return None
     user = db.query(User).filter(User.id == uid).first()
     if user is None or user.status == UserStatus.BANNED:
@@ -390,23 +422,6 @@ else:
     rate_limiter = InMemoryRateLimiter()
     if IS_PRODUCTION:
         logger.warning("REDIS_URL is not configured; rate limits are process-local in production.")
-
-
-# ==============================================================
-# 4. INTRUSION DETECTION & SHUBHALI FAOLIYAT KUZATUVCHISI
-# ==============================================================
-SUSPICIOUS_PATTERNS = [
-    "../", "..\\", "etc/passwd", "win.ini",
-    "union select", "select * from", "or 1=1", "-- ", ";--",
-    "<script", "javascript:", "eval(", "base64_"
-]
-
-def detect_malicious_payload(query_string: str, body_str: str = "") -> bool:
-    combined = (query_string + " " + body_str).lower()
-    for pat in SUSPICIOUS_PATTERNS:
-        if pat in combined:
-            return True
-    return False
 
 
 def decode_access_token(token: str) -> dict:

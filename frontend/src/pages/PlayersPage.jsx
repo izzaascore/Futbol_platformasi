@@ -114,38 +114,79 @@ const PlayersPage = () => {
     contact_phone: ''
   });
 
-  // Direct Chat (Telegram / IG style) states
+  // Direct Chat (Backend-backed) states
   const [chatPlayer, setChatPlayer] = useState(null);
   const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatError, setChatError] = useState('');
+  const [chatSending, setChatSending] = useState(false);
   const chatMessagesEndRef = useRef(null);
 
   useEffect(() => {
     if (!chatPlayer) return;
-    const key = `dm_player_${chatPlayer.id}`;
-    let messages = [];
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (!Array.isArray(parsed)) throw new Error('Chat history must be an array');
-        messages = parsed;
-      }
-    } catch (error) {
-      console.error('Chat tarixini o‘qib bo‘lmadi:', error);
-      setChatMessages([]);
+    setChatError('');
+    setChatMessages([]);
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    const peerUserId = chatPlayer.user_id;
+    if (!token || !peerUserId) return;
+
+    const controller = new AbortController();
+    setChatLoading(true);
+    fetch(`${API_URL}/api/messages/with/${peerUserId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Xabarlarni yuklab bo‘lmadi.');
+        return res.json();
+      })
+      .then((data) => {
+        setChatMessages(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          setChatError(error.message || 'Xabarlarni yuklashda xatolik.');
+        }
+      })
+      .finally(() => setChatLoading(false));
+
+    return () => controller.abort();
+  }, [chatPlayer]);
+
+  const handleSendChatMessage = async (e) => {
+    e.preventDefault();
+    const text = chatInput.trim();
+    if (!text || !chatPlayer?.user_id || chatSending) return;
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    if (!token) {
+      setChatError('Xabar yuborish uchun avval tizimga kiring.');
       return;
     }
-
-    const userMessages = messages.filter((message) => message?.sender === 'me');
-    setChatMessages(userMessages);
-    if (userMessages.length !== messages.length) {
-      try {
-        localStorage.setItem(key, JSON.stringify(userMessages));
-      } catch (error) {
-        console.error('Soxta chat javoblarini tarixdan olib tashlab bo‘lmadi:', error);
+    setChatSending(true);
+    setChatError('');
+    try {
+      const res = await fetch(`${API_URL}/api/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ recipient_id: chatPlayer.user_id, body: text }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Xabar yuborib bo‘lmadi.');
       }
+      const saved = await res.json();
+      setChatMessages((prev) => [...prev, saved]);
+      setChatInput('');
+    } catch (error) {
+      setChatError(error.message || 'Xabar yuborishda xatolik.');
+    } finally {
+      setChatSending(false);
     }
-  }, [chatPlayer]);
+  };
 
   useEffect(() => {
     chatMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -281,18 +322,18 @@ const PlayersPage = () => {
                   // Ro'yxatda hali yo'q bo'lsa, birinchi o'ringa qo'shamiz
                   const myOvr = typeof u.ovr === 'number' ? u.ovr : (typeof u.rating === 'number' ? u.rating : 0);
                   const myProfile = {
-                    id: u.id || 99999,
+                    id: u.id,
                     user_id: u.id,
                     full_name: myName,
-                    position: (u.position || 'hujumchi').toLowerCase(),
+                    position: u.position ? u.position.toLowerCase() : null,
                     rating: myOvr,
                     ovr: myOvr,
-                    age: u.age || 19,
+                    age: u.age ?? null,
                     club: u.team || "Mening Profilim",
-                    city: u.address || 'Toşkent',
+                    city: u.address || null,
                     market_value: u.market_value || '—',
                     image: u.profile_image || null,
-                    stats: { pac: 0, sho: 0, pas: 0, dri: myOvr, def: 0, phy: 0 },
+                    stats: { pac: 0, sho: 0, pas: 0, dri: 0, def: 0, phy: 0 },
                     is_real_registered: true,
                     is_pinned: true
                   };
@@ -708,6 +749,12 @@ const PlayersPage = () => {
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <Link
+                      to={`/players/${selectedPlayer.id}/passport`}
+                      className="py-3 px-4 rounded-xl border border-white/15 bg-white/5 text-white font-heading font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5"
+                    >
+                      Passport
+                    </Link>
                     <button
                       onClick={() => {
                         const target = selectedPlayer;
@@ -878,32 +925,65 @@ const PlayersPage = () => {
 
               {/* Chat Messages Body */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#030303]/40">
-                <div className="text-center my-2">
-                  <p role="status" className="mx-auto max-w-sm rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-200">
-                    Shaxsiy chat hozircha ulanmagan. Bu yerdan yuborilgan xabar futbolchiga yetib bormaydi.
+                {!chatPlayer.user_id && (
+                  <p role="status" className="mx-auto max-w-sm rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-center text-xs leading-relaxed text-amber-200">
+                    Ushbu futbolchi akkaunti hali bog‘lanmagan.
                   </p>
-                </div>
+                )}
+
+                {chatLoading && (
+                  <p className="text-center text-xs text-stone-400">Xabarlar yuklanmoqda...</p>
+                )}
+
+                {chatError && (
+                  <p role="alert" className="mx-auto max-w-sm rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-center text-xs text-red-200">
+                    {chatError}
+                  </p>
+                )}
 
                 {chatMessages.map((msg) => {
+                  const isMine = msg.recipient_id === chatPlayer.user_id;
+                  const timeLabel = msg.created_at
+                    ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : '';
                   return (
-                    <div key={msg.id} className="flex flex-col items-end">
-                      <div className="max-w-[80%] rounded-2xl rounded-br-xs bg-blue-600 px-4 py-2.5 text-xs leading-relaxed text-white shadow-md">
-                        <p>{msg.text}</p>
-                        <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-blue-200">
-                          <span>{msg.time}</span>
-                          <span>Qurilmada saqlangan</span>
-                        </div>
+                    <div key={msg.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
+                      <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-md ${isMine ? 'rounded-br-xs bg-emerald-600 text-white' : 'rounded-bl-xs bg-white/10 text-stone-100'}`}>
+                        <p>{msg.body || msg.text}</p>
+                        {timeLabel && (
+                          <div className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${isMine ? 'text-emerald-100' : 'text-stone-400'}`}>
+                            <span>{timeLabel}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
                 })}
 
+                {!chatLoading && chatPlayer.user_id && chatMessages.length === 0 && !chatError && (
+                  <p className="text-center text-xs text-stone-500">Hali xabarlar yo‘q.</p>
+                )}
+
                 <div ref={chatMessagesEndRef} />
               </div>
 
-              <div className="border-t border-white/10 bg-white/[0.03] p-4 text-center text-xs text-stone-400">
-                Haqiqiy chat xizmati yoqilmaguncha xabar yuborish o‘chirib qo‘yilgan.
-              </div>
+              <form onSubmit={handleSendChatMessage} className="flex items-center gap-2 border-t border-white/10 bg-white/[0.03] p-3">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  disabled={!chatPlayer.user_id || chatSending}
+                  placeholder={chatPlayer.user_id ? 'Xabar yozing...' : 'Chat mavjud emas'}
+                  className="min-h-[44px] flex-1 rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-white placeholder:text-stone-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={!chatPlayer.user_id || !chatInput.trim() || chatSending}
+                  className="min-h-[44px] rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  {chatSending ? '...' : 'Yuborish'}
+                </button>
+              </form>
             </div>
           </div>
         )}

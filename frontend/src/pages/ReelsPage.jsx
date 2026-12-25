@@ -4,11 +4,6 @@ import { Link } from 'react-router-dom';
 import { API_URL } from '../config';
 import { resolveMediaUrl, resolveVideoUrl } from '../utils/videoUtils';
 
-const FALLBACK_REELS = [
-  { id: 'demo_1', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-player-kicking-a-football-in-a-stadium-42999-large.mp4', player: 'Umidjon Erkinov', avatar: '/images/players/players_1614632537190-23e414.jpg', club: 'Buxoro U-16', likes: '12.4K', comments: 342, description: "Ajoyib jarima zarbasi! 🚀🔥 #football #freekick #talents", ovr: 0, rating: 0, ratingType: 'bronze' },
-  { id: 'demo_2', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-legs-of-a-soccer-player-controlling-the-ball-43003-large.mp4', player: 'Azizbek Karimov', avatar: '/images/players/players_1506794778202-cad84c.jpg', club: 'Pakhtakor U-19', likes: '8.1K', comments: 120, description: "Maşğulotdagi tezlik va aniqlik. Hujumçi pozitsiyasiga moslaşuv ⚽️💪", ovr: 0, rating: 0, ratingType: 'bronze' },
-  { id: 'demo_3', videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-soccer-player-running-on-the-grass-43004-large.mp4', player: 'Jasur Hasanov', avatar: '/images/players/players_1534438327276-14e530.jpg', club: 'Dinamo', likes: '4.5K', comments: 85, description: "Haqiqiy jangçi maydonda! Tõpni olib qõyiş bõyiça mahorat darsi 🛡️", ovr: 0, rating: 0, ratingType: 'bronze' }
-];
 
 const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
   const videoRef = useRef(null);
@@ -193,20 +188,30 @@ const ReelItem = ({ reel, isActive, isMuted, onToggleMute }) => {
 };
 
 export default function ReelsPage() {
-  const [reels, setReels] = useState(FALLBACK_REELS);
+  const [reels, setReels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const containerRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
     fetch(`${API_URL}/api/reels`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setReels([...data, ...FALLBACK_REELS]);
-        }
+      .then((res) => {
+        if (!res.ok) throw new Error('Reels could not be loaded');
+        return res.json();
       })
-      .catch(() => {});
+      .then((data) => {
+        if (!cancelled) setReels(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error.message || 'Videolarni yuklab bo‘lmadi');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -229,6 +234,23 @@ export default function ReelsPage() {
       ref={containerRef}
       className="w-full h-[100dvh] bg-black overflow-y-scroll snap-y snap-mandatory scrollbar-hide text-stone-200"
     >
+      {loading && (
+        <div className="h-[100dvh] snap-start flex items-center justify-center text-sm text-stone-400">
+          Videolar yuklanmoqda...
+        </div>
+      )}
+      {!loading && loadError && (
+        <div className="h-[100dvh] snap-start flex flex-col items-center justify-center gap-3 px-6 text-center">
+          <Video className="w-10 h-10 text-amber-400" />
+          <p className="text-sm text-stone-300">{loadError}</p>
+        </div>
+      )}
+      {!loading && !loadError && reels.length === 0 && (
+        <div className="h-[100dvh] snap-start flex flex-col items-center justify-center gap-3 px-6 text-center">
+          <Video className="w-10 h-10 text-stone-500" />
+          <p className="text-sm text-stone-300">Hozircha public reel videolari yo‘q.</p>
+        </div>
+      )}
       {reels.map((reel, index) => (
         <ReelItem
           key={reel.id}

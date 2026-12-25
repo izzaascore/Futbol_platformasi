@@ -8,12 +8,22 @@ import {
 import PageTransition from '../components/PageTransition';
 import { API_URL } from '../config';
 
+function formatCalloutTime(matchAt, legacyTime) {
+  if (!matchAt) return legacyTime || 'Vaqt ko‘rsatilmagan';
+  const date = new Date(matchAt);
+  if (Number.isNaN(date.getTime())) return legacyTime || 'Vaqt ko‘rsatilmagan';
+  return new Intl.DateTimeFormat('uz-UZ', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
 export default function MatchCenterPage() {
   const [activeTab, setActiveTab] = useState('sos');
   const userStr = localStorage.getItem('talaqCurrentUser');
   let currentUser = null;
   try { currentUser = userStr ? JSON.parse(userStr) : null; } catch(e) {}
-  const isAdmin = currentUser?.role === 'admin' || localStorage.getItem('role') === 'admin';
+  const isAuthenticated = Boolean(localStorage.getItem('token') || localStorage.getItem('adminToken'));
   const [matches, setMatches] = useState([]);
   const [selectedMatch, setSelectedMatch] = useState(null);
   const [tournaments, setTournaments] = useState([]);
@@ -27,11 +37,14 @@ export default function MatchCenterPage() {
     district: '',
     stadium_name: '',
     match_time: '',
+    match_at: '',
     players_needed: 1,
     position_needed: 'Ixtiyoriy',
     price_per_person: 0
   });
   const [calloutSuccess, setCalloutSuccess] = useState('');
+  const [calloutError, setCalloutError] = useState('');
+  const [applicationsByCallout, setApplicationsByCallout] = useState({});
 
   // O'yinlarni yuklash
   useEffect(() => {
@@ -66,6 +79,16 @@ export default function MatchCenterPage() {
   const handleCreateCallout = async (e) => {
     e.preventDefault();
     const token = localStorage.getItem('token');
+    setCalloutError('');
+    if (!token) {
+      setCalloutError('E’lon yaratish uchun avval tizimga kiring.');
+      return;
+    }
+    const scheduledAt = new Date(newCallout.match_at);
+    if (!newCallout.match_at || Number.isNaN(scheduledAt.getTime())) {
+      setCalloutError('O‘yin sanasi va vaqtini kiriting.');
+      return;
+    }
     try {
       const res = await fetch(`${API_URL}/api/match-callouts`, {
         method: 'POST',
@@ -73,22 +96,34 @@ export default function MatchCenterPage() {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(newCallout)
+        body: JSON.stringify({
+          ...newCallout,
+          match_time: scheduledAt.toLocaleString('uz-UZ'),
+          match_at: scheduledAt.toISOString(),
+        })
       });
       if (res.ok) {
         setShowCalloutModal(false);
         setCalloutSuccess("SOS E'lon muvaffaqiyatli joylaştirildi!");
         const updated = await fetch(`${API_URL}/api/match-callouts?status=open`);
         if (updated.ok) setCallouts(await updated.json());
+      } else {
+        const error = await res.json().catch(() => ({}));
+        setCalloutError(error.detail || 'E’lon yaratilmadi. Qayta urinib ko‘ring.');
       }
     } catch (err) {
-      console.error(err);
+      setCalloutError('Server bilan bog‘lanib bo‘lmadi. Keyinroq urinib ko‘ring.');
     }
   };
 
   // O'yinga qo'shilish ("Men boraman!")
   const handleJoinCallout = async (calloutId) => {
     const token = localStorage.getItem('token');
+    setCalloutError('');
+    if (!token) {
+      setCalloutError('Ariza yuborish uchun avval tizimga kiring.');
+      return;
+    }
     try {
       const res = await fetch(`${API_URL}/api/match-callouts/${calloutId}/join`, {
         method: 'POST',
@@ -99,12 +134,66 @@ export default function MatchCenterPage() {
         body: JSON.stringify({ note: "Men tayyorman!" })
       });
       if (res.ok) {
-        alert("🎉 Tabriklaymiz! Siz õyinga qõşildingiz, kapitan siz bilan boğlanadi.");
+        const application = await res.json();
+        setCalloutSuccess(
+          application.status === 'accepted'
+            ? 'Arizangiz qabul qilingan.'
+            : 'Arizangiz yuborildi. E’lon egasi tasdiqlagach, ishtirokingiz tasdiqlanadi.'
+        );
         const updated = await fetch(`${API_URL}/api/match-callouts?status=open`);
         if (updated.ok) setCallouts(await updated.json());
+      } else {
+        const error = await res.json().catch(() => ({}));
+        setCalloutError(error.detail || 'Ariza yuborilmadi. Qayta urinib ko‘ring.');
       }
     } catch (err) {
-      console.error(err);
+      setCalloutError('Server bilan bog‘lanib bo‘lmadi. Keyinroq urinib ko‘ring.');
+    }
+  };
+
+  const loadApplications = async (calloutId) => {
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    try {
+      const res = await fetch(`${API_URL}/api/match-callouts/${calloutId}/applications`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        setCalloutError(error.detail || 'Arizalarni yuklab bo‘lmadi.');
+        return;
+      }
+      const data = await res.json();
+      setApplicationsByCallout((previous) => ({ ...previous, [calloutId]: data }));
+    } catch (err) {
+      setCalloutError('Arizalarni yuklashda server bilan bog‘lanib bo‘lmadi.');
+    }
+  };
+
+  const decideApplication = async (calloutId, applicationId, status) => {
+    const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+    setCalloutError('');
+    try {
+      const res = await fetch(
+        `${API_URL}/api/match-callouts/${calloutId}/applications/${applicationId}/decision`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ status })
+        }
+      );
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        setCalloutError(error.detail || 'Ariza holatini yangilab bo‘lmadi.');
+        return;
+      }
+      await loadApplications(calloutId);
+      const updated = await fetch(`${API_URL}/api/match-callouts?status=open`);
+      if (updated.ok) setCallouts(await updated.json());
+    } catch (err) {
+      setCalloutError('Ariza holatini saqlashda server bilan bog‘lanib bo‘lmadi.');
     }
   };
 
@@ -194,7 +283,7 @@ export default function MatchCenterPage() {
                   </p>
                 </div>
 
-                {isAdmin && (
+                {isAuthenticated && (
                   <button
                     onClick={() => setShowCalloutModal(true)}
                     className="px-6 py-3.5 bg-white hover:bg-stone-200 text-black font-heading font-black text-xs uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center gap-2 shadow-glow whitespace-nowrap transform hover:-translate-y-0.5"
@@ -208,6 +297,11 @@ export default function MatchCenterPage() {
                 <div className="p-4 bg-white/5 border border-white/20 rounded-xl text-stone-200 text-xs flex items-center gap-2 backdrop-blur-md">
                   <CheckCircle2 className="w-4 h-4 text-white" /> {calloutSuccess}
                 </div>
+              )}
+              {calloutError && (
+                <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">
+                  {calloutError}
+                </p>
               )}
 
               {/* E'lonlar ro'yxati */}
@@ -224,7 +318,7 @@ export default function MatchCenterPage() {
                             📍 {c.city} {c.district ? `(${c.district})` : ''}
                           </span>
                           <span className="text-[10px] text-stone-400 font-mono">
-                            {c.match_time || 'Bugun'}
+                            {formatCalloutTime(c.match_at, c.match_time)}
                           </span>
                         </div>
 
@@ -248,12 +342,35 @@ export default function MatchCenterPage() {
                         </div>
                       </div>
 
+                      {currentUser?.id === c.creator_id ? (
+                        <div className="mt-4">
+                          <button
+                            type="button"
+                            onClick={() => loadApplications(c.id)}
+                            className="w-full rounded-xl border border-white/20 bg-white/5 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10"
+                          >
+                            Arizalarni ko‘rish ({c.pending_count || 0} kutilmoqda)
+                          </button>
+                          {(applicationsByCallout[c.id] || []).map((application) => (
+                            <div key={application.id} className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-white/10 p-3 text-xs">
+                              <span>{application.applicant_name || `Foydalanuvchi #${application.user_id}`} · {application.status}</span>
+                              {application.status === 'pending' && (
+                                <span className="flex gap-2">
+                                  <button type="button" onClick={() => decideApplication(c.id, application.id, 'accepted')} className="rounded bg-emerald-500/20 px-2 py-1 text-emerald-200">Qabul</button>
+                                  <button type="button" onClick={() => decideApplication(c.id, application.id, 'rejected')} className="rounded bg-red-500/20 px-2 py-1 text-red-200">Rad etish</button>
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
                       <button
                         onClick={() => handleJoinCallout(c.id)}
                         className="w-full mt-4 py-3.5 bg-white/5 hover:bg-white text-stone-200 hover:text-black border border-white/20 font-heading font-black text-xs uppercase tracking-wider rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-md"
                       >
-                        <UserPlus className="w-4 h-4" /> Men Boraman! ({c.joined_count || 0}/{c.players_needed})
+                        <UserPlus className="w-4 h-4" /> Ariza yuborish ({c.joined_count || 0}/{c.players_needed})
                       </button>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -328,13 +445,12 @@ export default function MatchCenterPage() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">Õyin Vaqti</label>
+                          <label className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-1">O‘yin sanasi va vaqti (mahalliy)</label>
                           <input
-                            type="text"
+                            type="datetime-local"
                             required
-                            value={newCallout.match_time}
-                            onChange={(e) => setNewCallout({ ...newCallout, match_time: e.target.value })}
-                            placeholder="Bugun, 20:00"
+                            value={newCallout.match_at}
+                            onChange={(e) => setNewCallout({ ...newCallout, match_at: e.target.value })}
                             className="w-full px-4 py-3 bg-black/60 border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-white transition-colors"
                           />
                         </div>

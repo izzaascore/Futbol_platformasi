@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FUTURE monochrome mark">
+  <rect width="512" height="512" rx="96" fill="transparent"/>
+  <path d="M126 112H386V168H198V228H342V284H198V400H126V112Z" fill="currentColor"/>
+  <circle cx="342" cy="256" r="28" fill="white" stroke="currentColor" stroke-width="10"/>
+</svg>

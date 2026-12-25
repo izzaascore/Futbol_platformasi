@@ -1,0 +1,27 @@
+# Design Progress
+
+- Audited the existing stadium map implementation.
+- Added explicit-location consent behavior.
+- Added persistent Back navigation.
+- Added keyboard modal/detail dismissal.
+- Documented responsive and brand requirements.
+- Added debounced stadium search with stale-request cancellation.
+- Added mobile map/list switch and mobile detail bottom sheet.
+- Removed automatic IP fallback and kept geolocation behind explicit user action.
+- Removed continuous GPS watch usage; location is requested once per explicit action.
+- Added Leaflet ResizeObserver/window resize invalidation and single-map lifecycle cleanup.
+- Added tile error retry and provider attribution.
+- Audited existing crest, icon, favicon, and PWA asset usage.
+- Owner approved Concept A (FUTURE F monogram).
+- Added approved brand SVG variants and raster PWA assets under `frontend/public/brand/`.
+- Replaced active FUTURE branding references and PWA manifest icons.
+- Replaced player card fallbacks with a neutral player placeholder.
+- Added semantic FUTURE color tokens for dark/light themes.
+- Updated typography foundation to Manrope and Barlow Condensed.
+- Added shared focus, disabled, and tabular-number utility foundations.
+- Added reusable `FootballIcon` wrapper for football and scouting symbols.
+- Documented initial football design system tokens and component direction.
+- Added FUTURE Trials MVP with trial/application database models and migration.
+- Added public `/trials` page, authenticated application flow, deadline and age checks.
+- Restricted trial creation/review to administrators until organization verification exists.
+- Remaining: browser/Telegram/PWA navigation verification and final visual review.

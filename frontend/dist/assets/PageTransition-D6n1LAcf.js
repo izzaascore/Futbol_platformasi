@@ -1,0 +1,1 @@
+import{r as e,t}from"./jsx-runtime-CDmrBqrj.js";import{t as n}from"./proxy-Dn5ZDVUk.js";e();var r=t(),i=({children:e})=>(0,r.jsx)(n.div,{initial:{opacity:.9,y:8},animate:{opacity:1,y:0},transition:{duration:.25,ease:`easeOut`},className:`w-full h-full`,children:e});export{i as t};

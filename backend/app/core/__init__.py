@@ -8,7 +8,6 @@ from .security import (
     check_ownership,
     verify_telegram_init_data,
     rate_limiter,
-    detect_malicious_payload,
     ADMIN_USERNAME,
     ADMIN_PASSKEY
 )

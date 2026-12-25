@@ -3,9 +3,6 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Trophy, 
-  TrendingUp, 
-  TrendingDown, 
-  Minus, 
   Star, 
   Medal, 
   Shield, 
@@ -59,7 +56,6 @@ export default function RankingsPage() {
               position: normalizePosition(p.position),
               rating: ovr,
               goals_verified: goals,
-              trend: idx % 3 === 0 ? 'up' : idx % 3 === 1 ? 'same' : 'down',
               points: ovr * 25 + goals * 100,
               image: p.photo_url || p.avatar_url || null
             };
@@ -315,25 +311,6 @@ export default function RankingsPage() {
                         </span>
                       </div>
                       <p className="text-xs text-stone-400 truncate mt-0.5">{player.club}</p>
-                    </div>
-
-                    {/* Trend Indicator */}
-                    <div className="hidden sm:flex items-center gap-1.5 mr-6 text-xs font-bold">
-                      {player.trend === 'up' && (
-                        <span className="flex items-center text-emerald-400 text-xs font-bold">
-                          <TrendingUp className="w-4 h-4 mr-1" /> +2
-                        </span>
-                      )}
-                      {player.trend === 'down' && (
-                        <span className="flex items-center text-red-400 text-xs font-bold">
-                          <TrendingDown className="w-4 h-4 mr-1" /> -1
-                        </span>
-                      )}
-                      {player.trend === 'same' && (
-                        <span className="flex items-center text-stone-500 text-xs font-bold">
-                          <Minus className="w-4 h-4 mr-1" /> 0
-                        </span>
-                      )}
                     </div>
 
                     {/* Rating OVR Badge */}
